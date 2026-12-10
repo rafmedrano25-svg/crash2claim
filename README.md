@@ -166,3 +166,29 @@ their results.
 - Final call on `restrictToAllowedStates` / any state exclusions
 - A production `og-image.png` for social sharing previews
 - DNS cutover for Crash2Claim.com to the chosen host
+
+## Mobile redesign (Phase 1, branch `mobile-redesign`)
+
+Mobile-only redesign. The desktop/tablet homepage is unchanged.
+
+- `/` on phones (<= 640px): "What happens after a crash?" featured
+  interview, More stories grid, Share your story banner. Wider screens
+  keep the existing homepage (wrapped in `.hp-desktop` in index.html).
+- `/stories`: "Find a story like yours" search, topic filters and story
+  list. It had no previous version, so the mobile layout shows at every
+  width (centered column) until Phase 2.
+
+```
+styles-mobile.css     All redesign styles (namespaced .m-*)
+stories-data.js       Story data: title, description, topics, thumbnail,
+                      thumbnailPosition, videoSrc, duration, sample flag,
+                      placements. Search + topic filters use it
+mobile.js             Menu, card rendering, search/filters, video player
+fonts/                Figtree (self-hosted, SIL Open Font License)
+```
+
+To publish a real interview, edit its entry in `stories-data.js` (the
+comment at the top of that file explains every field): set `thumbnail`
+(16:9 image), `videoSrc` (.mp4/.webm, YouTube or Vimeo), `duration`, and
+`sample: false` to remove the "Sample" label. All "Share your story"
+buttons link to `/apply`.
