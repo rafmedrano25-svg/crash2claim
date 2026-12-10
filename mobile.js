@@ -55,7 +55,6 @@
         '<img class="m-video-img" src="' + esc(story.thumbnail) + '" alt=""' +
           (story.thumbnailPosition ? ' style="object-position:' + esc(story.thumbnailPosition) + '"' : "") +
           ' decoding="async">' +
-        (story.sample ? '<span class="m-sample-badge">Sample</span>' : "") +
         (variant === "featured" ? '<span class="m-video-shade" aria-hidden="true"></span>' : "") +
         '<button type="button" class="m-play m-play--' + (variant === "list" ? "ghost" : "orange") + '" aria-label="Play video: ' + esc(story.title) + '">' + playIcon() + "</button>" +
         (story.duration ? '<span class="m-duration">' + esc(story.duration) + "</span>" : "") +

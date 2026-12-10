@@ -336,31 +336,6 @@
   object-position: 50% 50%;
 }
 
-/* "Sample" label on placeholder stories (sample: true in data) */
-.m-sample-badge {
-  position: absolute;
-  left: 6px;
-  top: 6px;
-  z-index: 2;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(16, 38, 63, 0.78);
-  color: #fff;
-  font-size: 9.5px;
-  line-height: 1.3;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  pointer-events: none;
-}
-.m-video--featured .m-sample-badge {
-  left: 10px;
-  top: 10px;
-}
-.m-video.is-playing .m-sample-badge {
-  display: none;
-}
-
 .m-video-player {
   position: absolute;
   inset: 0;

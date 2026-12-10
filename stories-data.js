@@ -23,8 +23,8 @@
  *                null = no video yet ("Video coming soon").
  *   duration     Real video length as "m:ss", shown on the thumbnail.
  *                Leave null until the real video exists.
- *   sample       true = placeholder content. Sample cards are labelled
- *                "Sample" on the thumbnail. Set to false for real,
+ *   sample       true = placeholder content (disclosed at section
+ *                level: "Sample stories"). Set to false for real,
  *                published interviews.
  *   placements   Where the story appears:
  *                  "featured" -> large featured card on "/" (use one)
