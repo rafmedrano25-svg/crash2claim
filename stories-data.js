@@ -32,9 +32,11 @@
  *                  "list"     -> default list on "/stories"
  *                Every story is searchable on "/stories" regardless.
  *
- * ALL STORIES BELOW ARE SAMPLES. Thumbnails are temporary placeholder
- * images (portrait source images, cropped to 16:9 by the browser),
- * not real interview footage.
+ * ALL STORIES BELOW ARE SAMPLES with AI-generated placeholder images,
+ * not real interview footage. The pages disclose this at section level
+ * ("Example stories with AI-generated images. Real interviews coming
+ * soon.") — update that text in index.html / stories.html once real
+ * interviews replace these.
  * -----------------------------------------------------------------
  */
 (function () {
@@ -55,8 +57,8 @@
         "A sample story about what happens after a car is declared a total loss.",
       accidentType: "Total loss",
       topics: ["insurance", "car-repairs"],
-      thumbnail: "/images/interviews/interview-sample-07.webp",
-      thumbnailPosition: "50% 30%",
+      thumbnail: "/images/interviews/homepageimage.webp",
+      thumbnailPosition: "50% 15%",
       videoSrc: null,
       duration: null,
       placements: ["featured"],
@@ -95,8 +97,8 @@
         "A sample story exploring insurance negotiations following a rear-end crash.",
       accidentType: "Rear-end crash",
       topics: ["insurance", "car-repairs"],
-      thumbnail: "/images/interviews/interview-sample-01.webp",
-      thumbnailPosition: "50% 30%",
+      thumbnail: "/images/interviews/storiesv1.webp",
+      thumbnailPosition: "50% 50%",
       videoSrc: null,
       duration: null,
       placements: ["list"],

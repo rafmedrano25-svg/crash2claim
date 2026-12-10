@@ -56,7 +56,7 @@
           (story.thumbnailPosition ? ' style="object-position:' + esc(story.thumbnailPosition) + '"' : "") +
           ' decoding="async">' +
         (variant === "featured" ? '<span class="m-video-shade" aria-hidden="true"></span>' : "") +
-        '<button type="button" class="m-play m-play--' + (variant === "list" ? "ghost" : "orange") + '" aria-label="Play video: ' + esc(story.title) + '">' + playIcon() + "</button>" +
+        '<button type="button" class="m-play m-play--' + (variant === "list" ? "ghost" : "orange") + '" aria-label="' + (story.videoSrc ? "Play video: " : "Video coming soon: ") + esc(story.title) + '">' + playIcon() + "</button>" +
         (story.duration ? '<span class="m-duration">' + esc(story.duration) + "</span>" : "") +
         (variant === "featured"
           ? '<div class="m-featured-caption"><h2 class="m-featured-title">' + esc(story.title) + '</h2><span class="m-accent-line" aria-hidden="true"></span></div>'
