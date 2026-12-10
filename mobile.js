@@ -1,12 +1,13 @@
 /**
  * Crash2Claim — Mobile redesign interactivity (Phase 1)
  * -----------------------------------------------------------------
- * Drives the mobile homepage ("/") and Featured Interviews page
- * ("/stories"). Reads story data from stories-data.js.
+ * Drives the mobile homepage ("/": featured interview + More stories)
+ * and the story search page ("/stories"). Reads story data from
+ * stories-data.js.
  *
  *   - Mobile hamburger menu
- *   - Story card rendering (homepage list, featured card, grid)
- *   - Homepage search + topic filters
+ *   - Story card rendering (featured card, grid, search list)
+ *   - /stories search + topic filters
  *   - Video player component: plays a story's videoSrc in place
  *
  * No lead logic, form submission or network calls live here; the
@@ -21,8 +22,8 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     initMenu();
-    initHome();
-    initStoriesPage();
+    initFeatured();
+    initSearch();
     initVideoPlayers(document);
   });
 
@@ -51,7 +52,10 @@
   function videoMarkup(story, variant) {
     return (
       '<div class="m-video m-video--' + variant + '" data-video-src="' + esc(story.videoSrc || "") + '">' +
-        '<img class="m-video-img" src="' + esc(story.thumbnail) + '" alt="" decoding="async">' +
+        '<img class="m-video-img" src="' + esc(story.thumbnail) + '" alt=""' +
+          (story.thumbnailPosition ? ' style="object-position:' + esc(story.thumbnailPosition) + '"' : "") +
+          ' decoding="async">' +
+        (story.sample ? '<span class="m-sample-badge">Sample</span>' : "") +
         (variant === "featured" ? '<span class="m-video-shade" aria-hidden="true"></span>' : "") +
         '<button type="button" class="m-play m-play--' + (variant === "list" ? "ghost" : "orange") + '" aria-label="Play video: ' + esc(story.title) + '">' + playIcon() + "</button>" +
         (story.duration ? '<span class="m-duration">' + esc(story.duration) + "</span>" : "") +
@@ -102,9 +106,9 @@
   }
 
   // ---------------------------------------------------------------
-  // Homepage: story list, search and topic filters
+  // /stories: story list, search and topic filters
   // ---------------------------------------------------------------
-  function initHome() {
+  function initSearch() {
     var list = document.getElementById("mStoryList");
     if (!list) return;
 
@@ -127,9 +131,9 @@
       var terms = q.split(/\s+/).filter(Boolean);
       var filtering = terms.length > 0 || activeTopic;
 
-      // Default view = homepage sample stories. While searching or
+      // Default view = stories placed in "list". While searching or
       // filtering, search every story in the data file.
-      var pool = filtering ? STORIES : byPlacement("home");
+      var pool = filtering ? STORIES : byPlacement("list");
       var results = pool.filter(function (s) {
         if (activeTopic && (s.topics || []).indexOf(activeTopic) === -1) return false;
         var text = searchText(s);
@@ -187,9 +191,9 @@
   }
 
   // ---------------------------------------------------------------
-  // /stories: featured card + "More stories" grid
+  // Homepage: featured card + "More stories" grid
   // ---------------------------------------------------------------
-  function initStoriesPage() {
+  function initFeatured() {
     var featured = document.getElementById("mFeatured");
     var grid = document.getElementById("mMoreGrid");
 

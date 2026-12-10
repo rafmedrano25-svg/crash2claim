@@ -19,7 +19,7 @@
 
 <link rel="stylesheet" href="styles-home.css?v=20260907-3">
 <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin media="(max-width: 640px)">
-<link rel="stylesheet" href="styles-mobile.css?v=20261210-1">
+<link rel="stylesheet" href="styles-mobile.css?v=20261210-2">
 </head>
 <body class="hp-page">
 <!-- =============================================================
@@ -47,69 +47,46 @@
     </nav>
   </header>
   <main id="m-main">
-    <section class="m-home-hero" aria-labelledby="mHomeTitle">
-      <svg class="m-home-hero-bg" viewBox="0 0 430 300" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id="mHeroFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#dcf4f9"/>
-            <stop offset="0.62" stop-color="#e2f5f9"/>
-            <stop offset="1" stop-color="#ffffff"/>
-          </linearGradient>
-          <linearGradient id="mHeroSwoosh" x1="1" y1="0" x2="0" y2="0.4">
-            <stop offset="0" stop-color="#c6ebf3"/>
-            <stop offset="1" stop-color="#d4f0f6" stop-opacity="0"/>
-          </linearGradient>
-        </defs>
-        <path d="M0 4 C120 -3 260 12 430 0 L430 300 L0 300 Z" fill="url(#mHeroFill)"/>
-        <path d="M430 40 C340 110 200 120 0 150 L0 215 C170 180 330 180 430 130 Z" fill="url(#mHeroSwoosh)"/>
+    <section class="m-feature-hero" aria-labelledby="mFeatureTitle">
+      <span class="m-feature-arc" aria-hidden="true"></span>
+      <p class="m-eyebrow">Featured interviews</p>
+      <span class="m-eyebrow-line" aria-hidden="true"></span>
+      <h1 class="m-feature-title" id="mFeatureTitle">What happens after a crash?</h1>
+      <p class="m-feature-lede">Real people share what they went through, what they learned, and how they moved forward after a car crash.</p>
+    </section>
+
+    <!-- Featured interview card: rendered from stories-data.js
+         (placement "featured"). Set its videoSrc to enable playback. -->
+    <div class="m-featured" id="mFeatured"></div>
+
+    <section class="m-more" aria-labelledby="mMoreHead">
+      <div class="m-more-head">
+        <h2 class="m-h2" id="mMoreHead">More stories</h2>
+        <span class="m-sample-pill" title="Sample stories: placeholder content while real interviews are added">
+          Sample stories
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg>
+        </span>
+      </div>
+      <ul class="m-more-grid" id="mMoreGrid"></ul>
+    </section>
+
+    <aside class="m-share-banner" aria-labelledby="mShareHead">
+      <svg class="m-share-icon" viewBox="0 0 44 42" fill="none" stroke="#2f9da2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 11.5c-8.6 0-15.5 5.4-15.5 12 0 3.5 1.9 6.6 5 8.8L7 38.5l7.3-3.5c1.5.4 3.1.5 4.7.5 8.6 0 15.5-5.4 15.5-12s-6.9-12-15.5-12z"/>
+        <circle cx="12.3" cy="23.5" r=".6" fill="#2f9da2" stroke-width="2.6"/>
+        <circle cx="19" cy="23.5" r=".6" fill="#2f9da2" stroke-width="2.6"/>
+        <circle cx="25.7" cy="23.5" r=".6" fill="#2f9da2" stroke-width="2.6"/>
+        <path d="M32 3.5l-1.3 4.2M38 6.5l-3.1 3M40.5 12.8h-4.2"/>
       </svg>
-
-      <h1 class="m-home-title" id="mHomeTitle">Find a story like yours</h1>
-      <p class="m-home-lede">Real people share what happened after their car crashes — from dealing with insurance to recovery and getting their cars repaired.</p>
-
-      <form class="m-search" role="search" action="/" onsubmit="return false">
-        <label class="m-sr-only" for="mSearch">Search accident stories</label>
-        <svg class="m-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4L20 20"/></svg>
-        <input class="m-search-input" id="mSearch" type="search" placeholder="Search accident stories" autocomplete="off" enterkeyhint="search" aria-controls="mStoryList">
-      </form>
-
-      <h2 class="m-h2 m-topics-head" id="mTopicsHead">Browse by topic</h2>
-      <div class="m-topics" role="group" aria-labelledby="mTopicsHead">
-        <button type="button" class="m-topic m-topic--insurance" data-topic="insurance" aria-pressed="false" aria-controls="mStoryList">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l7 2.8v5.6c0 4.3-2.9 7.8-7 9.2-4.1-1.4-7-4.9-7-9.2V6z"/></svg>
-          Insurance
-        </button>
-        <button type="button" class="m-topic m-topic--recovery" data-topic="recovery" aria-pressed="false" aria-controls="mStoryList">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.8-8-10.6A4.5 4.5 0 0 1 12 6.7a4.5 4.5 0 0 1 8 2.7C20 15.2 12 20 12 20z"/><path d="M5.2 12.3h3.4l1.5-2.6 2.6 5 1.5-2.4h4.6"/></svg>
-          Recovery
-        </button>
-        <button type="button" class="m-topic m-topic--repairs" data-topic="car-repairs" aria-pressed="false" aria-controls="mStoryList">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 11l1.5-3.9A2 2 0 0 1 8.6 5.8h6.8a2 2 0 0 1 1.9 1.3l1.5 3.9"/><rect x="3" y="11" width="18" height="6.2" rx="2"/><path d="M6 17.2v2M18 17.2v2M10 14.1h4"/><circle cx="7" cy="14.1" r=".9"/><circle cx="17" cy="14.1" r=".9"/></svg>
-          Car repairs
-        </button>
+      <span class="m-share-divider" aria-hidden="true"></span>
+      <div class="m-share-text">
+        <h2 class="m-share-title" id="mShareHead">Share your story</h2>
+        <p class="m-share-desc">Help others by sharing what happened after your crash — from the first call to where you are now.</p>
       </div>
-    </section>
-
-    <section class="m-samples" aria-labelledby="mSamplesHead">
-      <div class="m-samples-head">
-        <h2 class="m-h2" id="mSamplesHead">Sample stories</h2>
-        <p class="m-samples-note">Real interviews from people who’ve been in car crashes</p>
-      </div>
-      <p class="m-sr-only" id="mStoryStatus" role="status" aria-live="polite"></p>
-      <ul class="m-story-list" id="mStoryList"></ul>
-      <p class="m-story-empty" id="mStoryEmpty" hidden>No stories match your search yet.</p>
-    </section>
-
-    <section class="m-home-cta">
-      <a class="m-btn" href="/apply">Share your story
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <a class="m-btn m-btn--sm" href="/apply">Share your story
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
-      <p class="m-home-cta-note">Help others by sharing what happened after your car crash.</p>
-    </section>
-
-    <svg class="m-corner-accent" viewBox="0 0 108 78" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path d="M0 78 C46 70 86 42 108 0 L108 78 Z" fill="#33a3a5"/>
-    </svg>
+    </aside>
   </main>
 </div>
 <!-- ============ END MOBILE REDESIGN ============ -->
@@ -547,8 +524,8 @@
 
 </div><!-- /.hp-desktop -->
 
-<script src="/stories-data.js?v=20261210-1"></script>
-<script src="/mobile.js?v=20261210-1"></script>
+<script src="/stories-data.js?v=20261210-2"></script>
+<script src="/mobile.js?v=20261210-2"></script>
 <script src="home.js?v=20260907-1"></script>
 </body>
 </html>

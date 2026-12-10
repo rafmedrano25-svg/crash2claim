@@ -169,24 +169,26 @@ their results.
 
 ## Mobile redesign (Phase 1, branch `mobile-redesign`)
 
-Mobile-only redesign of `/` and a new `/stories` page. Desktop/tablet
-homepage is unchanged.
+Mobile-only redesign. The desktop/tablet homepage is unchanged.
+
+- `/` on phones (<= 640px): "What happens after a crash?" featured
+  interview, More stories grid, Share your story banner. Wider screens
+  keep the existing homepage (wrapped in `.hp-desktop` in index.html).
+- `/stories`: "Find a story like yours" search, topic filters and story
+  list. It had no previous version, so the mobile layout shows at every
+  width (centered column) until Phase 2.
 
 ```
-styles-mobile.css     All redesign styles (namespaced .m-*). On "/" the
-                      redesign shows at <= 640px; wider screens keep the
-                      existing homepage (wrapped in .hp-desktop in index.html)
-stories.html          /stories (Featured Interviews). No previous version, so
-                      it shows the mobile layout at every width for now
-stories-data.js       Story data: titles, descriptions, topics, thumbnails,
-                      durations, videoSrc. Search + topic filters use it
+styles-mobile.css     All redesign styles (namespaced .m-*)
+stories-data.js       Story data: title, description, topics, thumbnail,
+                      thumbnailPosition, videoSrc, duration, sample flag,
+                      placements. Search + topic filters use it
 mobile.js             Menu, card rendering, search/filters, video player
-images/placeholders/  TEMPORARY landscape thumbnails (made from the existing
-                      sample images in images/interviews/)
 fonts/                Figtree (self-hosted, SIL Open Font License)
 ```
 
-To publish a real interview, edit its entry in `stories-data.js`: set
-`thumbnail`, `duration` and `videoSrc` (an .mp4/.webm URL, or a YouTube /
-Vimeo link), and set `sample: false`. All "Share your story" buttons link to
-`/apply`.
+To publish a real interview, edit its entry in `stories-data.js` (the
+comment at the top of that file explains every field): set `thumbnail`
+(16:9 image), `videoSrc` (.mp4/.webm, YouTube or Vimeo), `duration`, and
+`sample: false` to remove the "Sample" label. All "Share your story"
+buttons link to `/apply`.

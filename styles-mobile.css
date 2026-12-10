@@ -1,8 +1,8 @@
 /* =================================================================
    Crash2Claim — Mobile Redesign (Phase 1)
    -----------------------------------------------------------------
-   Styles for the new mobile homepage ("/") and Featured Interviews
-   page ("/stories"). Everything is namespaced under .m-site / .m-*
+   Styles for the new mobile homepage ("/": featured interview +
+   More stories) and the story search page ("/stories"). Everything is namespaced under .m-site / .m-*
    so nothing here can affect the existing desktop site
    (styles-home.css) or the application flow (styles-apply.css).
 
@@ -148,7 +148,7 @@
 }
 
 .m-header-bar {
-  height: 38px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -333,6 +333,32 @@
   height: 100%;
   max-width: none !important;
   object-fit: cover;
+  object-position: 50% 50%;
+}
+
+/* "Sample" label on placeholder stories (sample: true in data) */
+.m-sample-badge {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  z-index: 2;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(16, 38, 63, 0.78);
+  color: #fff;
+  font-size: 9.5px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.m-video--featured .m-sample-badge {
+  left: 10px;
+  top: 10px;
+}
+.m-video.is-playing .m-sample-badge {
+  display: none;
 }
 
 .m-video-player {
@@ -440,7 +466,7 @@
 }
 
 /* ---------------------------------------------------------------
-   PAGE ONE — Homepage
+   STORY SEARCH — /stories (search, topic filters, story list)
    --------------------------------------------------------------- */
 .m-home-hero {
   position: relative;
@@ -533,11 +559,11 @@
 }
 
 .m-topics-head {
-  margin-top: 16px;
+  margin-top: 14px;
 }
 
 .m-topics {
-  margin-top: 9px;
+  margin-top: 8px;
   display: grid;
   grid-template-columns: 1.08fr 1fr 1.18fr;
   gap: 7px;
@@ -623,7 +649,7 @@
   flex-wrap: wrap;
   column-gap: 6px;
   row-gap: 2px;
-  margin-top: 18px;
+  margin-top: 15px;
   padding: 0 6px;
 }
 
@@ -640,7 +666,7 @@
 }
 
 .m-story-list {
-  margin-top: 11px;
+  margin-top: 9px;
   display: grid;
   gap: 10px;
 }
@@ -659,7 +685,7 @@
 
 .m-story-card .m-video {
   border-radius: 7px;
-  aspect-ratio: 1.8 / 1;
+  aspect-ratio: 16 / 9;
 }
 
 .m-story-body {
@@ -714,7 +740,7 @@
 .m-home-cta {
   position: relative;
   z-index: 1;
-  padding: 18px var(--m-gutter) 40px;
+  padding: 16px var(--m-gutter) calc(40px + env(safe-area-inset-bottom, 0px));
   text-align: center;
 }
 
@@ -741,7 +767,7 @@
 }
 
 /* ---------------------------------------------------------------
-   PAGE TWO — /stories (Featured Interviews)
+   HOMEPAGE — / (featured interview, More stories, share banner)
    --------------------------------------------------------------- */
 .m-site--always {
   max-width: 480px;
@@ -762,7 +788,7 @@
   position: relative;
   overflow: hidden;
   background: var(--m-navy);
-  padding: 9px var(--m-gutter) 59px;
+  padding: 8px var(--m-gutter) 59px;
   color: #fff;
 }
 
@@ -797,13 +823,13 @@
   display: block;
   width: 42px;
   height: 3px;
-  margin-top: 6px;
+  margin-top: 5px;
   border-radius: 2px;
   background: var(--m-orange);
 }
 
 .m-feature-title {
-  margin-top: 5px !important;
+  margin-top: 3px !important;
   max-width: 9.4em;
   font-size: clamp(27px, 7.4vw, 31.5px);
   line-height: 0.95;
@@ -813,8 +839,8 @@
 }
 
 .m-feature-lede {
-  margin-top: 6px !important;
-  max-width: 312px;
+  margin-top: 4px !important;
+  max-width: 322px;
   font-size: clamp(11.5px, 2.95vw, 12.7px);
   line-height: 1.26;
   font-weight: 500;
@@ -883,7 +909,7 @@
 }
 
 .m-more {
-  padding: 17px 11px 0;
+  padding: 15px 11px 0;
 }
 
 .m-more-head {
@@ -925,7 +951,7 @@
 }
 
 .m-grid-card .m-video {
-  aspect-ratio: 1.8 / 1;
+  aspect-ratio: 16 / 9;
   border-radius: 9px;
 }
 
@@ -940,7 +966,7 @@
 }
 
 .m-share-banner {
-  margin: 14px 8px 12px;
+  margin: 13px 8px calc(14px + env(safe-area-inset-bottom, 0px));
   padding: 10px 9px 10px 13px;
   display: flex;
   align-items: center;

@@ -1,24 +1,40 @@
 /**
- * Crash2Claim — Story data (mobile redesign, Phase 1)
+ * Crash2Claim — Story data (mobile redesign)
  * -----------------------------------------------------------------
- * Single source of truth for the stories shown on the mobile
- * homepage ("/") and the Featured Interviews page ("/stories").
- * The homepage search and topic filters search this list.
+ * Single source of truth for every story card on the mobile site:
+ *   "/"        homepage — featured interview card + "More stories"
+ *   "/stories" story search — searchable list + topic filters
  *
- * ALL ENTRIES BELOW ARE TEMPORARY SAMPLES (sample: true). Thumbnails
- * in /images/placeholders/ are placeholders, and none of these
- * stories has a video yet (videoSrc: null).
+ * EDITING A STORY — every field below can be changed here only:
+ *   title        Card headline.
+ *   description  Short summary (shown in the /stories list; searched).
+ *   accidentType Searched by the /stories search bar (e.g. "Rear-end").
+ *   topics       Any of "insurance", "recovery", "car-repairs".
+ *                Drives the topic tags and the topic filter buttons.
+ *   thumbnail    Image URL. Use a landscape 16:9 image (1280x720
+ *                recommended). It fills the frame edge to edge
+ *                (object-fit: cover) and is never stretched.
+ *   thumbnailPosition  Optional CSS object-position used to choose
+ *                which part of the image stays visible when it is
+ *                cropped to fit, e.g. "50% 50%" (center, default)
+ *                or "50% 25%" (keep the upper part / faces).
+ *   videoSrc     Video URL: an .mp4/.webm file, or a YouTube or Vimeo
+ *                link. When set, the play button plays it in place.
+ *                null = no video yet ("Video coming soon").
+ *   duration     Real video length as "m:ss", shown on the thumbnail.
+ *                Leave null until the real video exists.
+ *   sample       true = placeholder content. Sample cards are labelled
+ *                "Sample" on the thumbnail. Set to false for real,
+ *                published interviews.
+ *   placements   Where the story appears:
+ *                  "featured" -> large featured card on "/" (use one)
+ *                  "more"     -> "More stories" grid on "/"
+ *                  "list"     -> default list on "/stories"
+ *                Every story is searchable on "/stories" regardless.
  *
- * To publish a real interview, edit or add an entry:
- *   - thumbnail: landscape 16:9 image (960x540 or larger)
- *   - videoSrc:  an .mp4/.webm URL, or a YouTube / Vimeo link.
- *                When set, the play button plays it in place.
- *   - duration:  "m:ss" shown on the thumbnail (optional)
- *   - topics:    any of "insurance", "recovery", "car-repairs"
- *   - placements: where the story appears:
- *       "home"     -> homepage "Sample stories" list
- *       "featured" -> large featured card on /stories (use one)
- *       "more"     -> "More stories" grid on /stories
+ * ALL STORIES BELOW ARE SAMPLES. Thumbnails are temporary placeholder
+ * images (portrait source images, cropped to 16:9 by the browser),
+ * not real interview footage.
  * -----------------------------------------------------------------
  */
 (function () {
@@ -32,32 +48,6 @@
 
   window.C2C_STORIES = [
     {
-      id: "insurance-process",
-      sample: true,
-      title: "How I dealt with the insurance process after my crash",
-      description:
-        "A sample story exploring insurance negotiations following a rear-end crash.",
-      accidentType: "Rear-end crash",
-      topics: ["insurance", "car-repairs"],
-      thumbnail: "/images/placeholders/story-insurance.webp",
-      duration: "4:26",
-      videoSrc: null,
-      placements: ["home"],
-    },
-    {
-      id: "recovery-journey",
-      sample: true,
-      title: "My recovery journey after a serious crash",
-      description:
-        "A sample story exploring injuries, rehabilitation and returning to everyday life after an accident.",
-      accidentType: "Serious crash",
-      topics: ["recovery", "insurance"],
-      thumbnail: "/images/placeholders/story-recovery.webp",
-      duration: "5:18",
-      videoSrc: null,
-      placements: ["home"],
-    },
-    {
       id: "car-totaled",
       sample: true,
       title: "My car was totaled. What now?",
@@ -65,9 +55,10 @@
         "A sample story about what happens after a car is declared a total loss.",
       accidentType: "Total loss",
       topics: ["insurance", "car-repairs"],
-      thumbnail: "/images/placeholders/featured-totaled.webp",
-      duration: null,
+      thumbnail: "/images/interviews/interview-sample-07.webp",
+      thumbnailPosition: "50% 30%",
       videoSrc: null,
+      duration: null,
       placements: ["featured"],
     },
     {
@@ -77,9 +68,10 @@
       description: "A sample story about physical recovery after a crash.",
       accidentType: "Injury crash",
       topics: ["recovery"],
-      thumbnail: "/images/placeholders/story-road-to-recovery.webp",
-      duration: null,
+      thumbnail: "/images/interviews/interview-sample-02.webp",
+      thumbnailPosition: "50% 30%",
       videoSrc: null,
+      duration: null,
       placements: ["more"],
     },
     {
@@ -89,10 +81,39 @@
       description: "A sample story about lessons learned from an insurance claim.",
       accidentType: "Insurance claim",
       topics: ["insurance"],
-      thumbnail: "/images/placeholders/story-dealing-with-insurance.webp",
-      duration: null,
+      thumbnail: "/images/interviews/interview-sample-05.webp",
+      thumbnailPosition: "50% 30%",
       videoSrc: null,
+      duration: null,
       placements: ["more"],
+    },
+    {
+      id: "insurance-process",
+      sample: true,
+      title: "How I dealt with the insurance process after my crash",
+      description:
+        "A sample story exploring insurance negotiations following a rear-end crash.",
+      accidentType: "Rear-end crash",
+      topics: ["insurance", "car-repairs"],
+      thumbnail: "/images/interviews/interview-sample-01.webp",
+      thumbnailPosition: "50% 30%",
+      videoSrc: null,
+      duration: null,
+      placements: ["list"],
+    },
+    {
+      id: "recovery-journey",
+      sample: true,
+      title: "My recovery journey after a serious crash",
+      description:
+        "A sample story exploring injuries, rehabilitation and returning to everyday life after an accident.",
+      accidentType: "Serious crash",
+      topics: ["recovery", "insurance"],
+      thumbnail: "/images/interviews/interview-sample-04.webp",
+      thumbnailPosition: "50% 30%",
+      videoSrc: null,
+      duration: null,
+      placements: ["list"],
     },
   ];
 })();
