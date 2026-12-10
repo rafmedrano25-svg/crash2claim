@@ -18,8 +18,104 @@
 <meta name="twitter:description" content="Real people share what happened after their car accidents — from the crash and injuries to insurance, claims and what happened next.">
 
 <link rel="stylesheet" href="styles-home.css?v=20260907-3">
+<link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin media="(max-width: 640px)">
+<link rel="stylesheet" href="styles-mobile.css?v=20261210-1">
 </head>
 <body class="hp-page">
+<!-- =============================================================
+     MOBILE REDESIGN (Phase 1) — shown at <= 640px only.
+     Styles: styles-mobile.css · Behavior: mobile.js · Data: stories-data.js
+     ============================================================= -->
+<div class="m-site">
+  <a class="m-skip" href="#m-main">Skip to content</a>
+  <header class="m-header">
+    <div class="m-header-bar">
+      <a class="m-logo" href="/" aria-label="Crash2Claim home">Crash<span class="m-logo-badge">2</span>Claim</a>
+      <button class="m-menu-btn" id="mMenuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mMenu"><span></span></button>
+    </div>
+    <nav class="m-menu" id="mMenu" aria-label="Main" hidden>
+      <a class="m-menu-link" href="/">Home</a>
+      <a class="m-menu-link" href="/stories">Stories</a>
+      <a class="m-menu-link" href="/contact">Contact</a>
+      <a class="m-btn m-menu-cta" href="/apply">Share your story
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <div class="m-menu-legal">
+        <a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Use</a>
+        <p>Crash2Claim is not a law firm and does not provide legal advice.</p>
+      </div>
+    </nav>
+  </header>
+  <main id="m-main">
+    <section class="m-home-hero" aria-labelledby="mHomeTitle">
+      <svg class="m-home-hero-bg" viewBox="0 0 430 300" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="mHeroFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#dcf4f9"/>
+            <stop offset="0.62" stop-color="#e2f5f9"/>
+            <stop offset="1" stop-color="#ffffff"/>
+          </linearGradient>
+          <linearGradient id="mHeroSwoosh" x1="1" y1="0" x2="0" y2="0.4">
+            <stop offset="0" stop-color="#c6ebf3"/>
+            <stop offset="1" stop-color="#d4f0f6" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path d="M0 4 C120 -3 260 12 430 0 L430 300 L0 300 Z" fill="url(#mHeroFill)"/>
+        <path d="M430 40 C340 110 200 120 0 150 L0 215 C170 180 330 180 430 130 Z" fill="url(#mHeroSwoosh)"/>
+      </svg>
+
+      <h1 class="m-home-title" id="mHomeTitle">Find a story like yours</h1>
+      <p class="m-home-lede">Real people share what happened after their car crashes — from dealing with insurance to recovery and getting their cars repaired.</p>
+
+      <form class="m-search" role="search" action="/" onsubmit="return false">
+        <label class="m-sr-only" for="mSearch">Search accident stories</label>
+        <svg class="m-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4L20 20"/></svg>
+        <input class="m-search-input" id="mSearch" type="search" placeholder="Search accident stories" autocomplete="off" enterkeyhint="search" aria-controls="mStoryList">
+      </form>
+
+      <h2 class="m-h2 m-topics-head" id="mTopicsHead">Browse by topic</h2>
+      <div class="m-topics" role="group" aria-labelledby="mTopicsHead">
+        <button type="button" class="m-topic m-topic--insurance" data-topic="insurance" aria-pressed="false" aria-controls="mStoryList">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l7 2.8v5.6c0 4.3-2.9 7.8-7 9.2-4.1-1.4-7-4.9-7-9.2V6z"/></svg>
+          Insurance
+        </button>
+        <button type="button" class="m-topic m-topic--recovery" data-topic="recovery" aria-pressed="false" aria-controls="mStoryList">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.8-8-10.6A4.5 4.5 0 0 1 12 6.7a4.5 4.5 0 0 1 8 2.7C20 15.2 12 20 12 20z"/><path d="M5.2 12.3h3.4l1.5-2.6 2.6 5 1.5-2.4h4.6"/></svg>
+          Recovery
+        </button>
+        <button type="button" class="m-topic m-topic--repairs" data-topic="car-repairs" aria-pressed="false" aria-controls="mStoryList">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 11l1.5-3.9A2 2 0 0 1 8.6 5.8h6.8a2 2 0 0 1 1.9 1.3l1.5 3.9"/><rect x="3" y="11" width="18" height="6.2" rx="2"/><path d="M6 17.2v2M18 17.2v2M10 14.1h4"/><circle cx="7" cy="14.1" r=".9"/><circle cx="17" cy="14.1" r=".9"/></svg>
+          Car repairs
+        </button>
+      </div>
+    </section>
+
+    <section class="m-samples" aria-labelledby="mSamplesHead">
+      <div class="m-samples-head">
+        <h2 class="m-h2" id="mSamplesHead">Sample stories</h2>
+        <p class="m-samples-note">Real interviews from people who’ve been in car crashes</p>
+      </div>
+      <p class="m-sr-only" id="mStoryStatus" role="status" aria-live="polite"></p>
+      <ul class="m-story-list" id="mStoryList"></ul>
+      <p class="m-story-empty" id="mStoryEmpty" hidden>No stories match your search yet.</p>
+    </section>
+
+    <section class="m-home-cta">
+      <a class="m-btn" href="/apply">Share your story
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <p class="m-home-cta-note">Help others by sharing what happened after your car crash.</p>
+    </section>
+
+    <svg class="m-corner-accent" viewBox="0 0 108 78" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path d="M0 78 C46 70 86 42 108 0 L108 78 Z" fill="#33a3a5"/>
+    </svg>
+  </main>
+</div>
+<!-- ============ END MOBILE REDESIGN ============ -->
+
+<!-- Existing homepage — unchanged; hidden at <= 640px (styles-mobile.css). -->
+<div class="hp-desktop">
 <a class="hp-skip-link" href="#hp-main">Skip to content</a>
 
 <!-- =============================================================
@@ -449,6 +545,10 @@
   </div>
 </footer>
 
+</div><!-- /.hp-desktop -->
+
+<script src="/stories-data.js?v=20261210-1"></script>
+<script src="/mobile.js?v=20261210-1"></script>
 <script src="home.js?v=20260907-1"></script>
 </body>
 </html>
