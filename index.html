@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="styles-home.css?v=20260907-3">
 <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin media="(max-width: 640px)">
 <link rel="stylesheet" href="styles-mobile.css?v=20261210-4">
+<link rel="stylesheet" href="/styles-desktop.css?v=20261212-1">
 </head>
 <body class="hp-page">
 <!-- =============================================================
@@ -105,8 +106,8 @@
 
     <nav class="hp-nav-links" aria-label="Primary">
       <a class="hp-nav-link" href="#stories">Stories</a>
+      <a class="hp-nav-link" href="#resources">Resources</a>
       <a class="hp-nav-link" href="#about">About</a>
-      <a class="hp-nav-link" href="#how-it-works">How It Works</a>
       <a class="hp-nav-link" href="/contact">Contact</a>
       <a class="hp-nav-cta" href="/apply">Share Your Story</a>
     </nav>
@@ -118,214 +119,76 @@
 
   <nav class="hp-container hp-mobile-menu" id="hpMobileMenu" aria-label="Mobile">
     <a class="hp-nav-link" href="#stories">Stories</a>
+    <a class="hp-nav-link" href="#resources">Resources</a>
     <a class="hp-nav-link" href="#about">About</a>
-    <a class="hp-nav-link" href="#how-it-works">How It Works</a>
     <a class="hp-nav-link" href="/contact">Contact</a>
     <a class="hp-nav-cta" href="/apply">Share Your Story</a>
   </nav>
 </header>
 
-<main id="hp-main">
+<main id="hp-main" class="d-page">
 
   <!-- ===========================================================
-       HERO
+       HERO + STORY LIBRARY
+       Story data: story-library.js · Card component + search/filter
+       logic: story-cards.js · Styles: styles-desktop.css
        =========================================================== -->
-  <section class="hp-hero">
+  <div class="hp-container d-library" id="dLibrary">
+    <section class="d-hero" aria-labelledby="dHeroTitle">
+      <h1 class="d-hero-title" id="dHeroTitle">Every Accident Has a Story.</h1>
+      <p class="d-hero-sub">Real experiences. Real lessons. Navigate what comes next.</p>
+      <form class="d-search" role="search" action="/" method="get">
+        <label class="hp-sr-only" for="dSearch">Search accident stories</label>
+        <svg class="d-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.4 15.4L20 20"></path></svg>
+        <input class="d-search-input" id="dSearch" name="q" type="search" placeholder="Search accident stories, states or topics" autocomplete="off" enterkeyhint="search" aria-controls="dStoryGrid">
+      </form>
+    </section>
+
+    <section class="d-stories" id="stories" aria-labelledby="dLibraryHead">
+      <div class="d-filters" id="dFilters" role="group" aria-label="Filter stories by category"></div>
+      <div class="d-stories-head">
+        <h2 class="d-h2" id="dLibraryHead">Latest Accident Stories</h2>
+        <label class="d-sort">
+          <span class="hp-sr-only">Sort stories</span>
+          <select id="dSort">
+            <option value="recent">Most recent</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+        </label>
+      </div>
+      <p class="hp-sr-only" id="dStatus" role="status" aria-live="polite"></p>
+      <ul class="d-grid" id="dStoryGrid"></ul>
+      <p class="d-empty" id="dEmpty" hidden>No stories match yet. Try another search or category.</p>
+    </section>
+  </div>
+
+  <!-- ===========================================================
+       RESOURCES — each card filters the story library above
+       =========================================================== -->
+  <section class="d-section" id="resources" aria-labelledby="dResourcesHead">
     <div class="hp-container">
-      <span class="hp-hero-eyebrow">Real people. Real accidents. Real stories.</span>
-      <h1 class="hp-hero-headline">Every Accident Has a Story.</h1>
-      <p class="hp-hero-sub">Real people share their accident stories — what happened, what they went through, and what came next.</p>
-      <p class="hp-hero-secondary">Settled or still ongoing — we want to hear your story.</p>
-      <div class="hp-hero-ctas">
-        <a class="hp-btn hp-btn-primary" href="#stories">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
-          Watch Stories
+      <h2 class="d-h2" id="dResourcesHead">Navigating Life After an Accident</h2>
+      <p class="d-section-sub">Browse stories by what people dealt with after the crash.</p>
+      <div class="d-resources">
+        <a class="d-resource" href="/?topic=insurance#stories" data-apply-topic="insurance">
+          <span class="d-resource-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg></span>
+          <span class="d-resource-title">Insurance &amp; Claims</span>
+          <span class="d-resource-text">Adjusters, paperwork, settlements and what people wish they’d known.</span>
         </a>
-        <a class="hp-btn hp-btn-secondary" href="/apply">Share Your Story</a>
+        <a class="d-resource" href="/?topic=recovery#stories" data-apply-topic="recovery">
+          <span class="d-resource-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-4.8-8-10.6A4.5 4.5 0 0 1 12 6.7a4.5 4.5 0 0 1 8 2.7C20 15.2 12 20 12 20z"></path><path d="M5.2 12.3h3.4l1.5-2.6 2.6 5 1.5-2.4h4.6"></path></svg></span>
+          <span class="d-resource-title">Injury &amp; Recovery</span>
+          <span class="d-resource-text">Treatment, time off work and getting back to everyday life.</span>
+        </a>
+        <a class="d-resource" href="/?topic=total-loss#stories" data-apply-topic="total-loss">
+          <span class="d-resource-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 11l1.5-3.9A2 2 0 0 1 8.6 5.8h6.8a2 2 0 0 1 1.9 1.3l1.5 3.9"></path><rect x="3" y="11" width="18" height="6.2" rx="2"></rect><path d="M6 17.2v2M18 17.2v2"></path></svg></span>
+          <span class="d-resource-title">Total Loss &amp; Repairs</span>
+          <span class="d-resource-text">When a car is totaled or repaired, and what happens next.</span>
+        </a>
       </div>
     </div>
   </section>
 
-  <!-- ===========================================================
-       WHY CRASH2CLAIM (Option J — Crash2Claim Explainer, approved)
-       Subtle three-step progression rail: Scale → Aftermath → Story.
-       Full, unedited two-paragraph copy — no slogans, no icons.
-       =========================================================== -->
-  <section class="hp-section hp-intro-j">
-    <div class="hp-container hp-intro-j-inner">
-      <span class="hp-eyebrow-pill">WHY CRASH2CLAIM</span>
-      <h2 class="hp-intro-j-headline">There&rsquo;s more to an accident than the crash.</h2>
-      <div class="hp-intro-j-rail-wrap">
-        <div class="hp-intro-j-step">
-          <div class="hp-intro-j-marker"><span class="hp-intro-j-dot"></span><span class="hp-intro-j-line" aria-hidden="true"></span></div>
-          <div class="hp-intro-j-content">
-            <span class="hp-intro-j-label">01 &mdash; THE SCALE</span>
-            <p class="hp-intro-j-stat">Millions of motor vehicle crashes are reported on U.S. roads every year.</p>
-          </div>
-        </div>
-        <div class="hp-intro-j-step">
-          <div class="hp-intro-j-marker"><span class="hp-intro-j-dot"></span><span class="hp-intro-j-line" aria-hidden="true"></span></div>
-          <div class="hp-intro-j-content">
-            <span class="hp-intro-j-label">02 &mdash; THE AFTERMATH</span>
-            <p>Afterward, people are often left figuring out what comes next &mdash; recovery, medical care, insurance, finances, sometimes legal questions &mdash; and where to find honest information they can trust.</p>
-          </div>
-        </div>
-        <div class="hp-intro-j-step hp-intro-j-step-last">
-          <div class="hp-intro-j-marker"><span class="hp-intro-j-dot"></span></div>
-          <div class="hp-intro-j-content">
-            <span class="hp-intro-j-label">03 &mdash; THE STORY</span>
-            <p>Crash2Claim isn&rsquo;t a law firm, an insurance company, or a source of medical or legal advice. It&rsquo;s a place for people to share what actually happened, in their own words, so others going through something similar have real experiences to learn from.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===========================================================
-       FEATURED STORIES
-       =========================================================== -->
-  <section class="hp-section hp-section-navy" id="stories">
-    <div class="hp-container">
-      <div class="hp-section-head">
-        <h2 class="hp-section-title">Real Stories From Real People</h2>
-        <p class="hp-section-sub">Hear what happened — in their own words.</p>
-      </div>
-
-      <div class="hp-carousel-wrap">
-        <button class="hp-carousel-arrow prev" id="hpCarouselPrev" aria-label="Scroll stories left">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>
-        </button>
-
-        <div class="hp-carousel" id="hpCarousel" role="list" aria-label="Real Stories From Real People — placeholder content, real stories coming soon">
-          <!-- REDESIGN (typographic story cards): the previous AI-generated
-               portrait carousel has been fully removed — no photos, no
-               faces, no stock imagery, and no per-card image files are
-               loaded anymore. Each card below is a bold editorial/
-               typographic treatment (quote + tag + state + "Story coming
-               soon") built from CSS only (see .hp-story-card and its
-               child rules in styles-home.css). The 8 hook lines here are
-               clearly-labeled design placeholders — not real participant
-               quotes, names, or outcomes — matching the approved
-               "Preview A: Typographic Story Carousel" concept exactly.
-               Cards are plain, non-interactive list items (no click
-               target, no video-preview modal) since there is no real
-               interview footage yet; once real stories exist, each
-               card's quote/tag/state can be swapped for real content
-               with no structural changes needed. -->
-          <div class="hp-story-card" role="listitem">
-            <span class="hp-story-quotemark" aria-hidden="true">&ldquo;</span>
-            <p class="hp-story-quote">A normal drive home changed everything.</p>
-            <div class="hp-story-meta">
-              <span class="hp-story-tag">Ongoing Case</span>
-              <span class="hp-story-state">Texas</span>
-              <span class="hp-story-cta">2 weeks ago</span>
-            </div>
-          </div>
-
-          <div class="hp-story-card" role="listitem">
-            <span class="hp-story-quotemark" aria-hidden="true">&ldquo;</span>
-            <p class="hp-story-quote">Hit by a driver who ran a red light.</p>
-            <div class="hp-story-meta">
-              <span class="hp-story-tag">Settled</span>
-              <span class="hp-story-state">Florida</span>
-              <span class="hp-story-cta">Last month</span>
-            </div>
-          </div>
-
-          <div class="hp-story-card" role="listitem">
-            <span class="hp-story-quotemark" aria-hidden="true">&ldquo;</span>
-            <p class="hp-story-quote">Rear-ended on the way to work.</p>
-            <div class="hp-story-meta">
-              <span class="hp-story-tag">Ongoing Case</span>
-              <span class="hp-story-state">New York</span>
-              <span class="hp-story-cta">Last month</span>
-            </div>
-          </div>
-
-          <div class="hp-story-card" role="listitem">
-            <span class="hp-story-quotemark" aria-hidden="true">&ldquo;</span>
-            <p class="hp-story-quote">A split second changed the whole year.</p>
-            <div class="hp-story-meta">
-              <span class="hp-story-tag">Settled</span>
-              <span class="hp-story-state">Georgia</span>
-              <span class="hp-story-cta">This month</span>
-            </div>
-          </div>
-
-          <div class="hp-story-card" role="listitem">
-            <span class="hp-story-quotemark" aria-hidden="true">&ldquo;</span>
-            <p class="hp-story-quote">Stopped at a light. Then everything shook.</p>
-            <div class="hp-story-meta">
-              <span class="hp-story-tag">Ongoing Case</span>
-              <span class="hp-story-state">Ohio</span>
-              <span class="hp-story-cta">Last year</span>
-            </div>
-          </div>
-
-          <div class="hp-story-card" role="listitem">
-            <span class="hp-story-quotemark" aria-hidden="true">&ldquo;</span>
-            <p class="hp-story-quote">It happened three blocks from home.</p>
-            <div class="hp-story-meta">
-              <span class="hp-story-tag">Settled</span>
-              <span class="hp-story-state">California</span>
-              <span class="hp-story-cta">3 weeks ago</span>
-            </div>
-          </div>
-
-          <div class="hp-story-card" role="listitem">
-            <span class="hp-story-quotemark" aria-hidden="true">&ldquo;</span>
-            <p class="hp-story-quote">One turn. One moment. One story.</p>
-            <div class="hp-story-meta">
-              <span class="hp-story-tag">Ongoing Case</span>
-              <span class="hp-story-state">Arizona</span>
-              <span class="hp-story-cta">2 months ago</span>
-            </div>
-          </div>
-
-          <div class="hp-story-card" role="listitem">
-            <span class="hp-story-quotemark" aria-hidden="true">&ldquo;</span>
-            <p class="hp-story-quote">The claim took longer than the crash.</p>
-            <div class="hp-story-meta">
-              <span class="hp-story-tag">Settled</span>
-              <span class="hp-story-state">Illinois</span>
-              <span class="hp-story-cta">Last month</span>
-            </div>
-          </div>
-        </div>
-
-        <button class="hp-carousel-arrow next" id="hpCarouselNext" aria-label="Scroll stories right">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
-        </button>
-      </div>
-      <p class="hp-swipe-hint">Swipe to see more stories &rarr;</p>
-    </div>
-  </section>
-
-  <!-- ===========================================================
-       STORY CATEGORIES
-       =========================================================== -->
-  <section class="hp-section hp-section-alt">
-    <div class="hp-container">
-      <div class="hp-section-head">
-        <h2 class="hp-section-title">Every Crash Is Different.</h2>
-        <p class="hp-section-sub">Browse stories by what happened.</p>
-      </div>
-      <div class="hp-categories">
-        <span class="hp-category-chip">Rear-End Accidents</span>
-        <span class="hp-category-chip">Highway Accidents</span>
-        <span class="hp-category-chip">Motorcycle Accidents</span>
-        <span class="hp-category-chip">Intersection Accidents</span>
-        <span class="hp-category-chip">Hit &amp; Runs</span>
-        <span class="hp-category-chip">Serious Injuries</span>
-        <span class="hp-category-chip">Settled Claims</span>
-        <span class="hp-category-chip">Ongoing Cases</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===========================================================
-       WHAT PEOPLE TALK ABOUT
-       =========================================================== -->
   <section class="hp-section">
     <div class="hp-container">
       <div class="hp-section-head">
@@ -372,8 +235,17 @@
     </div>
   </section>
 
+  <section class="hp-section" id="about">
+    <div class="hp-container hp-about">
+      <span class="hp-eyebrow-pill">Your story can help someone else.</span>
+      <h2 class="hp-section-title">Why Crash2Claim Exists</h2>
+      <p>Car accidents happen to real people, but most of what you find online about them is written by companies trying to sell you something. Crash2Claim is different — it's a growing library of first-person accounts from people who've actually been through it.</p>
+      <p>We're not a law firm, and we don't promise any outcome. We just believe there's value in hearing what really happened, straight from the people who lived it — the confusion, the paperwork, the waiting, and everything in between.</p>
+    </div>
+  </section>
+
   <!-- ===========================================================
-       HOW IT WORKS
+       SHARE YOUR STORY — recruitment kept near the bottom
        =========================================================== -->
   <section class="hp-section hp-section-alt" id="how-it-works">
     <div class="hp-container">
@@ -401,78 +273,13 @@
     </div>
   </section>
 
-  <!-- ===========================================================
-       ABOUT (restored to its original position, between How It
-       Works and Testimonials, per request — only the new "Your
-       story can help someone else." eyebrow was kept from the
-       higher-placement round)
-       =========================================================== -->
-  <section class="hp-section" id="about">
-    <div class="hp-container hp-about">
-      <span class="hp-eyebrow-pill">Your story can help someone else.</span>
-      <h2 class="hp-section-title">Why Crash2Claim Exists</h2>
-      <p>Car accidents happen to real people, but most of what you find online about them is written by companies trying to sell you something. Crash2Claim is different — it's a growing library of first-person accounts from people who've actually been through it.</p>
-      <p>We're not a law firm, and we don't promise any outcome. We just believe there's value in hearing what really happened, straight from the people who lived it — the confusion, the paperwork, the waiting, and everything in between.</p>
-      <a class="hp-about-link" href="#about">Learn About Crash2Claim &rarr;</a>
-    </div>
-  </section>
-
-  <!-- ===========================================================
-       TESTIMONIALS
-       Sample/demo quotes — not real Crash2Claim participants yet.
-       That fact is documented here in source only; no "placeholder"
-       language is shown to visitors on the rendered page.
-       =========================================================== -->
-  <section class="hp-section hp-section-alt">
+  <section class="d-section d-section--cta">
     <div class="hp-container">
-      <div class="hp-section-head">
-        <h2 class="hp-section-title">What Participants Say</h2>
+      <div class="d-cta">
+        <h2 class="d-h2">What&rsquo;s Your Accident Story?</h2>
+        <p>Your experience could help someone else.</p>
+        <a class="hp-nav-cta" href="/apply">Share Your Story</a>
       </div>
-      <div class="hp-testimonial-grid">
-        <div class="hp-testimonial-card">
-          <p class="hp-testimonial-quote">"It felt good to actually talk through what happened instead of just filling out another form."</p>
-          <div class="hp-testimonial-person">
-            <span class="hp-testimonial-avatar" aria-hidden="true">R</span>
-            <div>
-              <p class="hp-testimonial-name">Rachel</p>
-              <p class="hp-testimonial-state">North Carolina</p>
-            </div>
-          </div>
-        </div>
-        <div class="hp-testimonial-card">
-          <p class="hp-testimonial-quote">"I wish I'd seen something like this right after my accident. It would've made the whole thing less confusing."</p>
-          <div class="hp-testimonial-person">
-            <span class="hp-testimonial-avatar" aria-hidden="true">T</span>
-            <div>
-              <p class="hp-testimonial-name">Tyrell</p>
-              <p class="hp-testimonial-state">Arizona</p>
-            </div>
-          </div>
-        </div>
-        <div class="hp-testimonial-card">
-          <p class="hp-testimonial-quote">"The process was easy and nobody pressured me about anything. I just told my story."</p>
-          <div class="hp-testimonial-person">
-            <span class="hp-testimonial-avatar" aria-hidden="true">S</span>
-            <div>
-              <p class="hp-testimonial-name">Samantha</p>
-              <p class="hp-testimonial-state">Illinois</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===========================================================
-       SHARE YOUR STORY CTA
-       =========================================================== -->
-  <section class="hp-cta-band">
-    <div class="hp-container">
-      <h2 class="hp-section-title">Your Story Could Help Someone Else.</h2>
-      <p class="hp-cta-band-sub">Whether your accident case is settled or still ongoing, your experience may help someone else understand what the process is really like. We're looking for people willing to share their story in a short recorded interview.</p>
-      <p class="hp-cta-band-emphasis">Your case doesn't have to be over for your story to matter.</p>
-      <a class="hp-btn hp-btn-primary" href="/apply" style="background:var(--coral);">Apply to Share Your Story &rarr;</a>
-      <p class="hp-cta-band-fine">Selected interviews may be eligible for payment if completed and accepted for publication. See the application for full details.</p>
     </div>
   </section>
 
@@ -527,6 +334,8 @@
 
 <script src="/stories-data.js?v=20261210-4"></script>
 <script src="/mobile.js?v=20261210-4"></script>
+<script src="/story-library.js?v=20261212-1"></script>
+<script src="/story-cards.js?v=20261212-1"></script>
 <script src="home.js?v=20260907-1"></script>
 </body>
 </html>
