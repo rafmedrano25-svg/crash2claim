@@ -24,6 +24,12 @@
     contactEmail: "social@crash2claim.com",
     privacyEmail: "privacy@crash2claim.com",
     ogImage: "/og-image.png",
+    // Business mailing address. Mail only: not an office open to visitors.
+    mailingAddress: {
+      label: "Business mailing address",
+      note: "Mailing address only, not a physical office.",
+      lines: ["83 Advio LLC", "1314 E Las Olas Blvd", "Unit #2601", "Fort Lauderdale, FL 33301"],
+    },
     // Time zone used to decide when a scheduled story's date arrives.
     timeZone: "America/New_York",
 
@@ -44,8 +50,8 @@
       // Change the version whenever the consent wording changes. The
       // server only accepts versions listed in
       // netlify/functions/newsletter-subscribe.js.
-      consentVersion: "nl-consent-v1-2026-12-13",
-      consentText: "Yes, email me the Beyond the Crash newsletter from Crash2Claim. I can unsubscribe at any time. Crash2Claim won't share my email with law firms, insurers or other partners.",
+      consentVersion: "nl-consent-v2-2026-12-13",
+      consentText: "Yes, send me the Beyond the Crash newsletter. Unsubscribe anytime. We never share your email with partners.",
     },
 
     // Event tracking (analytics.js). Events go to window.dataLayer and

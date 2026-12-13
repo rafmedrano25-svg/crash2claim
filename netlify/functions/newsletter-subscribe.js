@@ -40,6 +40,8 @@ const BREVO = "https://api.brevo.com/v3";
 const CONSENT = {
   "nl-consent-v1-2026-12-13":
     "Yes, email me the Beyond the Crash newsletter from Crash2Claim. I can unsubscribe at any time. Crash2Claim won't share my email with law firms, insurers or other partners.",
+  "nl-consent-v2-2026-12-13":
+    "Yes, send me the Beyond the Crash newsletter. Unsubscribe anytime. We never share your email with partners.",
 };
 
 const ALLOWED_HOSTS = [/^crash2claim\.com$/, /^www\.crash2claim\.com$/, /--crash2claim\.netlify\.app$/, /^crash2claim\.netlify\.app$/, /^localhost(:\d+)?$/];
