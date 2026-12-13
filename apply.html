@@ -8,7 +8,8 @@
 <meta name="robots" content="noindex, follow">
 <link rel="preload" href="/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles-apply.css?v=20260930-1">
-<link rel="stylesheet" href="/styles-apply-brand.css?v=20261213-1">
+<link rel="preload" as="image" type="image/webp" imagesrcset="/images/apply/hero-illustrative-480.webp 480w, /images/apply/hero-illustrative.webp 696w" imagesizes="(min-width: 960px) 42vw, 100vw">
+<link rel="stylesheet" href="/styles-apply-brand.css?v=20261213-2">
 </head>
 <body class="apply-page">
 
@@ -24,16 +25,24 @@
   </header>
 
   <section class="apply-section apply-hero-section apply-landing-only">
-    <div class="apply-container">
+    <div class="apply-hero-panel">
+      <div class="apply-hero-media">
+        <!-- Illustrative photograph only; not a Crash2Claim participant. -->
+        <picture>
+          <source type="image/webp" srcset="/images/apply/hero-illustrative-480.webp 480w, /images/apply/hero-illustrative.webp 696w" sizes="(min-width: 960px) 42vw, 100vw">
+          <img src="/images/apply/hero-illustrative.jpg" width="696" height="632" alt="Illustrative photo of a man sitting beside a damaged car" fetchpriority="high" decoding="async">
+        </picture>
+      </div>
       <div class="apply-hero">
-        <p class="apply-hero-kicker">Share Your Story</p>
+        <p class="apply-hero-kicker">Real People. Real Stories.</p>
         <h1 class="apply-hero-headline">Get Rewarded.</h1>
-        <p class="apply-hero-sub">Share your accident story and help others navigate what comes next.</p>
+        <p class="apply-hero-headline-2">For sharing your accident story.</p>
+        <p class="apply-hero-sub">Every accident has a story worth telling. Share your experience, help others navigate life after a crash, and have the opportunity to be rewarded for your story.</p>
         <div class="apply-hero-cta">
           <button type="button" id="startApplyBtn" class="apply-btn apply-btn-primary">Share Your Story</button>
         </div>
         <p class="apply-hero-disclaimer" id="heroDisclaimer"></p>
-        <p class="apply-hero-terms"><a href="#rewardTerms">Reward eligibility terms</a></p>
+        <p class="apply-hero-terms"><a href="#rewardTerms">Reward eligibility terms</a> apply.</p>
       </div>
     </div>
   </section>
