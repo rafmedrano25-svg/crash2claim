@@ -1,24 +1,26 @@
 /**
- * Crash2Claim — Story card component + story library pages
+ * Crash2Claim — Story library components
  * -----------------------------------------------------------------
- * Reads window.C2C_LIBRARY (story-library.js).
+ * Shared by the browser (homepage "/" and "/stories") and by
+ * tools/build-stories.js (static story pages, static card markup),
+ * so a card looks identical wherever it is rendered.
  *
- *   C2C.storyCard(story)  -> HTML for one reusable story card
- *   Homepage (#dLibrary): search, category filters, sort, card grid,
- *                         resource cards that apply a filter
- *   Story page (#dStory): /stories/<slug> (rewritten to story.html)
+ *   UI.storyCard(story)   one clickable story card
+ *   UI.topicCard(cat, n)  one "Explore by Topic" card
+ *   UI.initLibrary()      search + category filters + sort on any page
+ *                         that has #libGrid (homepage, /stories)
  *
- * A story is playable (play button, duration, link to its story page)
- * only when it has a real youtubeUrl AND is published or its
- * publishDate has arrived. Nothing else is ever linked or played.
- * No lead logic, form submission or network calls live here.
+ * Reads the story data from story-library.js. No lead logic, form
+ * submission or network calls live here.
  * -----------------------------------------------------------------
  */
-(function () {
+(function (root) {
   "use strict";
 
-  var LIB = window.C2C_LIBRARY || { categories: [], stories: [] };
-  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var LIB =
+    typeof module !== "undefined" && module.exports
+      ? require("./story-library.js")
+      : root.C2C_LIBRARY || { categories: [], stories: [] };
 
   // ---------------------------------------------------------------
   // Helpers
@@ -31,152 +33,179 @@
       .replace(/"/g, "&quot;");
   }
 
-  function todayISO() {
-    var d = new Date();
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  }
-
-  function formatDate(iso) {
-    var p = String(iso || "").split("-");
-    if (p.length !== 3) return "";
-    return MONTHS[parseInt(p[1], 10) - 1] + " " + parseInt(p[2], 10);
-  }
-
-  function youtubeId(url) {
-    if (!url) return null;
-    var m = String(url).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/);
-    return m ? m[1] : null;
-  }
-
-  function isLive(s) {
-    return s.status === "published" || (!!s.publishDate && s.publishDate <= todayISO());
-  }
-
-  function isPlayable(s) {
-    return isLive(s) && !!youtubeId(s.youtubeUrl);
-  }
-
-  function thumbSrc(s) {
-    if (s.thumbnail) return s.thumbnail;
-    var id = youtubeId(s.youtubeUrl);
-    return id && isLive(s) ? "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg" : null;
-  }
-
   function storyUrl(s) {
     return "/stories/" + s.slug;
   }
 
-  function categoryLabel(key) {
-    for (var i = 0; i < LIB.categories.length; i++) {
-      if (LIB.categories[i].key === key) return LIB.categories[i].label;
+  // Story thumbnail path, or null (-> neutral placeholder tile).
+  function thumb(s, size) {
+    if (!s.thumbnail) return null;
+    return size === "small" ? s.thumbnail.replace(/\.jpg$/, "-640.jpg") : s.thumbnail;
+  }
+
+  // 16:9 media area: the story's own thumbnail, or a neutral branded
+  // placeholder with no person in it.
+  function thumbMedia(s, sizes) {
+    var big = thumb(s), small = thumb(s, "small");
+    if (!big) {
+      return (
+        '<div class="ui-ph" aria-hidden="true">' +
+          '<span class="ui-ph-brand">Crash<span>2</span>Claim</span>' +
+          '<span class="ui-ph-bar"></span>' +
+          '<span class="ui-ph-title">' + esc(s.title) + "</span>" +
+          '<span class="ui-ph-who">' + esc(s.name) + " &middot; " + esc(s.state) + "</span>" +
+        "</div>"
+      );
     }
-    return key;
-  }
-
-  function statusText(s) {
-    if (isPlayable(s)) return "Watch story";
-    if (!isLive(s) && s.publishDate) return "Coming " + formatDate(s.publishDate);
-    if (!isLive(s)) return "Coming soon";
-    return "";
-  }
-
-  var PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg>';
-
-  function thumbMarkup(s) {
-    var src = thumbSrc(s);
-    var playable = isPlayable(s);
     return (
-      '<div class="d-thumb' + (src ? "" : " d-thumb--placeholder") + '">' +
-        (src
-          ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">'
-          : '<span class="d-thumb-brand" aria-hidden="true">Crash<span class="d-thumb-badge">2</span>Claim</span>') +
-        (playable ? '<span class="d-thumb-play" aria-hidden="true">' + PLAY_SVG + "</span>" : "") +
-        (playable && s.duration ? '<span class="d-thumb-duration">' + esc(s.duration) + "</span>" : "") +
-      "</div>"
+      '<img src="' + esc(small) + '" srcset="' + esc(small) + " 640w, " + esc(big) + ' 1280w"' +
+      ' sizes="' + (sizes || "(max-width: 640px) 100vw, (max-width: 1100px) 33vw, 380px") + '" width="640" height="360" alt="" loading="lazy" decoding="async">'
     );
   }
 
+  function category(key) {
+    for (var i = 0; i < LIB.categories.length; i++) {
+      if (LIB.categories[i].key === key) return LIB.categories[i];
+    }
+    return null;
+  }
+
+  function categoryLabel(key) {
+    var c = category(key);
+    return c ? c.label : key;
+  }
+
+  // Categories that at least one story uses, in CATEGORIES order.
+  function usedCategories() {
+    return LIB.categories.filter(function (c) {
+      return countFor(c.key) > 0;
+    });
+  }
+
+  function countFor(key) {
+    return LIB.stories.filter(function (s) {
+      return (s.categories || []).indexOf(key) !== -1;
+    }).length;
+  }
+
+  function firstSentence(text) {
+    var m = String(text || "").match(/^.*?[.!?](\s|$)/);
+    return m ? m[0].trim() : String(text || "");
+  }
+
+  // ISO 8601 duration for structured data: "4:43" -> "PT4M43S"
+  function isoDuration(d) {
+    var p = String(d || "").split(":").map(Number);
+    if (p.length === 2) return "PT" + p[0] + "M" + p[1] + "S";
+    if (p.length === 3) return "PT" + p[0] + "H" + p[1] + "M" + p[2] + "S";
+    return null;
+  }
+
+  var PLAY_SVG =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg>';
+
+  var ICONS = {
+    rear: '<path d="M5.2 11l1.5-3.9A2 2 0 0 1 8.6 5.8h6.8a2 2 0 0 1 1.9 1.3l1.5 3.9"/><rect x="3" y="11" width="18" height="6.2" rx="2"/><path d="M6 17.2v2M18 17.2v2M1.5 9.5l2 1M22.5 9.5l-2 1"/>',
+    weather: '<path d="M7 15a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6 1.2A3.5 3.5 0 0 1 17 15z"/><path d="M8 18.5l-1 2M12 18.5l-1 2M16 18.5l-1 2"/>',
+    insurance: '<path d="M12 3.2l7 2.8v5.6c0 4.3-2.9 7.8-7 9.2-4.1-1.4-7-4.9-7-9.2V6z"/><path d="M9 12l2 2 4-4"/>',
+    car: '<path d="M5.2 11l1.5-3.9A2 2 0 0 1 8.6 5.8h6.8a2 2 0 0 1 1.9 1.3l1.5 3.9"/><rect x="3" y="11" width="18" height="6.2" rx="2"/><path d="M6 17.2v2M18 17.2v2"/>',
+    recovery: '<path d="M12 20s-8-4.8-8-10.6A4.5 4.5 0 0 1 12 6.7a4.5 4.5 0 0 1 8 2.7C20 15.2 12 20 12 20z"/><path d="M5.2 12.3h3.4l1.5-2.6 2.6 5 1.5-2.4h4.6"/>',
+  };
+
   // ---------------------------------------------------------------
-  // Reusable story card
+  // Reusable components
   // ---------------------------------------------------------------
-  function storyCard(s) {
-    var playable = isPlayable(s);
-    var status = statusText(s);
-    var body =
-      thumbMarkup(s) +
-      '<div class="d-card-body">' +
-        '<p class="d-card-type">' + esc(s.accidentType) + "</p>" +
-        '<h3 class="d-card-title">' + esc(s.title) + "</h3>" +
-        '<p class="d-card-meta">' + esc(s.name) + " &middot; " + esc(s.state) + "</p>" +
-        (status
-          ? '<p class="d-card-status' + (playable ? " d-card-status--watch" : "") + '">' + esc(status) + (playable ? " &rarr;" : "") + "</p>"
-          : "") +
-      "</div>";
-    return playable
-      ? '<a class="d-card d-card--link" href="' + esc(storyUrl(s)) + '" aria-label="Watch ' + esc(s.name) + "’s story: " + esc(s.title) + '">' + body + "</a>"
-      : '<article class="d-card">' + body + "</article>";
+  function storyCard(s, opts) {
+    var h = (opts && opts.heading) || "h3";
+    return (
+      '<a class="ui-card" href="' + esc(storyUrl(s)) + '">' +
+        '<div class="ui-thumb">' +
+          thumbMedia(s) +
+          '<span class="ui-play" aria-hidden="true">' + PLAY_SVG + "</span>" +
+          '<span class="ui-duration">' + PLAY_SVG + (s.duration ? '<span class="ui-sr">Video length </span>' + esc(s.duration) : "Watch") + "</span>" +
+        "</div>" +
+        '<div class="ui-card-body">' +
+          '<p class="ui-card-type">' + esc(s.accidentType) + "</p>" +
+          "<" + h + ' class="ui-card-title">' + esc(s.title) + "</" + h + ">" +
+          '<p class="ui-card-meta">' + esc(s.name) + " &middot; " + esc(s.state) + "</p>" +
+          (s.summary ? '<p class="ui-card-desc">' + esc(firstSentence(s.summary)) + "</p>" : "") +
+        "</div>" +
+      "</a>"
+    );
+  }
+
+  function topicCard(c, n) {
+    return (
+      '<a class="ui-topic" href="/?topic=' + esc(c.key) + '#stories" data-apply-topic="' + esc(c.key) + '">' +
+        '<span class="ui-topic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+          (ICONS[c.icon] || ICONS.car) + "</svg></span>" +
+        '<span class="ui-topic-text"><span class="ui-topic-title">' + esc(c.topic || c.label) + "</span>" +
+        '<span class="ui-topic-count">' + n + (n === 1 ? " story" : " stories") + "</span></span>" +
+      "</a>"
+    );
   }
 
   function searchText(s) {
-    return [s.title, s.name, s.state, s.accidentType]
+    return [s.title, s.name, s.state, s.accidentType, s.summary]
       .concat((s.categories || []).map(categoryLabel))
       .concat(s.categories || [])
       .join(" ")
       .toLowerCase();
   }
 
-  // Most recent: available stories first (newest first), then upcoming
-  // stories (soonest first). Ties keep the order in story-library.js.
+  // "recent": the order of story-library.js (newest first).
   function sortStories(list, mode) {
-    var arr = list.map(function (s, i) { return { s: s, i: i }; });
-    arr.sort(function (a, b) {
-      if (mode === "name") return a.s.name.localeCompare(b.s.name) || a.i - b.i;
-      var la = isLive(a.s), lb = isLive(b.s);
-      if (la !== lb) return la ? -1 : 1;
-      var da = a.s.publishDate || "", db = b.s.publishDate || "";
-      if (da !== db) {
-        if (!da) return 1; // undated stories go last within their group
-        if (!db) return -1;
-        return la ? (da < db ? 1 : -1) : (da < db ? -1 : 1);
-      }
-      return a.i - b.i;
-    });
-    return arr.map(function (x) { return x.s; });
+    var arr = list.slice();
+    if (mode === "name") {
+      arr.sort(function (a, b) {
+        return a.name.localeCompare(b.name);
+      });
+    } else if (mode === "oldest") {
+      arr.reverse();
+    }
+    return arr;
   }
 
   // ---------------------------------------------------------------
-  // Homepage library: search, filters, sort
+  // Browser: search, category filters, sort
   // ---------------------------------------------------------------
   function initLibrary() {
-    var root = document.getElementById("dLibrary");
-    if (!root) return;
+    var grid = document.getElementById("libGrid");
+    if (!grid) return;
 
-    var grid = document.getElementById("dStoryGrid");
-    var input = document.getElementById("dSearch");
-    var filters = document.getElementById("dFilters");
-    var sortSel = document.getElementById("dSort");
-    var empty = document.getElementById("dEmpty");
-    var status = document.getElementById("dStatus");
-    var heading = document.getElementById("dLibraryHead");
+    var input = document.getElementById("libSearch");
+    var filters = document.getElementById("libFilters");
+    var sortSel = document.getElementById("libSort");
+    var empty = document.getElementById("libEmpty");
+    var status = document.getElementById("libStatus");
+    var heading = document.getElementById("libHead");
+    var defaultHeading = heading ? heading.textContent : "";
+    var section = document.getElementById("stories");
+    var cats = usedCategories();
 
     var params = new URLSearchParams(window.location.search);
     var state = {
       q: params.get("q") || "",
       topic: params.get("topic") || "",
-      sort: params.get("sort") === "name" ? "name" : "recent",
+      sort: ["name", "oldest"].indexOf(params.get("sort")) !== -1 ? params.get("sort") : "recent",
     };
-    if (state.topic && !LIB.categories.some(function (c) { return c.key === state.topic; })) state.topic = "";
+    if (state.topic && !cats.some(function (c) { return c.key === state.topic; })) state.topic = "";
 
-    filters.innerHTML =
-      '<button type="button" class="d-chip" data-topic="">All Stories</button>' +
-      LIB.categories
-        .map(function (c) {
-          return '<button type="button" class="d-chip" data-topic="' + esc(c.key) + '">' + esc(c.label) + "</button>";
-        })
-        .join("");
+    if (filters) {
+      filters.innerHTML =
+        '<button type="button" class="ui-chip" data-topic="">All Stories</button>' +
+        cats.map(function (c) {
+          return '<button type="button" class="ui-chip" data-topic="' + esc(c.key) + '">' + esc(c.label) + "</button>";
+        }).join("");
+    }
 
-    input.value = state.q;
-    sortSel.value = state.sort;
+    var topics = document.getElementById("libTopics");
+    if (topics) {
+      topics.innerHTML = cats.map(function (c) { return topicCard(c, countFor(c.key)); }).join("");
+    }
+
+    if (input) input.value = state.q;
+    if (sortSel) sortSel.value = state.sort;
 
     function syncUrl() {
       var p = new URLSearchParams(window.location.search);
@@ -198,130 +227,91 @@
       results = sortStories(results, state.sort);
 
       grid.innerHTML = results.map(function (s) { return "<li>" + storyCard(s) + "</li>"; }).join("");
-      empty.hidden = results.length !== 0;
-
-      filters.querySelectorAll(".d-chip").forEach(function (b) {
-        b.setAttribute("aria-pressed", b.getAttribute("data-topic") === state.topic ? "true" : "false");
-      });
-
-      heading.textContent = state.topic ? categoryLabel(state.topic) + " Stories" : "Latest Accident Stories";
-      status.textContent = results.length + (results.length === 1 ? " story" : " stories") +
-        (state.q.trim() ? " matching “" + state.q.trim() + "”" : "");
+      if (empty) empty.hidden = results.length !== 0;
+      if (filters) {
+        filters.querySelectorAll(".ui-chip").forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-topic") === state.topic ? "true" : "false");
+        });
+      }
+      if (heading) heading.textContent = state.topic ? categoryLabel(state.topic) + " Stories" : defaultHeading;
+      if (status) {
+        status.textContent = results.length + (results.length === 1 ? " story" : " stories") +
+          (state.q.trim() ? " matching “" + state.q.trim() + "”" : "");
+      }
       syncUrl();
     }
 
-    function setTopic(t) {
-      state.topic = t || "";
-      render();
+    function scrollToLibrary() {
+      if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
-    input.addEventListener("input", function () {
-      state.q = input.value;
-      render();
-    });
-    input.form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      state.q = input.value;
-      render();
-      document.getElementById("stories").scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-    filters.addEventListener("click", function (e) {
-      var b = e.target.closest(".d-chip");
-      if (b) setTopic(b.getAttribute("data-topic"));
-    });
-    sortSel.addEventListener("change", function () {
-      state.sort = sortSel.value;
-      render();
-    });
-
-    // Resource / topic cards elsewhere on the page apply a filter.
-    document.querySelectorAll("[data-apply-topic]").forEach(function (a) {
-      a.addEventListener("click", function (e) {
-        e.preventDefault();
-        state.q = "";
-        input.value = "";
-        setTopic(a.getAttribute("data-apply-topic"));
-        document.getElementById("stories").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (input) {
+      input.addEventListener("input", function () {
+        state.q = input.value;
+        render();
       });
+      if (input.form) {
+        input.form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          state.q = input.value;
+          render();
+          input.blur();
+          scrollToLibrary();
+        });
+      }
+    }
+    if (filters) {
+      filters.addEventListener("click", function (e) {
+        var b = e.target.closest(".ui-chip");
+        if (!b) return;
+        state.topic = b.getAttribute("data-topic") || "";
+        render();
+      });
+    }
+    if (sortSel) {
+      sortSel.addEventListener("change", function () {
+        state.sort = sortSel.value;
+        render();
+      });
+    }
+
+    // Topic cards apply a category filter in place.
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("[data-apply-topic]");
+      if (!a) return;
+      e.preventDefault();
+      state.q = "";
+      if (input) input.value = "";
+      state.topic = a.getAttribute("data-apply-topic") || "";
+      render();
+      scrollToLibrary();
     });
 
     render();
   }
 
-  // ---------------------------------------------------------------
-  // Story page: /stories/<slug>
-  // ---------------------------------------------------------------
-  function initStoryPage() {
-    var root = document.getElementById("dStory");
-    if (!root) return;
+  var UI = {
+    esc: esc,
+    storyUrl: storyUrl,
+    thumb: thumb,
+    thumbMedia: thumbMedia,
+    category: category,
+    categoryLabel: categoryLabel,
+    usedCategories: usedCategories,
+    countFor: countFor,
+    firstSentence: firstSentence,
+    isoDuration: isoDuration,
+    storyCard: storyCard,
+    topicCard: topicCard,
+    sortStories: sortStories,
+    initLibrary: initLibrary,
+    library: LIB,
+  };
 
-    var m = window.location.pathname.match(/^\/stories\/([a-z0-9-]+)\/?$/);
-    var slug = m ? m[1] : new URLSearchParams(window.location.search).get("id");
-    var story = null;
-    LIB.stories.forEach(function (s) { if (s.slug === slug) story = s; });
-
-    function setRobots(v) {
-      var tag = document.querySelector('meta[name="robots"]');
-      if (!tag) {
-        tag = document.createElement("meta");
-        tag.name = "robots";
-        document.head.appendChild(tag);
-      }
-      tag.content = v;
-    }
-
-    if (!story) {
-      setRobots("noindex");
-      document.title = "Story not found | Crash2Claim";
-      root.innerHTML =
-        '<div class="d-story-missing"><h1 class="d-story-title">Story not found</h1>' +
-        '<p>This story doesn’t exist or hasn’t been published yet.</p>' +
-        '<a class="hp-btn hp-btn-primary" href="/#stories">Browse all stories</a></div>';
-      return;
-    }
-
-    var playable = isPlayable(story);
-    var id = youtubeId(story.youtubeUrl);
-    var pageTitle = story.title + " — " + story.name + ", " + story.state + " | Crash2Claim";
-    var desc = story.summary || story.name + " from " + story.state + " shares their story: " + story.title + ".";
-    document.title = pageTitle;
-    var md = document.querySelector('meta[name="description"]');
-    if (md) md.content = desc;
-    var canon = document.querySelector('link[rel="canonical"]');
-    if (canon) canon.href = "https://crash2claim.com" + storyUrl(story);
-    if (!playable) setRobots("noindex");
-
-    var media = playable
-      ? '<div class="d-story-player"><iframe src="https://www.youtube-nocookie.com/embed/' + esc(id) + '?rel=0" title="' + esc(story.title) +
-        '" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>'
-      : '<div class="d-story-player d-story-player--pending">' + thumbMarkup(story) +
-        '<p class="d-story-pending">' + esc(statusText(story) || "Video coming soon") + "</p></div>";
-
-    var others = sortStories(LIB.stories.filter(function (s) { return s !== story; }), "recent");
-
-    root.innerHTML =
-      '<nav class="d-crumbs" aria-label="Breadcrumb"><a href="/#stories">Stories</a> <span aria-hidden="true">/</span> <span>' + esc(story.name) + "</span></nav>" +
-      media +
-      '<div class="d-story-head">' +
-        '<p class="d-card-type">' + esc(story.accidentType) + "</p>" +
-        '<h1 class="d-story-title">' + esc(story.title) + "</h1>" +
-        '<p class="d-story-meta">' + esc(story.name) + " &middot; " + esc(story.state) +
-          (playable && story.duration ? " &middot; " + esc(story.duration) : "") + "</p>" +
-        (story.summary ? '<p class="d-story-summary">' + esc(story.summary) + "</p>" : "") +
-        '<ul class="d-story-tags">' + (story.categories || []).map(function (c) {
-          return '<li><a class="d-chip" href="/?topic=' + esc(c) + '#stories">' + esc(categoryLabel(c)) + "</a></li>";
-        }).join("") + "</ul>" +
-      "</div>" +
-      (others.length
-        ? '<section class="d-story-more" aria-labelledby="dMoreHead"><h2 class="d-h2" id="dMoreHead">More stories</h2>' +
-          '<ul class="d-grid">' + others.map(function (s) { return "<li>" + storyCard(s) + "</li>"; }).join("") + "</ul></section>"
-        : "");
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = UI;
+  } else {
+    root.C2C = UI;
+    document.addEventListener("DOMContentLoaded", initLibrary);
   }
-
-  window.C2C = { storyCard: storyCard, isPlayable: isPlayable, isLive: isLive, youtubeId: youtubeId };
-
-  document.addEventListener("DOMContentLoaded", function () {
-    initLibrary();
-    initStoryPage();
-  });
-})();
+})(this);

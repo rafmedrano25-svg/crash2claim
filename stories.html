@@ -18,101 +18,128 @@
 <meta name="twitter:title" content="Find a story like yours | Crash2Claim">
 <meta name="twitter:description" content="Real people share what happened after their car crashes — from dealing with insurance to recovery and getting their cars repaired.">
 
-<link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles-mobile.css?v=20261210-4">
+<link rel="preload" href="/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles-site.css?v=20261213-1">
 </head>
-<body class="m-standalone" style="margin:0">
-<!-- Story search page (mobile redesign). This page had no previous
-     version, so the mobile layout is shown at every width (centered
-     column) until the Phase 2 desktop/tablet pass. -->
-<div class="m-site m-site--always">
-  <a class="m-skip" href="#m-main">Skip to content</a>
-  <header class="m-header">
-    <div class="m-header-bar">
-      <a class="m-logo" href="/" aria-label="Crash2Claim home">Crash<span class="m-logo-badge">2</span>Claim</a>
-      <button class="m-menu-btn" id="mMenuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mMenu"><span></span></button>
-    </div>
-    <nav class="m-menu" id="mMenu" aria-label="Main" hidden>
-      <a class="m-menu-link" href="/">Home</a>
-      <a class="m-menu-link" href="/stories">Stories</a>
-      <a class="m-menu-link" href="/contact">Contact</a>
-      <a class="m-btn m-menu-cta" href="/apply">Share your story
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </a>
-      <div class="m-menu-legal">
-        <a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Use</a>
-        <p>Crash2Claim is not a law firm and does not provide legal advice.</p>
-      </div>
+<body class="ui-page">
+<a class="ui-skip" href="#main">Skip to content</a>
+<!-- Generated blocks (between build markers): tools/build-stories.js -->
+<!-- build:header -->
+<header class="ui-nav">
+  <div class="ui-wrap ui-nav-inner">
+    <a class="ui-wordmark" href="/" aria-label="Crash2Claim home">Crash<span>2</span>Claim</a>
+    <nav class="ui-nav-links" aria-label="Primary">
+      <a href="/#stories">Stories</a><a href="/#resources">Resources</a><a href="/#about">About</a>
+      <a class="ui-btn ui-btn--sm" href="/apply">Share Your Story</a>
     </nav>
-  </header>
-  <main id="m-main">
-    <section class="m-home-hero" aria-labelledby="mHomeTitle">
-      <svg class="m-home-hero-bg" viewBox="0 0 430 300" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id="mHeroFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#dcf4f9"/>
-            <stop offset="0.62" stop-color="#e2f5f9"/>
-            <stop offset="1" stop-color="#ffffff"/>
-          </linearGradient>
-          <linearGradient id="mHeroSwoosh" x1="1" y1="0" x2="0" y2="0.4">
-            <stop offset="0" stop-color="#c6ebf3"/>
-            <stop offset="1" stop-color="#d4f0f6" stop-opacity="0"/>
-          </linearGradient>
-        </defs>
-        <path d="M0 4 C120 -3 260 12 430 0 L430 300 L0 300 Z" fill="url(#mHeroFill)"/>
-        <path d="M430 40 C340 110 200 120 0 150 L0 215 C170 180 330 180 430 130 Z" fill="url(#mHeroSwoosh)"/>
-      </svg>
+    <button class="ui-menu-btn" id="uiMenuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="uiMenu"><span></span></button>
+  </div>
+  <nav class="ui-wrap ui-menu" id="uiMenu" aria-label="Menu" hidden>
+    <a href="/#stories">Stories</a><a href="/#resources">Resources</a><a href="/#about">About</a>
+    <a href="/contact">Contact</a>
+    <a class="ui-btn" href="/apply">Share Your Story</a>
+  </nav>
+</header>
+<!-- /build:header -->
 
-      <h1 class="m-home-title" id="mHomeTitle">Find a story like yours</h1>
-      <p class="m-home-lede">Real people share what happened after their car crashes — from dealing with insurance to recovery and getting their cars repaired.</p>
-
-      <form class="m-search" role="search" action="/" onsubmit="return false">
-        <label class="m-sr-only" for="mSearch">Search accident stories</label>
-        <svg class="m-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4L20 20"/></svg>
-        <input class="m-search-input" id="mSearch" type="search" placeholder="Search accident stories" autocomplete="off" enterkeyhint="search" aria-controls="mStoryList">
+<main id="main">
+  <div class="ui-wrap">
+    <section class="ui-hero" aria-labelledby="heroTitle">
+      <h1 class="ui-hero-title" id="heroTitle">Find a Story Like Yours</h1>
+      <p class="ui-hero-sub">Real people share what happened after their car crashes.</p>
+      <form class="ui-search" role="search" action="/stories" method="get">
+        <label class="ui-sr" for="libSearch">Search accident stories</label>
+        <svg class="ui-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.4 15.4L20 20"></path></svg>
+        <input class="ui-search-input" id="libSearch" name="q" type="search" placeholder="Search accident stories, states or topics" autocomplete="off" enterkeyhint="search" aria-controls="libGrid">
       </form>
+    </section>
 
-      <h2 class="m-h2 m-topics-head" id="mTopicsHead">Browse by topic</h2>
-      <div class="m-topics" role="group" aria-labelledby="mTopicsHead">
-        <button type="button" class="m-topic m-topic--insurance" data-topic="insurance" aria-pressed="false" aria-controls="mStoryList">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l7 2.8v5.6c0 4.3-2.9 7.8-7 9.2-4.1-1.4-7-4.9-7-9.2V6z"/></svg>
-          Insurance
-        </button>
-        <button type="button" class="m-topic m-topic--recovery" data-topic="recovery" aria-pressed="false" aria-controls="mStoryList">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.8-8-10.6A4.5 4.5 0 0 1 12 6.7a4.5 4.5 0 0 1 8 2.7C20 15.2 12 20 12 20z"/><path d="M5.2 12.3h3.4l1.5-2.6 2.6 5 1.5-2.4h4.6"/></svg>
-          Recovery
-        </button>
-        <button type="button" class="m-topic m-topic--repairs" data-topic="car-repairs" aria-pressed="false" aria-controls="mStoryList">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 11l1.5-3.9A2 2 0 0 1 8.6 5.8h6.8a2 2 0 0 1 1.9 1.3l1.5 3.9"/><rect x="3" y="11" width="18" height="6.2" rx="2"/><path d="M6 17.2v2M18 17.2v2M10 14.1h4"/><circle cx="7" cy="14.1" r=".9"/><circle cx="17" cy="14.1" r=".9"/></svg>
-          Car repairs
-        </button>
+    <section class="ui-library" id="stories" aria-labelledby="libHead">
+      <div class="ui-chips" id="libFilters" role="group" aria-label="Filter stories by category">
+<!-- build:chips -->
+<button type="button" class="ui-chip" data-topic="" aria-pressed="true">All Stories</button><button type="button" class="ui-chip" data-topic="rear-end" aria-pressed="false">Rear-End</button><button type="button" class="ui-chip" data-topic="weather-related" aria-pressed="false">Weather Related</button><button type="button" class="ui-chip" data-topic="total-loss" aria-pressed="false">Total Loss</button>
+<!-- /build:chips -->
       </div>
-    </section>
-
-    <section class="m-samples" aria-labelledby="mSamplesHead">
-      <div class="m-samples-head">
-        <h2 class="m-h2" id="mSamplesHead">Sample stories</h2>
-        <p class="m-samples-note">Example stories with AI-generated images. Real interviews coming soon.</p>
+      <div class="ui-section-head">
+        <h2 class="ui-h2" id="libHead">All Stories</h2>
+        <label class="ui-sort">
+          <span class="ui-sr">Sort stories</span>
+          <select id="libSort">
+            <option value="recent">Most recent</option>
+            <option value="oldest">Oldest</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+        </label>
       </div>
-      <p class="m-sr-only" id="mStoryStatus" role="status" aria-live="polite"></p>
-      <ul class="m-story-list" id="mStoryList"></ul>
-      <p class="m-story-empty" id="mStoryEmpty" hidden>No stories match your search yet.</p>
+      <p class="ui-sr" id="libStatus" role="status" aria-live="polite"></p>
+      <ul class="ui-grid" id="libGrid">
+<!-- build:cards -->
+<li><a class="ui-card" href="/stories/taylor-hydroplaned-into-a-telephone-pole"><div class="ui-thumb"><img src="/images/stories/taylor-hydroplaned-into-a-telephone-pole-640.jpg" srcset="/images/stories/taylor-hydroplaned-into-a-telephone-pole-640.jpg 640w, /images/stories/taylor-hydroplaned-into-a-telephone-pole.jpg 1280w" sizes="(max-width: 640px) 100vw, (max-width: 1100px) 33vw, 380px" width="640" height="360" alt="" loading="lazy" decoding="async"><span class="ui-play" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg></span><span class="ui-duration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg><span class="ui-sr">Video length </span>4:43</span></div><div class="ui-card-body"><p class="ui-card-type">Weather related</p><h3 class="ui-card-title">I Hydroplaned Into a Telephone Pole</h3><p class="ui-card-meta">Taylor &middot; Wisconsin</p><p class="ui-card-desc">Taylor, from Wisconsin, hydroplaned on ice and crashed into a telephone pole.</p></div></a></li>
+        <li><a class="ui-card" href="/stories/max-rear-ended-at-a-crosswalk"><div class="ui-thumb"><div class="ui-ph" aria-hidden="true"><span class="ui-ph-brand">Crash<span>2</span>Claim</span><span class="ui-ph-bar"></span><span class="ui-ph-title">Rear-Ended at a Crosswalk</span><span class="ui-ph-who">Max &middot; Massachusetts</span></div><span class="ui-play" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg></span><span class="ui-duration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg><span class="ui-sr">Video length </span>2:27</span></div><div class="ui-card-body"><p class="ui-card-type">Rear-end collision</p><h3 class="ui-card-title">Rear-Ended at a Crosswalk</h3><p class="ui-card-meta">Max &middot; Massachusetts</p><p class="ui-card-desc">Max, from Massachusetts, was rear-ended at a crosswalk.</p></div></a></li>
+        <li><a class="ui-card" href="/stories/auriel-car-totaled-after-minor-damage"><div class="ui-thumb"><div class="ui-ph" aria-hidden="true"><span class="ui-ph-brand">Crash<span>2</span>Claim</span><span class="ui-ph-bar"></span><span class="ui-ph-title">Car Totaled After Minor Damage</span><span class="ui-ph-who">Auriel &middot; Illinois</span></div><span class="ui-play" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg></span><span class="ui-duration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg><span class="ui-sr">Video length </span>4:02</span></div><div class="ui-card-body"><p class="ui-card-type">Total loss</p><h3 class="ui-card-title">Car Totaled After Minor Damage</h3><p class="ui-card-meta">Auriel &middot; Illinois</p><p class="ui-card-desc">Auriel, from Illinois, had a car declared a total loss after what looked like minor damage.</p></div></a></li>
+<!-- /build:cards -->
+      </ul>
+      <p class="ui-empty" id="libEmpty" hidden>No stories match yet. Try another search or category.</p>
     </section>
+  </div>
 
-    <section class="m-home-cta">
-      <a class="m-btn" href="/apply">Share your story
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </a>
-      <p class="m-home-cta-note">Help others by sharing what happened after your car crash.</p>
-    </section>
+<!-- build:cta -->
+<section class="ui-section ui-section--cta" aria-labelledby="ctaHead">
+    <div class="ui-wrap">
+      <div class="ui-cta">
+        <h2 id="ctaHead">What&rsquo;s Your Accident Story?</h2>
+        <p>Your experience could help someone else.</p>
+        <a class="ui-btn" href="/apply">Share Your Story</a>
+      </div>
+    </div>
+  </section>
+<!-- /build:cta -->
+</main>
 
-    <svg class="m-corner-accent" viewBox="0 0 108 78" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path d="M0 78 C46 70 86 42 108 0 L108 78 Z" fill="#33a3a5"/>
-    </svg>
-  </main>
-</div>
+<!-- build:footer -->
+<footer class="ui-footer">
+  <div class="ui-wrap">
+    <div class="ui-footer-top">
+      <div class="ui-footer-brand">
+        <a class="ui-wordmark" href="/" aria-label="Crash2Claim home">Crash<span>2</span>Claim</a>
+        <p>Real accident and claim stories, told by the people who lived them.</p>
+        <div class="ui-social">
+          <a href="#" aria-label="Crash2Claim on Instagram">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1"></circle></svg>
+          </a>
+          <a href="#" aria-label="Crash2Claim on TikTok">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5c.35 0 .69.04 1 .12"></path><path d="M14 3c0 3 2 5 5 5"></path></svg>
+          </a>
+          <a href="#" aria-label="Crash2Claim on YouTube">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="20" height="12" rx="4"></rect><path d="M10 9.5l5 2.5-5 2.5z" fill="currentColor" stroke="none"></path></svg>
+          </a>
+          <a href="#" aria-label="Crash2Claim on Facebook">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 3h-2a4 4 0 0 0-4 4v3H7v4h2v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
+          </a>
+        </div>
+      </div>
+      <div class="ui-footer-links">
+        <div>
+          <h2>Explore</h2>
+          <a href="/stories">Stories</a>
+          <a href="/#about">About</a>
+          <a href="/apply">Share Your Story</a>
+          <a href="/contact">Contact</a>
+        </div>
+        <div>
+          <h2>Legal</h2>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms of Use</a>
+        </div>
+      </div>
+    </div>
+    <p class="ui-footer-legal">Crash2Claim is not a law firm and does not provide legal advice.</p>
+  </div>
+</footer>
+<!-- /build:footer -->
 
-<script src="/stories-data.js?v=20261210-4"></script>
-<script src="/mobile.js?v=20261210-4"></script>
+<script src="/story-library.js?v=20261213-1"></script>
+<script src="/story-cards.js?v=20261213-1"></script>
+<script src="/site.js?v=20261213-1"></script>
 </body>
 </html>

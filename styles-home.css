@@ -8,6 +8,14 @@
    can affect this one.
    ================================================================= */
 
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin-var.woff2") format("woff2");
+}
+
 :root {
   --navy: #0f2540;
   --navy-2: #16324f;
@@ -28,7 +36,7 @@
   --shadow-card: 0 12px 32px rgba(15, 37, 64, 0.1);
   --shadow-soft: 0 4px 16px rgba(15, 37, 64, 0.08);
   --max-width: 1280px;
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 * {
@@ -111,27 +119,26 @@ body.hp-page {
 .hp-wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-size: 34px;
-  font-weight: 800;
+  gap: 0;
+  font-size: 22px;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--navy);
   text-decoration: none;
   flex: none;
 }
 
+/* Refined wordmark: thin lettering with an orange "2" (no circle). */
 .hp-wordmark .hp-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--coral);
-  color: var(--white);
-  font-size: 21px;
-  font-weight: 800;
-  margin: 0 2px;
+  display: inline;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  color: var(--coral);
+  font-size: inherit;
+  font-weight: inherit;
+  margin: 0;
 }
 
 .hp-nav-links {
@@ -308,12 +315,7 @@ body.hp-page {
     position: absolute;
     left: 50%;
     transform: translateX(-50%);
-    font-size: 29px;
-  }
-  .hp-nav-inner .hp-wordmark .hp-badge {
-    width: 34px;
-    height: 34px;
-    font-size: 18px;
+    font-size: 20px;
   }
 }
 
@@ -971,11 +973,6 @@ body.hp-page {
     order: 2;
     font-size: 22px;
     margin-top: 18px;
-  }
-  .hp-footer-brand .hp-wordmark .hp-badge {
-    width: 26px;
-    height: 26px;
-    font-size: 13px;
   }
   .hp-footer-desc {
     order: 1;
