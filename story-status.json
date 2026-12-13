@@ -1,0 +1,37 @@
+{
+  "generatedAt": "2026-12-13T01:15:07.452Z",
+  "today": "2026-12-12",
+  "stories": {
+    "auriel-car-totaled-after-minor-damage": {
+      "live": false,
+      "videoPublic": false,
+      "videoTitle": null,
+      "uploadDate": null,
+      "duration": null,
+      "thumbnail": null,
+      "youtubeId": "iTfU25ix7K8",
+      "publishDate": "2026-12-16"
+    },
+    "max-rear-ended-at-a-crosswalk": {
+      "live": false,
+      "videoPublic": false,
+      "videoTitle": null,
+      "uploadDate": null,
+      "duration": null,
+      "thumbnail": null,
+      "youtubeId": "wDv6n8mVzOA",
+      "publishDate": "2026-12-14"
+    },
+    "taylor-hydroplaned-into-a-telephone-pole": {
+      "live": true,
+      "videoPublic": true,
+      "videoTitle": "I Hydroplaned Into a Telephone Pole | Taylor's Story",
+      "uploadDate": null,
+      "duration": null,
+      "thumbnail": "/images/stories/taylor-hydroplaned-into-a-telephone-pole.jpg",
+      "youtubeId": "goRcD27cXiE",
+      "publishDate": null
+    }
+  },
+  "timeZone": "America/New_York"
+}

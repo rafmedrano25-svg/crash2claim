@@ -5,339 +5,142 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Contact | Crash2Claim</title>
 <meta name="description" content="Get in touch with Crash2Claim — for story participants, media partnerships, or general questions.">
-
+<link rel="canonical" href="https://crash2claim.com/contact">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Crash2Claim">
 <meta property="og:title" content="Contact | Crash2Claim">
 <meta property="og:description" content="Get in touch with Crash2Claim — for story participants, media partnerships, or general questions.">
-<meta property="og:url" content="https://crash2claim.com/contact.html">
-
-<link rel="stylesheet" href="styles-home.css?v=20260822-1">
-<style>
-  /* Contact-page-only rules — small enough to keep inline rather
-     than adding a third stylesheet file. Everything else on this
-     page reuses styles-home.css design tokens and nav/footer rules. */
-  .hp-contact-hero {
-    background: linear-gradient(180deg, var(--lblue) 0%, var(--white) 100%);
-    padding: 56px 0 48px;
-    text-align: center;
-  }
-  .hp-contact-reasons {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 16px;
-    margin: 40px 0 0;
-  }
-  .hp-contact-reason {
-    background: var(--white);
-    border: 1px solid var(--gray-100);
-    border-radius: var(--radius-md);
-    padding: 20px;
-    box-shadow: var(--shadow-soft);
-    text-align: left;
-  }
-  .hp-contact-reason h3 {
-    margin: 0 0 6px;
-    font-size: 15px;
-    color: var(--navy);
-  }
-  .hp-contact-reason p {
-    margin: 0;
-    font-size: 13.5px;
-    color: var(--gray-600);
-    line-height: 1.5;
-  }
-  .hp-contact-form-wrap {
-    max-width: 560px;
-    margin: 48px auto 0;
-    background: var(--white);
-    border: 1px solid var(--gray-100);
-    border-radius: var(--radius-lg);
-    padding: 32px;
-    box-shadow: var(--shadow-card);
-  }
-  .hp-field-group {
-    margin-bottom: 18px;
-  }
-  .hp-field-label {
-    display: block;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--navy);
-    margin-bottom: 6px;
-  }
-  .hp-field-group input,
-  .hp-field-group select,
-  .hp-field-group textarea {
-    width: 100%;
-    padding: 12px 14px;
-    border: 1.5px solid var(--gray-200);
-    border-radius: var(--radius-sm);
-    font-size: 15px;
-    font-family: var(--font);
-    color: var(--navy);
-    background: var(--white);
-  }
-  .hp-field-group textarea {
-    min-height: 110px;
-    resize: vertical;
-  }
-  .hp-field-group input:focus,
-  .hp-field-group select:focus,
-  .hp-field-group textarea:focus {
-    outline: none;
-    border-color: var(--teal);
-  }
-  .hp-contact-note {
-    font-size: 14px;
-    color: var(--navy);
-    font-weight: 600;
-    margin: 0 0 20px;
-    line-height: 1.5;
-    background: var(--teal-tint);
-    border: 1px solid #b9e8e6;
-    border-radius: var(--radius-sm);
-    padding: 12px 14px;
-    text-align: center;
-  }
-  .hp-contact-note a {
-    color: var(--coral);
-    font-weight: 700;
-    text-decoration: none;
-  }
-  .hp-contact-note a:hover {
-    text-decoration: underline;
-  }
-  .hp-contact-email {
-    text-align: center;
-    margin-top: 28px;
-    font-size: 14px;
-    color: var(--gray-600);
-  }
-  .hp-contact-email a {
-    color: var(--coral);
-    font-weight: 700;
-    text-decoration: none;
-  }
-  .hp-contact-email a:hover {
-    text-decoration: underline;
-  }
-  .hp-contact-form-msg {
-    margin: 14px 0 0;
-    font-size: 13px;
-    color: var(--navy);
-    text-align: center;
-    line-height: 1.5;
-  }
-  .hp-contact-form-msg:empty {
-    display: none;
-  }
-  .hp-contact-form-msg a {
-    color: var(--coral);
-    font-weight: 700;
-    text-decoration: none;
-  }
-  .hp-contact-form-msg a:hover {
-    text-decoration: underline;
-  }
-  .hp-contact-social {
-    margin-top: 32px;
-    text-align: center;
-  }
-  .hp-contact-social-label {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--navy);
-    margin: 0 0 12px;
-  }
-  .hp-contact-social-row {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-  }
-  .hp-contact-social-link {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--white);
-    border: 1px solid var(--gray-200);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--navy);
-  }
-  .hp-contact-social-link:hover {
-    background: var(--coral);
-    border-color: var(--coral);
-    color: var(--white);
-  }
-</style>
+<meta property="og:url" content="https://crash2claim.com/contact">
+<meta property="og:image" content="https://crash2claim.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://crash2claim.com/og-image.png">
+<link rel="preload" href="/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles-site.css?v=20261213-2">
 </head>
-<body class="hp-page">
-<a class="hp-skip-link" href="#hp-main">Skip to content</a>
-
-<header class="hp-nav">
-  <div class="hp-container hp-nav-inner">
-    <a class="hp-wordmark" href="/" aria-label="Crash2Claim home">Crash<span class="hp-badge">2</span>Claim</a>
-    <nav class="hp-nav-links" aria-label="Primary">
-      <a class="hp-nav-link" href="/#stories">Stories</a>
-      <a class="hp-nav-link" href="/#about">About</a>
-      <a class="hp-nav-link" href="/#how-it-works">How It Works</a>
-      <a class="hp-nav-link" href="/contact">Contact</a>
-      <a class="hp-nav-cta" href="/apply">Share Your Story</a>
+<body class="ui-page" data-page="contact">
+<a class="ui-skip" href="#main">Skip to content</a>
+<!-- build:header -->
+<header class="ui-nav">
+  <div class="ui-wrap ui-nav-inner">
+    <a class="ui-wordmark" href="/" aria-label="Crash2Claim home">Crash<span>2</span>Claim</a>
+    <nav class="ui-nav-links" aria-label="Primary">
+      <a href="/#stories">Stories</a><a href="/#resources">Resources</a><a href="/#about">About</a>
+      <a class="ui-btn ui-btn--sm" href="/apply">Share Your Story</a>
     </nav>
-    <button class="hp-hamburger" id="hpHamburger" aria-label="Open menu" aria-expanded="false" aria-controls="hpMobileMenu">
-      <span></span>
-    </button>
+    <button class="ui-menu-btn" id="uiMenuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="uiMenu"><span></span></button>
   </div>
-  <nav class="hp-container hp-mobile-menu" id="hpMobileMenu" aria-label="Mobile">
-    <a class="hp-nav-link" href="/#stories">Stories</a>
-    <a class="hp-nav-link" href="/#about">About</a>
-    <a class="hp-nav-link" href="/#how-it-works">How It Works</a>
-    <a class="hp-nav-link" href="/contact">Contact</a>
-    <a class="hp-nav-cta" href="/apply">Share Your Story</a>
+  <nav class="ui-wrap ui-menu" id="uiMenu" aria-label="Menu" hidden>
+    <a href="/#stories">Stories</a><a href="/#resources">Resources</a><a href="/#about">About</a>
+    <a href="/newsletter">Newsletter</a>
+    <a href="/contact">Contact</a>
+    <a class="ui-btn" href="/apply">Share Your Story</a>
   </nav>
 </header>
+<!-- /build:header -->
 
-<main id="hp-main">
-  <section class="hp-contact-hero">
-    <div class="hp-container">
-      <h1 class="hp-section-title">Get in Touch</h1>
-      <p class="hp-section-sub" style="max-width:520px; margin:0 auto;">Questions about sharing your story, partnering with Crash2Claim, or anything else — we'd like to hear from you.</p>
+<main id="main">
+  <div class="ui-wrap">
+    <section class="ui-hero" aria-labelledby="contactTitle">
+      <h1 class="ui-hero-title" id="contactTitle">Get in Touch</h1>
+      <p class="ui-hero-sub">Questions about sharing your story, partnering with Crash2Claim, or anything else &mdash; we&rsquo;d like to hear from you.</p>
+      <p class="ui-contact-email"><a class="ui-btn" href="mailto:social@crash2claim.com">Email social@crash2claim.com</a></p>
+    </section>
 
-      <div class="hp-contact-reasons">
-        <div class="hp-contact-reason">
-          <h3>Story Participants</h3>
-          <p>Already applied, or have a question about the interview process? Let us know.</p>
-        </div>
-        <div class="hp-contact-reason">
-          <h3>Media &amp; Partnerships</h3>
-          <p>Press, collaborations, or partnership inquiries.</p>
-        </div>
-        <div class="hp-contact-reason">
-          <h3>General Questions</h3>
-          <p>Anything else about Crash2Claim.</p>
-        </div>
+    <div class="ui-reasons">
+      <div class="ui-reason">
+        <h2>Story participants</h2>
+        <p>Already applied, or have a question about the interview process? Email us, or <a href="/apply">start an application</a>.</p>
       </div>
+      <div class="ui-reason">
+        <h2>Media &amp; partnerships</h2>
+        <p>Press, collaborations or partnership inquiries.</p>
+      </div>
+      <div class="ui-reason">
+        <h2>Privacy requests</h2>
+        <p>Questions about your data: <a href="mailto:privacy@crash2claim.com">privacy@crash2claim.com</a>.</p>
+      </div>
+    </div>
+  </div>
 
-      <div class="hp-contact-form-wrap">
-        <p class="hp-contact-note">Prefer email? Reach us anytime at <a href="mailto:social@crash2claim.com">social@crash2claim.com</a>.</p>
-
-        <!--
-          NOTE FOR DEVELOPER / SITE OWNER:
-          This form is UI-only. No third-party form backend (Formspree,
-          Netlify Forms, a custom function, etc.) was already present
-          and safely reusable for this route, so none was wired up.
-          To make this functional, either:
-            1. Add `netlify.toml`-style Netlify Forms attributes
-               (`data-netlify="true"` + a hidden `form-name` input) if
-               this site is Netlify-hosted, or
-            2. Point the form's submit handler at a new serverless
-               function (e.g. netlify/functions/submit-contact.js)
-               that emails social@crash2claim.com, following the same
-               pattern as netlify/functions/submit-story-application.js.
-          Until then, submitting this form does nothing.
-        -->
-        <form id="hpContactForm" onsubmit="return false;">
-          <div class="hp-field-group">
-            <label class="hp-field-label" for="contactName">Name</label>
-            <input type="text" id="contactName" name="name" autocomplete="name">
+<!-- build:newsletter compact contact -->
+<section class="ui-section ui-section--tight" aria-labelledby="nlHead-contact" data-placement="newsletter-contact">
+    <div class="ui-wrap">
+      <div class="nl nl--compact">
+        <div class="nl-intro">
+          <h2 class="nl-title" id="nlHead-contact">Beyond the Crash.</h2>
+          <p class="nl-copy">Real accident stories, practical tips and lessons from people who've been through it.</p>
+        </div>
+        <form class="nl-form" data-form="contact" novalidate>
+          <div class="nl-row">
+            <label class="ui-sr" for="nl-contact-email">Email address</label>
+            <input class="nl-input" id="nl-contact-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="Your email address" required>
+            <button class="ui-btn nl-btn" type="submit">Subscribe for Free</button>
           </div>
-          <div class="hp-field-group">
-            <label class="hp-field-label" for="contactEmail">Email</label>
-            <input type="email" id="contactEmail" name="email" autocomplete="email">
-          </div>
-          <div class="hp-field-group">
-            <label class="hp-field-label" for="contactReason">Reason</label>
-            <select id="contactReason" name="reason">
-              <option value="story_participant">Story Participant</option>
-              <option value="media_partnership">Media &amp; Partnerships</option>
-              <option value="general">General Question</option>
-            </select>
-          </div>
-          <div class="hp-field-group">
-            <label class="hp-field-label" for="contactMessage">Message</label>
-            <textarea id="contactMessage" name="message"></textarea>
-          </div>
-          <button type="submit" class="hp-btn hp-btn-primary" style="width:100%; justify-content:center;" id="hpContactSubmit">Send Message</button>
-          <p class="hp-contact-form-msg" id="hpContactFormMsg" role="status" aria-live="polite"></p>
+          <label class="nl-consent"><input type="checkbox" name="consent" value="yes" required> <span>Yes, email me the Beyond the Crash newsletter from Crash2Claim. I can unsubscribe at any time. Crash2Claim won't share my email with law firms, insurers or other partners. <a href="/privacy#newsletter">Privacy Policy</a></span></label>
+          <div class="nl-hp" aria-hidden="true"><label>Company <input type="text" name="company" tabindex="-1" autocomplete="off"></label></div>
+          <p class="nl-msg" role="status" aria-live="polite" hidden></p>
+          <noscript><p class="nl-msg nl-msg--error">Please enable JavaScript to subscribe.</p></noscript>
         </form>
-      </div>
-
-      <p class="hp-contact-email">You can also reach us directly at <a href="mailto:social@crash2claim.com">social@crash2claim.com</a></p>
-
-      <!--
-        SOCIAL URLS NEEDED:
-        None of the four hrefs below are real yet — no confirmed
-        Crash2Claim social profile URLs were found anywhere in this
-        project. A planned handle, "@crash2claim", appears in
-        social_v2/crash2claim-first5-captions.md as an intended
-        username for Instagram/Facebook/TikTok/YouTube, but that is
-        a content-plan reference, not a verified live URL, so it was
-        NOT used to construct a link here. Please provide the real,
-        live URL for each platform below and swap the href="#"
-        placeholders (and remove this comment once done).
-      -->
-      <div class="hp-contact-social">
-        <p class="hp-contact-social-label">Follow Crash2Claim</p>
-        <div class="hp-contact-social-row">
-          <a href="#" class="hp-contact-social-link" data-needs-url="instagram" target="_blank" rel="noopener noreferrer" aria-label="Crash2Claim on Instagram (link pending)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1"></circle></svg>
-          </a>
-          <a href="#" class="hp-contact-social-link" data-needs-url="tiktok" target="_blank" rel="noopener noreferrer" aria-label="Crash2Claim on TikTok (link pending)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5c.35 0 .69.04 1 .12"></path><path d="M14 3c0 3 2 5 5 5"></path></svg>
-          </a>
-          <a href="#" class="hp-contact-social-link" data-needs-url="youtube" target="_blank" rel="noopener noreferrer" aria-label="Crash2Claim on YouTube (link pending)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="2" y="6" width="20" height="12" rx="4"></rect><path d="M10 9.5l5 2.5-5 2.5z" fill="currentColor" stroke="none"></path></svg>
-          </a>
-          <a href="#" class="hp-contact-social-link" data-needs-url="facebook" target="_blank" rel="noopener noreferrer" aria-label="Crash2Claim on Facebook (link pending)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M15 3h-2a4 4 0 0 0-4 4v3H7v4h2v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
-          </a>
-        </div>
       </div>
     </div>
   </section>
+<!-- /build:newsletter -->
 </main>
 
-<footer class="hp-footer">
-  <div class="hp-container">
-    <div class="hp-footer-top">
-      <div class="hp-footer-brand">
-        <a class="hp-wordmark" href="/" aria-label="Crash2Claim home">Crash<span class="hp-badge">2</span>Claim</a>
-        <p class="hp-footer-desc">Real accident and claim stories, told by the people who lived them.</p>
+<!-- build:footer -->
+<footer class="ui-footer">
+  <div class="ui-wrap">
+    <div class="ui-footer-top">
+      <div class="ui-footer-brand">
+        <a class="ui-wordmark" href="/" aria-label="Crash2Claim home">Crash<span>2</span>Claim</a>
+        <p>Real accident and claim stories, told by the people who lived them.</p>
+        <div class="ui-social">
+          <a href="https://www.youtube.com/@crash2claim" target="_blank" rel="noopener" aria-label="Crash2Claim on YouTube"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="4"></rect><path d="M10 9.5l5 2.5-5 2.5z" fill="currentColor" stroke="none"></path></svg></a>
+        </div>
       </div>
-      <div class="hp-footer-links">
-        <div class="hp-footer-col">
-          <h4>Explore</h4>
-          <a href="/#stories">Stories</a>
+      <nav class="ui-footer-links" aria-label="Footer">
+        <div>
+          <h2>Explore</h2>
+          <a href="/stories">Stories</a>
+          <a href="/newsletter">Newsletter</a>
           <a href="/#about">About</a>
           <a href="/apply">Share Your Story</a>
           <a href="/contact">Contact</a>
         </div>
-        <div class="hp-footer-col">
-          <h4>Legal</h4>
+        <div>
+          <h2>Resources</h2>
+          <a href="/resources/legal">Legal Resources</a>
+          <a href="/resources/auto-insurance">Auto Insurance</a>
           <a href="/privacy">Privacy Policy</a>
           <a href="/terms">Terms of Use</a>
         </div>
+      </nav>
+      <div class="ui-footer-nl" data-placement="newsletter-footer">
+        <h2>Beyond the Crash</h2>
+        <p>Real accident stories, practical tips and lessons from people who've been through it.</p>
+        <form class="nl-form nl-form--dark" data-form="footer" novalidate>
+          <div class="nl-row">
+            <label class="ui-sr" for="nl-footer-email">Email address</label>
+            <input class="nl-input" id="nl-footer-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="Your email address" required>
+            <button class="ui-btn nl-btn" type="submit">Subscribe for Free</button>
+          </div>
+          <label class="nl-consent"><input type="checkbox" name="consent" value="yes" required> <span>Yes, email me the Beyond the Crash newsletter from Crash2Claim. I can unsubscribe at any time. Crash2Claim won't share my email with law firms, insurers or other partners. <a href="/privacy#newsletter">Privacy Policy</a></span></label>
+          <div class="nl-hp" aria-hidden="true"><label>Company <input type="text" name="company" tabindex="-1" autocomplete="off"></label></div>
+          <p class="nl-msg" role="status" aria-live="polite" hidden></p>
+          <noscript><p class="nl-msg nl-msg--error">Please enable JavaScript to subscribe.</p></noscript>
+        </form>
       </div>
     </div>
-    <p class="hp-footer-disclaimer">Crash2Claim is not a law firm and does not provide legal advice.</p>
+    <p class="ui-footer-legal">Crash2Claim is an independent media platform. It is not a law firm, insurance company or insurance agency, and does not provide legal, insurance or financial advice.</p>
   </div>
 </footer>
+<!-- /build:footer -->
 
-<script src="home.js?v=20260822-1"></script>
-<script>
-  // Contact-form UX only — deliberately does NOT send data anywhere
-  // and does NOT claim the message was sent. Shows a clean, honest
-  // note directing the visitor to email instead. Backend wiring
-  // (Netlify Forms or a new serverless function) is a separate,
-  // future change — not part of this update.
-  document.getElementById("hpContactForm").addEventListener("submit", function () {
-    var msg = document.getElementById("hpContactFormMsg");
-    if (msg) {
-      msg.innerHTML = 'This form isn\'t connected yet — please email us directly at <a href="mailto:social@crash2claim.com">social@crash2claim.com</a>.';
-    }
-  });
-</script>
+<!-- build:scripts -->
+<script src="/site.config.js?v=20261213-2"></script>
+<script src="/analytics.js?v=20261213-2"></script>
+<script src="/newsletter.js?v=20261213-2"></script>
+<script src="/site.js?v=20261213-2"></script>
+<!-- /build:scripts -->
 </body>
 </html>
