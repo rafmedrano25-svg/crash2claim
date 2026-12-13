@@ -33,6 +33,7 @@ const LIB = UI.library;
 const esc = UI.esc;
 const V = "20261213-2"; // asset cache-busting version
 const NL = SITE.newsletter;
+const NL_ON = !!(NL && NL.enabled);
 
 const PAGES = [
   "index.html",
@@ -45,7 +46,7 @@ const PAGES = [
   "resources/legal.html",
   "resources/auto-insurance.html",
 ];
-const SITEMAP_PAGES = ["/", "/stories", "/resources/legal", "/resources/auto-insurance", "/newsletter", "/contact", "/privacy", "/terms"];
+const SITEMAP_PAGES = ["/", "/stories", "/resources/legal", "/resources/auto-insurance", ...(NL_ON ? ["/newsletter"] : []), "/contact", "/privacy", "/terms"];
 
 const GUIDES = {
   legal: { url: "/resources/legal", title: "Legal Resources", label: "Guide", text: "When people consider speaking with an attorney, what to document and what to ask." },
@@ -56,10 +57,10 @@ const GUIDES = {
 // Shared partials
 // ---------------------------------------------------------------
 const SOCIAL_ICONS = {
-  instagram: ["Instagram", '<rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1"></circle>'],
-  tiktok: ["TikTok", '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5c.35 0 .69.04 1 .12"></path><path d="M14 3c0 3 2 5 5 5"></path>'],
-  youtube: ["YouTube", '<rect x="2" y="6" width="20" height="12" rx="4"></rect><path d="M10 9.5l5 2.5-5 2.5z" fill="currentColor" stroke="none"></path>'],
-  facebook: ["Facebook", '<path d="M15 3h-2a4 4 0 0 0-4 4v3H7v4h2v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>'],
+  facebook: ["Facebook", '<path fill="currentColor" stroke="none" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.87.25-1.46 1.5-1.46h1.6V4.46A21 21 0 0 0 14.27 4.3c-2.3 0-3.87 1.4-3.87 3.98v2.22H7.8v3h2.6V21z"></path>'],
+  instagram: ["Instagram", '<rect x="3.5" y="3.5" width="17" height="17" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"></circle>'],
+  tiktok: ["TikTok", '<path fill="currentColor" stroke="none" d="M16.6 3h-3.1v12.2a2.7 2.7 0 1 1-2.7-2.7c.28 0 .55.04.8.12V9.45a5.8 5.8 0 1 0 5 5.75V8.97A7.3 7.3 0 0 0 21 10.4V7.3a4.3 4.3 0 0 1-4.4-4.3z"></path>'],
+  youtube: ["YouTube", '<path fill="currentColor" stroke="none" d="M21.6 7.2a2.5 2.5 0 0 0-1.77-1.77C18.27 5 12 5 12 5s-6.27 0-7.83.43A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.77 1.77C5.73 19 12 19 12 19s6.27 0 7.83-.43a2.5 2.5 0 0 0 1.77-1.77A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15V9l5.2 3z"></path>'],
 };
 
 function wordmark() {
@@ -69,7 +70,7 @@ function wordmark() {
 function socialLinks() {
   return Object.keys(SOCIAL_ICONS)
     .filter((k) => SITE.social[k])
-    .map((k) => `<a href="${esc(SITE.social[k])}" target="_blank" rel="noopener" aria-label="${esc(SITE.name)} on ${SOCIAL_ICONS[k][0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${SOCIAL_ICONS[k][1]}</svg></a>`)
+    .map((k) => `<a href="${esc(SITE.social[k])}" target="_blank" rel="noopener noreferrer" aria-label="${esc(SITE.name)} on ${SOCIAL_ICONS[k][0]} (opens in a new tab)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${SOCIAL_ICONS[k][1]}</svg></a>`)
     .join("\n          ");
 }
 
@@ -86,7 +87,7 @@ function header() {
   </div>
   <nav class="ui-wrap ui-menu" id="uiMenu" aria-label="Menu" hidden>
     ${links}
-    <a href="/newsletter">Newsletter</a>
+    ${NL_ON ? '<a href="/newsletter">Newsletter</a>' : ""}
     <a href="/contact">Contact</a>
     <a class="ui-btn" href="/apply">Share Your Story</a>
   </nav>
@@ -109,6 +110,7 @@ function newsletterForm(id, opts) {
 }
 
 function newsletter(variant, id) {
+  if (!NL_ON) return "";
   if (variant === "feature") {
     return `<section class="ui-section" id="newsletter" aria-labelledby="nlHead-${esc(id)}" data-placement="newsletter-${esc(id)}">
     <div class="ui-wrap">
@@ -146,7 +148,7 @@ function mailingAddress(cls) {
 function footer() {
   return `<footer class="ui-footer">
   <div class="ui-wrap">
-    <div class="ui-footer-top">
+    <div class="ui-footer-top${NL_ON ? "" : " ui-footer-top--no-nl"}">
       <div class="ui-footer-brand">
         ${wordmark()}
         <p>${esc(SITE.tagline)}</p>
@@ -158,7 +160,7 @@ function footer() {
         <div>
           <h2>Explore</h2>
           <a href="/stories">Stories</a>
-          <a href="/newsletter">Newsletter</a>
+          ${NL_ON ? '<a href="/newsletter">Newsletter</a>' : ""}
           <a href="/#about">About</a>
           <a href="/apply">Share Your Story</a>
           <a href="/contact">Contact</a>
@@ -171,11 +173,11 @@ function footer() {
           <a href="/terms">Terms of Use</a>
         </div>
       </nav>
-      <div class="ui-footer-nl" data-placement="newsletter-footer">
+      ${NL_ON ? `<div class="ui-footer-nl" data-placement="newsletter-footer">
         <h2>${esc(NL.name)}</h2>
         <p>${esc(NL.copy)}</p>
         ${newsletterForm("footer", { dark: true })}
-      </div>
+      </div>` : ""}
     </div>
     <div class="ui-footer-bottom">
       <p class="ui-footer-legal">${esc(SITE.disclaimer)}</p>
@@ -271,7 +273,7 @@ function scripts(extra) {
     `<script src="/site.config.js?v=${V}"></script>`,
     `<script src="/analytics.js?v=${V}"></script>`,
     ...(extra || []),
-    `<script src="/newsletter.js?v=${V}"></script>`,
+    ...(NL_ON ? [`<script src="/newsletter.js?v=${V}"></script>`] : []),
     `<script src="/site.js?v=${V}"></script>`,
   ].join("\n");
 }
@@ -373,7 +375,7 @@ ${header()}
     <div class="ui-story-body">
       <h2>About this story</h2>
       <p>${esc(desc)}</p>
-      ${v.live ? "" : `<p class="ui-story-note">This interview will be available here ${v.premiere ? "on " + esc(v.premiere) : "soon"}. Subscribe to ${esc(NL.name)} below to hear about new stories.</p>`}
+      ${v.live ? "" : `<p class="ui-story-note">This interview will be available here ${v.premiere ? "on " + esc(v.premiere) : "soon"}. ${NL_ON ? `Subscribe to ${esc(NL.name)} below to hear about new stories.` : ""}</p>`}
       <ul class="ui-story-tags" aria-label="Categories">
         ${cats.map((c) => `<li><a class="ui-chip" href="/?topic=${esc(c.key)}#stories">${esc(c.label)}</a></li>`).join("")}
       </ul>
@@ -490,6 +492,12 @@ ${urls.map((u) => `  <url><loc>${SITE.url}${u}</loc></url>`).join("\n")}
   console.log(`wrote ${LIB.stories.length} story pages`);
 
   fs.writeFileSync(path.join(ROOT, "sitemap.xml"), sitemap());
+  // While the newsletter is disabled, its pages redirect to the homepage
+  // (Netlify reads _redirects before netlify.toml; "!" forces it even
+  // though the HTML files exist).
+  const redirectsFile = path.join(ROOT, "_redirects");
+  if (NL_ON) { if (fs.existsSync(redirectsFile)) fs.unlinkSync(redirectsFile); }
+  else fs.writeFileSync(redirectsFile, "# Generated by tools/build.js: newsletter disabled in site.config.js\n/newsletter            /  302!\n/newsletter.html       /  302!\n/newsletter-confirmed  /  302!\n/newsletter-confirmed.html  /  302!\n");
   console.log("wrote sitemap.xml");
   PAGES.forEach(fill);
 })().catch((e) => {

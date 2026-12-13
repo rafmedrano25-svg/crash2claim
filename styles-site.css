@@ -532,9 +532,9 @@ button, input, select { font: inherit; color: inherit; }
   width: 36px; height: 36px; border-radius: 50%;
   background: rgba(255, 255, 255, 0.08);
   color: var(--white);
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
-.ui-social a:hover { background: var(--coral); }
+.ui-social a:hover, .ui-social a:focus-visible { background: rgba(255, 255, 255, 0.2); transform: translateY(-1px); }
 .ui-social svg { width: 18px; height: 18px; }
 .ui-footer-links { display: flex; gap: 48px; }
 .ui-footer-links div { display: flex; flex-direction: column; gap: 8px; }
@@ -897,3 +897,7 @@ button, input, select { font: inherit; color: inherit; }
 .ui-contact-plain { margin-top: 12px; font-size: 15px; color: var(--muted, #5b6676); }
 .ui-contact-mail { margin: 40px 0 8px; padding: 24px; border: 1px solid var(--line, #e3e8ef); border-radius: 12px; max-width: 520px; }
 .ui-contact-mail h2 { font-size: 17px; margin: 0 0 8px; }
+
+/* Footer without the newsletter column (newsletter disabled). */
+.ui-footer-top--no-nl { grid-template-columns: minmax(0, 1.1fr) minmax(0, 2.4fr); }
+@media (max-width: 860px) { .ui-footer-top--no-nl { grid-template-columns: 1fr; } }

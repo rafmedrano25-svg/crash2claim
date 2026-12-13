@@ -338,3 +338,16 @@ body.app-mode .apply-header-link { display: none; }
   .apply-hero-panel .apply-hero-disclaimer { font-size: 14px; margin-top: 18px; padding: 0 12px; }
   .apply-hero-panel .apply-hero-terms { font-size: 14px; }
 }
+
+/* ---- Footer social icons (same treatment as the site footer) ---- */
+.apply-footer-brand { display: flex; flex-direction: column; gap: 14px; }
+.apply-social { display: flex; gap: 10px; }
+.apply-social a {
+  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--white);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+.apply-social a:hover, .apply-social a:focus-visible { background: rgba(255, 255, 255, 0.2); transform: translateY(-1px); }
+.apply-social svg { width: 18px; height: 18px; }

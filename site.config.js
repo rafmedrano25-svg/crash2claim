@@ -35,13 +35,17 @@
 
     // Only verified profile URLs. null = not shown anywhere.
     social: {
+      facebook: "https://www.facebook.com/profile.php?id=61593494990487",
+      instagram: "https://www.instagram.com/crash2claim/",
+      tiktok: "https://www.tiktok.com/@crash2claim?lang=en",
       youtube: "https://www.youtube.com/@crash2claim",
-      instagram: null,
-      tiktok: null,
-      facebook: null,
     },
 
     newsletter: {
+      // false = every signup form, link and the /newsletter pages are
+      // hidden (the pages redirect to /). Set to true only after Brevo
+      // is configured and an end-to-end signup has been tested.
+      enabled: false,
       name: "Beyond the Crash",
       headline: "Beyond the Crash.",
       copy: "Real accident stories, practical tips and lessons from people who've been through it.",
