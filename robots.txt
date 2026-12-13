@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://crash2claim.com/sitemap.xml

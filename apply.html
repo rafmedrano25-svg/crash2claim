@@ -3,10 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Get Paid to Tell Your Car Accident Story | Crash2Claim</title>
-<meta name="description" content="Crash2Claim is looking for real people to share their car accident story in a short recorded interview. Payment is provided only to selected participants whose completed interview is accepted for publication.">
+<title>Share Your Accident Story | Crash2Claim</title>
+<meta name="description" content="Share your car accident story in a short recorded interview and help others navigate what comes next. Rewards are provided only to selected participants whose completed interview is accepted for publication.">
 <meta name="robots" content="noindex, follow">
+<link rel="preload" href="/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles-apply.css?v=20260930-1">
+<link rel="preload" as="image" type="image/webp" imagesrcset="/images/apply/hero-illustrative-480.webp 480w, /images/apply/hero-illustrative.webp 696w" imagesizes="(min-width: 960px) 42vw, 100vw">
+<link rel="stylesheet" href="/styles-apply-brand.css?v=20261213-3">
 </head>
 <body class="apply-page">
 
@@ -16,22 +19,30 @@
 
   <header class="apply-section apply-header-section">
     <div class="apply-container apply-header">
-      <a href="/" class="apply-wordmark" aria-label="Crash2Claim home">
-        Crash<span class="apply-badge">2</span>Claim
-      </a>
+      <a href="/" class="apply-wordmark" aria-label="Crash2Claim home">Crash<span class="apply-badge">2</span>Claim</a>
+      <a href="/stories" class="apply-header-link">Watch Stories</a>
     </div>
   </header>
 
   <section class="apply-section apply-hero-section apply-landing-only">
-    <div class="apply-container">
+    <div class="apply-hero-panel">
+      <div class="apply-hero-media">
+        <!-- Illustrative photograph only; not a Crash2Claim participant. -->
+        <picture>
+          <source type="image/webp" srcset="/images/apply/hero-illustrative-480.webp 480w, /images/apply/hero-illustrative.webp 696w" sizes="(min-width: 960px) 42vw, 100vw">
+          <img src="/images/apply/hero-illustrative.jpg" width="696" height="632" alt="Illustrative photo of a man sitting beside a damaged car" fetchpriority="high" decoding="async">
+        </picture>
+      </div>
       <div class="apply-hero">
-        <p class="apply-hero-eyebrow">Get <span class="apply-hero-paid">Paid</span></p>
-        <h1 class="apply-hero-headline">To Tell Your Car Accident Story.</h1>
-        <p class="apply-hero-sub">Real people. Real stories. Any outcome.</p>
-        <p class="apply-hero-disclaimer" id="heroDisclaimer"></p>
+        <p class="apply-hero-kicker">Real People. Real Stories.</p>
+        <h1 class="apply-hero-headline">Get Rewarded.</h1>
+        <p class="apply-hero-headline-2">For sharing your accident story.</p>
+        <p class="apply-hero-sub">Every accident has a story worth telling. Share your experience, help others navigate life after a crash, and have the opportunity to be rewarded for your story.</p>
         <div class="apply-hero-cta">
-          <button type="button" id="startApplyBtn" class="apply-btn apply-btn-primary">Start Your Application</button>
+          <button type="button" id="startApplyBtn" class="apply-btn apply-btn-primary">Share Your Story</button>
         </div>
+        <p class="apply-hero-disclaimer" id="heroDisclaimer"></p>
+        <p class="apply-hero-terms"><a href="#rewardTerms">Reward eligibility terms</a> apply.</p>
       </div>
     </div>
   </section>
@@ -40,7 +51,7 @@
     <div class="apply-container">
       <p class="apply-section-eyebrow">The Process</p>
       <h2 class="apply-section-heading">How It Works</h2>
-      <p class="apply-section-subheading">From application to payment, here&rsquo;s what happens.</p>
+      <p class="apply-section-subheading">From application to published story, here&rsquo;s what happens.</p>
       <div class="apply-steps-track">
         <div class="apply-steps" id="howItWorks"></div>
       </div>
@@ -64,9 +75,10 @@
           <ul id="eligibilityList" class="apply-check-list"></ul>
         </div>
 
-        <div class="apply-info-card apply-landing-only">
-          <p class="apply-info-eyebrow">Payment</p>
-          <h2>How the $50 payment works</h2>
+        <div class="apply-info-card apply-landing-only" id="rewardTerms">
+          <p class="apply-info-eyebrow">Rewards</p>
+          <h2>Reward eligibility</h2>
+          <p class="apply-reward-lead">Rewards are for selected stories that are published &mdash; not for submitting an application.</p>
           <p id="disclosureIntro" style="margin:0 0 8px;"></p>
           <ol id="disclosureSteps" class="apply-check-list"></ol>
           <p id="disclosureOutro"></p>
@@ -85,31 +97,44 @@
   <section class="apply-section apply-final-cta-section apply-landing-only">
     <div class="apply-container apply-final-cta">
       <h2>Your Story Could Help Someone Else.</h2>
-      <p>Been in a car accident? Share what happened and you may be selected for a paid Crash2Claim interview.</p>
-      <button type="button" id="startApplyBtnBottom" class="apply-btn apply-btn-primary apply-btn-lg">Start Your Application</button>
+      <p>Been in a car accident? Share what happened and help others understand what comes next. Selected participants may be invited to a short recorded interview.</p>
+      <button type="button" id="startApplyBtnBottom" class="apply-btn apply-btn-primary apply-btn-lg">Share Your Story</button>
       <p class="apply-final-cta-disclaimer">Applying does not guarantee selection or payment.</p>
     </div>
   </section>
 
   <footer class="apply-section apply-footer-section">
     <div class="apply-container apply-footer">
-      <a href="/" class="apply-wordmark apply-footer-wordmark" aria-label="Crash2Claim home">
-        Crash<span class="apply-badge">2</span>Claim
-      </a>
-      <div class="apply-footer-links">
-        <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
-        <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Use</a>
+      <div class="apply-footer-top">
+        <div class="apply-footer-brand">
+        <a href="/" class="apply-wordmark apply-footer-wordmark" aria-label="Crash2Claim home">Crash<span class="apply-badge">2</span>Claim</a>
+        <div class="apply-social">
+          <a href="https://www.facebook.com/profile.php?id=61593494990487" target="_blank" rel="noopener noreferrer" aria-label="Crash2Claim on Facebook (opens in a new tab)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path fill="currentColor" stroke="none" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.87.25-1.46 1.5-1.46h1.6V4.46A21 21 0 0 0 14.27 4.3c-2.3 0-3.87 1.4-3.87 3.98v2.22H7.8v3h2.6V21z"></path></svg></a>
+          <a href="https://www.instagram.com/crash2claim/" target="_blank" rel="noopener noreferrer" aria-label="Crash2Claim on Instagram (opens in a new tab)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"></circle></svg></a>
+          <a href="https://www.tiktok.com/@crash2claim?lang=en" target="_blank" rel="noopener noreferrer" aria-label="Crash2Claim on TikTok (opens in a new tab)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path fill="currentColor" stroke="none" d="M16.6 3h-3.1v12.2a2.7 2.7 0 1 1-2.7-2.7c.28 0 .55.04.8.12V9.45a5.8 5.8 0 1 0 5 5.75V8.97A7.3 7.3 0 0 0 21 10.4V7.3a4.3 4.3 0 0 1-4.4-4.3z"></path></svg></a>
+          <a href="https://www.youtube.com/@crash2claim" target="_blank" rel="noopener noreferrer" aria-label="Crash2Claim on YouTube (opens in a new tab)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path fill="currentColor" stroke="none" d="M21.6 7.2a2.5 2.5 0 0 0-1.77-1.77C18.27 5 12 5 12 5s-6.27 0-7.83.43A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.77 1.77C5.73 19 12 19 12 19s6.27 0 7.83-.43a2.5 2.5 0 0 0 1.77-1.77A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15V9l5.2 3z"></path></svg></a>
+        </div>
       </div>
-      <p class="apply-footer-disclaimer">
-        Crash2Claim is not a law firm and does not provide legal advice. We share accident stories and may connect individuals with independent legal or service providers based on the information they submit.
-      </p>
+        <div class="apply-footer-links">
+          <a href="/stories" target="_blank" rel="noopener">Stories</a>
+          <a href="/contact" target="_blank" rel="noopener">Contact</a>
+          <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+          <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Use</a>
+        </div>
+      </div>
+      <div class="apply-footer-bottom">
+        <p class="apply-footer-disclaimer">
+          Crash2Claim is not a law firm and does not provide legal advice. We share accident stories and may connect individuals with independent legal or service providers based on the information they submit.
+        </p>
+        <address class="apply-footer-address"><span>Business mailing address</span>83 Advio LLC<br>1314 E Las Olas Blvd<br>Unit #2601<br>Fort Lauderdale, FL 33301<br><small>Mailing address only, not a physical office.</small></address>
+      </div>
     </div>
   </footer>
 
 </div>
 
 <script src="/attribution.js?v=20260822-1"></script>
-<script src="/config-apply.js?v=20260930-1"></script>
+<script src="/config-apply.js?v=20261213-1"></script>
 <script>
   // Populate the static info sections from APPLY_CONFIG so the copy
   // lives in exactly one place (config-apply.js) and can't drift
