@@ -1,0 +1,5 @@
+media/
+output/
+cache/
+__pycache__/
+*.pyc

@@ -1,0 +1,46 @@
+{
+  "extends": "_template-story-cta.json",
+  "id": "c2c-max-a",
+  "participant": "max",
+  "state": "New Mexico",
+  "_hook_variant": "A: 'Every accident has a story' over 'the vehicle behind me slammed into me.'",
+  "sequence": [
+    {
+      "bite": "slammed",
+      "framing": "wide",
+      "punch": {
+        "word": "slammed",
+        "zoom": 1.09
+      }
+    },
+    {
+      "bite": "school_zone",
+      "framing": "tight"
+    },
+    {
+      "bite": "shock",
+      "framing": "wide"
+    },
+    {
+      "bite": "courier",
+      "framing": "tight"
+    },
+    {
+      "bite": "back_hurting",
+      "framing": "wide"
+    },
+    {
+      "bite": "did_nothing",
+      "framing": "tight"
+    },
+    {
+      "bite": "never_know",
+      "framing": "wide",
+      "tail": 1.0
+    }
+  ],
+  "cover": {
+    "source_time": 244.0,
+    "zoom": 1.0
+  }
+}

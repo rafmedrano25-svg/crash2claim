@@ -1,0 +1,53 @@
+{
+  "extends": "nm-max-a.json",
+  "id": "c2c-max-c",
+  "_hook_variant": "C: 'It started hurting days later.' Opens on delayed symptoms.",
+  "hook": {
+    "lines": [
+      "IT STARTED HURTING",
+      "DAYS LATER."
+    ],
+    "accent": [
+      "LATER."
+    ],
+    "headline_size": 92
+  },
+  "sequence": [
+    {
+      "bite": "back_hurting",
+      "framing": "wide",
+      "punch": {
+        "word": "hurting",
+        "zoom": 1.07
+      }
+    },
+    {
+      "bite": "slammed",
+      "framing": "tight"
+    },
+    {
+      "bite": "school_zone",
+      "framing": "wide"
+    },
+    {
+      "bite": "shock",
+      "framing": "tight"
+    },
+    {
+      "bite": "courier",
+      "framing": "wide"
+    },
+    {
+      "bite": "did_nothing",
+      "framing": "tight"
+    },
+    {
+      "bite": "never_know",
+      "framing": "wide",
+      "tail": 1.0
+    }
+  ],
+  "cover": {
+    "source_time": 105.2
+  }
+}
