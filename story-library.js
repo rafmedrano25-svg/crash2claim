@@ -16,8 +16,10 @@
  *   3. Commit and push. Netlify runs `node tools/build.js` on deploy.
  *
  * FIELDS
- *   slug         URL: /stories/<slug>. Lowercase + hyphens. Never change
- *                it once published (it is the permanent page address).
+ *   slug         Internal ID (tracking, status, image file names) and,
+ *                unless urlSlug is set, the URL /stories/<slug>.
+ *                Lowercase + hyphens. Never change it once published.
+ *                Story image files are named after the public URL.
  *   name         Participant's first name, as they agreed to be shown.
  *   state        U.S. state.
  *   title        Headline (card, page <h1>).
@@ -32,6 +34,15 @@
  *   duration     Real video length "m:ss".
  *   summary      Factual description. Only include what the interview
  *                actually says.
+ *   urlSlug      Public URL /stories/<urlSlug>. NEVER include the
+ *                participant's name in a story URL: for new stories
+ *                make slug itself name-free (e.g. "rear-ended-at-a-
+ *                crosswalk"). The build warns if a URL contains the
+ *                name. Changing it later: set urlSlug and the old
+ *                address is redirected automatically.
+ *   useYouTubeTitle  Optional. false = the site always uses its own
+ *                title and never imports or stores the YouTube video
+ *                title (privacy: e.g. a display name differs).
  *   thumbTitle   Optional. Short headline for the branded thumbnail
  *                (shown in uppercase). Use the exact headline printed
  *                on the video's YouTube thumbnail. Defaults to title.
@@ -81,6 +92,8 @@
     {
       slug: "max-rear-ended-at-a-crosswalk",
       name: "Mathew",
+      urlSlug: "rear-ended-at-a-crosswalk",
+      useYouTubeTitle: false,
       state: "Massachusetts",
       title: "Rear-Ended at a Crosswalk",
       accidentType: "Rear-end collision",

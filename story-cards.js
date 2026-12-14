@@ -48,7 +48,10 @@
   function shortDate(iso) { var p = dateParts(iso); return p ? MONTHS[p.m] + " " + p.d : ""; }
   function longDate(iso) { var p = dateParts(iso); return p ? MONTHS_LONG[p.m] + " " + p.d + ", " + p.y : ""; }
 
-  function storyUrl(s) { return "/stories/" + s.slug; }
+  // Public address. urlSlug (no participant name) when set, else slug.
+  // slug stays the internal ID: tracking, status, image file names.
+  function urlSlug(s) { return s.urlSlug || s.slug; }
+  function storyUrl(s) { return "/stories/" + urlSlug(s); }
 
   function setStatus(st) { STATUS = st || { stories: {} }; }
 
@@ -67,7 +70,8 @@
       thumbnail: live && st.thumbnail ? st.thumbnail : null,
       photo: live && st.photo && s.thumbnailPhoto !== false ? st.photo : null,
       duration: st.duration || s.duration || null,
-      videoTitle: st.videoTitle || s.title,
+      // useYouTubeTitle: false -> always the website's own title.
+      videoTitle: (s.useYouTubeTitle !== false && st.videoTitle) || s.title,
       uploadDate: st.uploadDate || null,
     };
   }
@@ -324,6 +328,7 @@
 
   var UI = {
     esc: esc,
+    urlSlug: urlSlug,
     storyUrl: storyUrl,
     view: view,
     setStatus: setStatus,

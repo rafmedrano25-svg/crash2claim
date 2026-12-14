@@ -460,10 +460,9 @@ body.apply-page {
 .apply-story-media {
   width: 100%;
   /* 16:9 reads as a video-thumbnail rather than a profile photo, which
-     is the editorial feel requested for this section (Taylor and
-     Auriel's images are video stills; Max's is a photo, but all three
-     share this same frame so the three cards look intentionally
-     consistent regardless of source). */
+     is the editorial feel requested for this section (some images are
+     video stills, others photos, but all share this same frame so the
+     cards look intentionally consistent regardless of source). */
   aspect-ratio: 16 / 9;
   background: var(--gray-100);
   overflow: hidden;
@@ -473,11 +472,10 @@ body.apply-page {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* Max's photo is already cropped to this exact 16:9 frame
-     (images/interviews/max-story.jpg is 800x450), so object-fit:cover
-     doesn't need to crop it further — this object-position is just a
-     safe default in case a future story image isn't pre-cropped to
-     16:9. */
+  /* Story photos are expected pre-cropped to 16:9 (e.g. 800x450),
+     so object-fit:cover doesn't need to crop them further — this
+     object-position is just a safe default in case a future story
+     image isn't pre-cropped to 16:9. */
   object-position: center 25%;
 }
 
