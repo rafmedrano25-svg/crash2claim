@@ -5,6 +5,10 @@ One Markdown file per story, named after its slug in `story-library.js`:
 editorial article under the video on `/stories/<slug>`. Stories without
 a file keep the short "About this story" block.
 
+An article for a scheduled story can be added ahead of time: it stays
+hidden (the page keeps its "coming soon" layout) until the video is
+public and the story goes live, then appears automatically.
+
 Write each article from the participant's real interview material (for
 example their Riverside newsletter). Keep their facts and voice, never
 add injuries, losses, settlement amounts or insurance outcomes they

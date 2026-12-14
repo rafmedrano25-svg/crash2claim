@@ -36,6 +36,8 @@ const ROOT = path.join(__dirname, "..");
 const LIB = UI.library;
 const esc = UI.esc;
 const V = "20261214-4"; // asset cache-busting version
+// Netlify sets CONTEXT; only deploy previews show scheduled articles.
+const PREVIEW = process.env.CONTEXT === "deploy-preview";
 const ART_V = "20261215-1"; // styles-article.css (story pages with an article only)
 const NL = SITE.newsletter;
 const NL_ON = !!(NL && NL.enabled);
@@ -295,7 +297,13 @@ function relatedFor(story) {
 function storyPage(s) {
   const v = UI.view(s);
   const url = SITE.url + UI.storyUrl(s);
-  const art = ARTICLE.load(s.slug); // editorial article, or null
+  // Editorial article, or null. Always parsed (so mistakes stop the
+  // build early) but shown only once the story is live: an article for
+  // a scheduled video stays unpublished until YouTube makes it public.
+  const artFile = ARTICLE.load(s.slug);
+  // Netlify deploy previews also show it, so it can be reviewed early
+  // (the page stays noindex while the story is upcoming).
+  const art = artFile && (v.live || PREVIEW) ? artFile : null;
   const pageTitle = art ? art.meta.seoTitle : `${s.title} — ${s.name}, ${s.state} | ${SITE.name}`;
   const desc = art ? art.meta.metaDescription : s.summary || `${s.name} from ${s.state} shares their accident story.`;
   const socialTitle = art ? art.meta.headline : `${s.title} — ${s.name}, ${s.state}`;
