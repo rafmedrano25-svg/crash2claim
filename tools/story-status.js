@@ -8,7 +8,12 @@
  *
  * For live stories it also:
  *   - saves the video's OWN YouTube thumbnail to images/stories/
- *     (never any other image), and
+ *     (never any other image),
+ *   - crops the participant photo out of that same thumbnail (the
+ *     right-hand 45% of the branded 1280x720 template) to
+ *     images/stories/<slug>-photo.jpg, so the website can rebuild the
+ *     branding in HTML (story-cards.js thumbMedia) without showing the
+ *     baked-in logo twice, and
  *   - reads the verified YouTube title, and, when the YOUTUBE_API_KEY
  *     environment variable is set, the verified publication date and
  *     duration (YouTube Data API v3, free quota).
@@ -78,6 +83,24 @@ async function saveThumbnail(story, log) {
   return true;
 }
 
+// The participant photo is the right-hand 45% of the branded YouTube
+// thumbnail (Taylor's thumbnail is the master template: navy panel
+// 0-704px, photo 704-1280px). Set thumbnailPhoto: false on a story in
+// story-library.js if its thumbnail doesn't follow that template.
+const PHOTO_CROP = "576x720+704+0";
+
+function savePhoto(story, log) {
+  const big = path.join(IMG_DIR, `${story.slug}.jpg`);
+  const photo = path.join(IMG_DIR, `${story.slug}-photo.jpg`);
+  const small = path.join(IMG_DIR, `${story.slug}-photo-320.jpg`);
+  if (fs.existsSync(photo) && fs.existsSync(small)) return true;
+  if (!fs.existsSync(big) || !haveConvert()) return false;
+  execFileSync("convert", [big, "-crop", PHOTO_CROP, "+repage", "-strip", "-quality", "82", photo]);
+  execFileSync("convert", [photo, "-resize", "320x400", "-strip", "-quality", "80", small]);
+  log(`  ${story.slug}: cropped participant photo from its own thumbnail`);
+  return true;
+}
+
 async function resolveStatus(lib, site, prev, log) {
   log = log || console.log;
   const today = todayIn(site.timeZone);
@@ -93,6 +116,7 @@ async function resolveStatus(lib, site, prev, log) {
       uploadDate: before.uploadDate || null,
       duration: before.duration || null,
       thumbnail: null,
+      photo: null,
     };
     const dateReached = !s.publishDate || s.publishDate <= today;
 
@@ -139,6 +163,11 @@ async function resolveStatus(lib, site, prev, log) {
         try { has = await saveThumbnail(s, log); } catch (e) { log(`  ${s.slug}: thumbnail error ${e.message}`); }
       }
       if (has) st.thumbnail = `/images/stories/${s.slug}.jpg`;
+      if (has && s.thumbnailPhoto !== false) {
+        let photo = false;
+        try { photo = savePhoto(s, log); } catch (e) { log(`  ${s.slug}: photo crop error ${e.message}`); }
+        if (photo) st.photo = `/images/stories/${s.slug}-photo.jpg`;
+      }
     }
     log(`  ${s.slug}: ${st.live ? "LIVE" : "upcoming"}${s.publishDate ? " (date " + s.publishDate + ")" : ""}${st.uploadDate ? ", published " + st.uploadDate : ""}`);
     out.stories[s.slug] = st;
@@ -146,4 +175,4 @@ async function resolveStatus(lib, site, prev, log) {
   return out;
 }
 
-module.exports = { resolveStatus, todayIn, fromIsoDuration };
+module.exports = { resolveStatus, savePhoto, todayIn, fromIsoDuration };

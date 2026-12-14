@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-13T02:42:10.713Z",
-  "today": "2026-12-12",
+  "generatedAt": "2026-12-14T04:56:03.626Z",
+  "today": "2026-12-13",
   "stories": {
     "auriel-car-totaled-after-minor-damage": {
       "live": false,
@@ -9,6 +9,7 @@
       "uploadDate": null,
       "duration": null,
       "thumbnail": null,
+      "photo": null,
       "youtubeId": "iTfU25ix7K8",
       "publishDate": "2026-12-16"
     },
@@ -19,6 +20,7 @@
       "uploadDate": null,
       "duration": null,
       "thumbnail": null,
+      "photo": null,
       "youtubeId": "wDv6n8mVzOA",
       "publishDate": "2026-12-14"
     },
@@ -29,6 +31,7 @@
       "uploadDate": null,
       "duration": null,
       "thumbnail": "/images/stories/taylor-hydroplaned-into-a-telephone-pole.jpg",
+      "photo": "/images/stories/taylor-hydroplaned-into-a-telephone-pole-photo.jpg",
       "youtubeId": "goRcD27cXiE",
       "publishDate": null
     }

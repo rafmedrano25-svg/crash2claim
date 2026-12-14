@@ -32,6 +32,12 @@
  *   duration     Real video length "m:ss".
  *   summary      Factual description. Only include what the interview
  *                actually says.
+ *   thumbTitle   Optional. Short headline for the branded thumbnail
+ *                (shown in uppercase). Use the exact headline printed
+ *                on the video's YouTube thumbnail. Defaults to title.
+ *   thumbnailPhoto  Optional. Set to false if the YouTube thumbnail
+ *                does not follow the branded template (photo on the
+ *                right 45%); the card then shows the navy panel only.
  *
  * Filled in automatically by tools/build.js (story-status.json), never
  * typed by hand:
@@ -94,6 +100,7 @@
       youtubeId: "goRcD27cXiE",
       publishDate: null,
       duration: "4:43",
+      thumbTitle: "Hydroplaned on Ice",
       summary: "Taylor, from Wisconsin, hydroplaned on ice and crashed into a telephone pole. In this full-length interview, Taylor tells the story in their own words.",
     },
   ];

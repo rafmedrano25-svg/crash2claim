@@ -65,6 +65,7 @@
       upcomingLabel: upcomingLabel,
       premiere: !live && s.publishDate ? longDate(s.publishDate) : "",
       thumbnail: live && st.thumbnail ? st.thumbnail : null,
+      photo: live && st.photo && s.thumbnailPhoto !== false ? st.photo : null,
       duration: st.duration || s.duration || null,
       videoTitle: st.videoTitle || s.title,
       uploadDate: st.uploadDate || null,
@@ -115,24 +116,37 @@
   // ---------------------------------------------------------------
   // Reusable components
   // ---------------------------------------------------------------
-  // 16:9 media: the story's own YouTube thumbnail, or a neutral
-  // branded placeholder with no person in it.
+  // Branded 16:9 thumbnail — the ONE template every story uses
+  // (cards, upcoming story pages). Taylor's YouTube thumbnail is the
+  // master design: navy panel with the Crash2Claim logo, REAL ACCIDENT
+  // STORIES tagline, orange accent line, uppercase headline, and the
+  // participant's name with their state underneath; their photo on the
+  // right when one exists. The branding is drawn in HTML/CSS (styles:
+  // ".ui-tn" in styles-site.css), so it is identical on every card.
+  // The photo is cropped from the story's own YouTube thumbnail
+  // (tools/story-status.js), never the full branded image, so the logo
+  // is never shown twice. No photo yet → navy panel only, no person.
   function thumbMedia(s, sizes) {
     var v = view(s);
-    if (!v.thumbnail) {
-      return (
-        '<div class="ui-ph" aria-hidden="true">' +
-          '<span class="ui-ph-brand">' + wordmarkHtml() + "</span>" +
-          '<span class="ui-ph-bar"></span>' +
-          '<span class="ui-ph-title">' + esc(s.title) + "</span>" +
-          '<span class="ui-ph-who">' + esc(s.name) + " &middot; " + esc(s.state) + "</span>" +
-        "</div>"
-      );
+    var photo = "";
+    if (v.photo) {
+      var small = v.photo.replace(/\.jpg$/, "-320.jpg");
+      photo =
+        '<img class="ui-tn-photo" src="' + esc(small) + '" srcset="' + esc(small) + " 320w, " + esc(v.photo) + ' 576w"' +
+        ' sizes="' + (sizes || "(max-width: 640px) 45vw, (max-width: 1100px) 15vw, 175px") + '" width="576" height="720" alt="" loading="lazy" decoding="async">';
     }
-    var small = v.thumbnail.replace(/\.jpg$/, "-640.jpg");
     return (
-      '<img src="' + esc(small) + '" srcset="' + esc(small) + " 640w, " + esc(v.thumbnail) + ' 1280w"' +
-      ' sizes="' + (sizes || "(max-width: 640px) 100vw, (max-width: 1100px) 33vw, 380px") + '" width="640" height="360" alt="" loading="lazy" decoding="async">'
+      '<div class="ui-tn' + (photo ? " ui-tn--photo" : "") + '" aria-hidden="true">' +
+        '<div class="ui-tn-panel">' +
+          '<span class="ui-tn-logo">' + wordmarkHtml() + "</span>" +
+          '<span class="ui-tn-tag">Real Accident Stories</span>' +
+          '<span class="ui-tn-bar"></span>' +
+          '<span class="ui-tn-title">' + esc(s.thumbTitle || s.title) + "</span>" +
+          '<span class="ui-tn-name">' + esc(s.name) + "</span>" +
+          '<span class="ui-tn-state">' + esc(s.state) + "</span>" +
+        "</div>" +
+        photo +
+      "</div>"
     );
   }
 
