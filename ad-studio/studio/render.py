@@ -215,7 +215,7 @@ def cover(cfg, tl, participant, p):
     base = video.crop_frame(raw, seg["center"], cv.get("zoom", 1.0))
     img = video.Grader()(base, 0).astype(np.float32)
     img *= 1 - np.maximum(vgrad(0, 980, 0.7, 0.0), 0)
-    img *= 1 - np.maximum(vgrad(1150, 1920, 0.0, 0.6), 0)
+    img *= 1 - np.maximum(vgrad(1050, 1920, 0.0, 0.7), 0)
     im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).convert("RGBA")
     ov = Overlay(cfg, tl, participant)
     canvas = Image.new("RGBA", (C.W, C.H), (0, 0, 0, 0))
@@ -223,14 +223,14 @@ def cover(cfg, tl, participant, p):
     # play glyph + "a real driver's story" under the speaker
     label = cfg["story_tag"]["text"]
     li = text_img(label, 30, 800, C.WHITE, tracking=0.1)
-    place(canvas, with_shadow(li, 10, 0.7), C.W / 2, 1110)
+    place(canvas, with_shadow(li, 10, 0.7), C.W / 2, 1440)
     ring = pill(132, 132, C.ORANGE)
-    place(canvas, with_shadow(ring, 20, 0.5), C.W / 2, 980)
+    place(canvas, with_shadow(ring, 20, 0.5), C.W / 2, 1300)
     tri = Image.new("RGBA", (132, 132), (0, 0, 0, 0))
     from PIL import ImageDraw
     ImageDraw.Draw(tri).polygon([(54, 40), (54, 92), (98, 66)], fill=(255, 255, 255, 255))
-    place(canvas, tri, C.W / 2 + 2, 980)
-    place(canvas, with_shadow(wordmark(44), 8, 0.6), C.W / 2, 1185)
+    place(canvas, tri, C.W / 2 + 2, 1300)
+    place(canvas, with_shadow(wordmark(52), 8, 0.6), C.W / 2, 1530)
     im.alpha_composite(canvas)
     im.convert("RGB").save(p)
 
