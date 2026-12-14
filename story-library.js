@@ -16,10 +16,14 @@
  *   3. Commit and push. Netlify runs `node tools/build.js` on deploy.
  *
  * FIELDS
- *   slug         Internal ID (tracking, status, image file names) and,
- *                unless urlSlug is set, the URL /stories/<slug>.
- *                Lowercase + hyphens. Never change it once published.
- *                Story image files are named after the public URL.
+ *   slug         The story's permanent ID AND its URL: /stories/<slug>.
+ *                Also used for tracking, status and image file names.
+ *                Lowercase + hyphens, describing the accident, NEVER
+ *                the participant's name (e.g. "rear-ended-at-a-
+ *                crosswalk"). tools/build.js refuses to build if a slug
+ *                contains the participant's name. Never change it once
+ *                published; if you ever must, add 301 redirects for the
+ *                old page and image addresses in netlify.toml.
  *   name         Participant's first name, as they agreed to be shown.
  *   state        U.S. state.
  *   title        Headline (card, page <h1>).
@@ -34,12 +38,6 @@
  *   duration     Real video length "m:ss".
  *   summary      Factual description. Only include what the interview
  *                actually says.
- *   urlSlug      Public URL /stories/<urlSlug>. NEVER include the
- *                participant's name in a story URL: for new stories
- *                make slug itself name-free (e.g. "rear-ended-at-a-
- *                crosswalk"). The build warns if a URL contains the
- *                name. Changing it later: set urlSlug and the old
- *                address is redirected automatically.
  *   useYouTubeTitle  Optional. false = the site always uses its own
  *                title and never imports or stores the YouTube video
  *                title (privacy: e.g. a display name differs).
@@ -78,7 +76,7 @@
 
   var STORIES = [
     {
-      slug: "auriel-car-totaled-after-minor-damage",
+      slug: "car-totaled-after-minor-damage",
       name: "Auriel",
       state: "Illinois",
       title: "Car Totaled After Minor Damage",
@@ -90,9 +88,8 @@
       summary: "Auriel, from Illinois, had a car declared a total loss after what looked like minor damage. In this full-length interview, Auriel tells the story in their own words.",
     },
     {
-      slug: "max-rear-ended-at-a-crosswalk",
+      slug: "rear-ended-at-a-crosswalk",
       name: "Mathew",
-      urlSlug: "rear-ended-at-a-crosswalk",
       useYouTubeTitle: false,
       state: "Massachusetts",
       title: "Rear-Ended at a Crosswalk",
@@ -104,7 +101,7 @@
       summary: "Mathew, from Massachusetts, was rear-ended at a crosswalk. In this full-length interview, Mathew tells the story in their own words.",
     },
     {
-      slug: "taylor-hydroplaned-into-a-telephone-pole",
+      slug: "hydroplaned-into-a-telephone-pole",
       name: "Taylor",
       state: "Wisconsin",
       title: "I Hydroplaned Into a Telephone Pole",

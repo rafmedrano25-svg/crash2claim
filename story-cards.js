@@ -48,10 +48,7 @@
   function shortDate(iso) { var p = dateParts(iso); return p ? MONTHS[p.m] + " " + p.d : ""; }
   function longDate(iso) { var p = dateParts(iso); return p ? MONTHS_LONG[p.m] + " " + p.d + ", " + p.y : ""; }
 
-  // Public address. urlSlug (no participant name) when set, else slug.
-  // slug stays the internal ID: tracking, status, image file names.
-  function urlSlug(s) { return s.urlSlug || s.slug; }
-  function storyUrl(s) { return "/stories/" + urlSlug(s); }
+  function storyUrl(s) { return "/stories/" + s.slug; }
 
   function setStatus(st) { STATUS = st || { stories: {} }; }
 
@@ -328,7 +325,6 @@
 
   var UI = {
     esc: esc,
-    urlSlug: urlSlug,
     storyUrl: storyUrl,
     view: view,
     setStatus: setStatus,

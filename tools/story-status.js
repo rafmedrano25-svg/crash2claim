@@ -11,7 +11,7 @@
  *     (never any other image),
  *   - crops the participant photo out of that same thumbnail (the
  *     right-hand 45% of the branded 1280x720 template) to
- *     images/stories/<url>-photo.jpg, so the website can rebuild the
+ *     images/stories/<slug>-photo.jpg, so the website can rebuild the
  *     branding in HTML (story-cards.js thumbMedia) without showing the
  *     baked-in logo twice, and
  *   - reads the verified YouTube title, and, when the YOUTUBE_API_KEY
@@ -56,10 +56,9 @@ function fromIsoDuration(iso) {
   return h ? `${h}:${String(min).padStart(2, "0")}:${ss}` : `${min}:${ss}`;
 }
 
-// Image files are named after the story's public URL (urlSlug), never
-// a name-bearing internal ID, because image URLs are public too
-// (og:image, structured data). Same as slug when no urlSlug is set.
-function imgName(story) { return story.urlSlug || story.slug; }
+// Image files are named after the story's slug (its name-free ID and
+// URL), because image URLs are public too (og:image, structured data).
+function imgName(story) { return story.slug; }
 
 function haveConvert() {
   try { execFileSync("convert", ["-version"], { stdio: "ignore" }); return true; } catch (e) { return false; }
