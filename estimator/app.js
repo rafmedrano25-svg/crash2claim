@@ -1,24 +1,16 @@
 /**
  * Damage Repair Estimator — interface
  * -----------------------------------------------------------------
- * Three steps: vehicle -> damage photos -> estimate (with sponsored
- * options right below the price).
+ * Three steps: vehicle -> damage (areas + type) -> estimate, with
+ * sponsored options right below the price. Everything runs in the
+ * browser: prices come from the sourced pricing engine (C2C_ESTIMATE
+ * with C2C_PRICING); no paid APIs, no uploads, no contact details.
  *
- * The photos are resized here (longest side 1280 px, re-encoded as
- * JPEG, which drops EXIF and GPS data) and sent to
- * /.netlify/functions/analyze-damage, where a Claude vision model
- * reports what it SEES: damaged parts, damage type and severity. It
- * never sets a price: the estimate comes from the sourced pricing
- * engine (C2C_ESTIMATE with C2C_PRICING). If the analysis is not
- * available, no estimate is shown.
- *
- * Tracking (no personal data; photos, ZIP and vehicle model are never
- * sent): estimator_view, estimator_start, estimator_vehicle_type,
- * estimator_step_complete, estimator_photo_added, estimator_analysis
- * {result, findings, quality, ms}, estimator_retake,
- * estimator_result_view, estimate_completed, estimator_edit,
- * estimator_share, estimator_restart, estimator_feedback_open/submit,
- * estimator_offers_zip.
+ * Tracking (no personal data; ZIP and vehicle model are never sent):
+ * estimator_view, estimator_start, estimator_vehicle_type,
+ * estimator_step_complete, estimator_result_view, estimate_completed,
+ * estimator_edit, estimator_share, estimator_restart,
+ * estimator_feedback_open/submit, estimator_offers_zip.
  * Sponsored options: monetization_section_viewed,
  * offer_category_impression, advertiser_impression, advertiser_click,
  * repair_shop_click / vehicle_buyout_click / auto_insurance_click,
@@ -35,14 +27,21 @@
   var track = function (e, p) { if (window.C2C_TRACK) window.C2C_TRACK(e, p || {}); };
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  var MAX_PHOTOS = 4, MAX_SIDE = 1280, JPEG_Q = 0.82;
-  var ANALYZE = "/.netlify/functions/analyze-damage";
-  // Steps: 0 vehicle, 1 photos, 2 analyzing, 3 needs a better photo / error, 4 results.
+  // Steps: 0 vehicle, 1 damage, 2 results.
   var S = {
     step: 0, vtype: "", year: "", make: "", model: "", models: null, modelsState: "idle",
-    photos: [], analysis: null, problem: null, zip: "", started: false, shared: false, busy: 0,
+    zones: [], damage: "", drivable: null, airbags: null, zip: "", started: false, shared: false,
   };
   var result = null;
+  // Damage types. "severe" prices every area as a replacement and flags
+  // possible structural damage (shown as needing an inspection).
+  var DAMAGE = [
+    { id: "scratch", label: "Scratches", sub: "Paint or scuffs", price: "scratch" },
+    { id: "dent", label: "Dents", sub: "Panel pushed in", price: "dent" },
+    { id: "broken", label: "Broken parts", sub: "Cracked, torn or smashed", price: "crack" },
+    { id: "severe", label: "Severe impact", sub: "Major collision", price: "crack" },
+  ];
+  function damageOf(id) { return DAMAGE.filter(function (d) { return d.id === id; })[0]; }
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -56,9 +55,6 @@
     check: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     x: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
-    camera: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>',
-    image: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>',
-    plus: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     gear: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M13.6 2l.5 2.6a8 8 0 0 1 1.9.8l2.2-1.5 2.3 2.3-1.5 2.2c.3.6.6 1.2.8 1.9l2.6.5v3.2l-2.6.5a8 8 0 0 1-.8 1.9l1.5 2.2-2.3 2.3-2.2-1.5a8 8 0 0 1-1.9.8L13.6 22h-3.2l-.5-2.6a8 8 0 0 1-1.9-.8l-2.2 1.5-2.3-2.3 1.5-2.2a8 8 0 0 1-.8-1.9L1.6 13.6v-3.2l2.6-.5c.2-.7.5-1.3.8-1.9L3.5 5.8l2.3-2.3L8 5a8 8 0 0 1 1.9-.8l.5-2.6zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg>',
     wrench: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0 5 5L21 13l-8 8a2.8 2.8 0 0 1-4-4l8-8z" transform="translate(-2 -2)"/><path d="M15 4a4.5 4.5 0 0 0 5 5"/></svg>',
     spray: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="9" width="8" height="12" rx="2"/><path d="M7 9V6h4v3M11 4h2M16 5h.01M19 4h.01M19 7h.01M16 8h.01"/></svg>',
@@ -69,7 +65,6 @@
     out: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>',
     phone: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
     share: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
-    spark: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
     pin: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
   };
 
@@ -78,13 +73,13 @@
     return '<div class="est-progress">' +
       (back ? '<button type="button" class="est-back" data-act="back" aria-label="Back">' + ICON.back + "</button>" : "") +
       '<ol class="est-dots" aria-label="Step ' + n + ' of 3">' + [1, 2, 3].map(function (i) {
-        return '<li class="' + (i < n ? "is-done" : i === n ? "is-on" : "") + '"><span>' + (i < n ? ICON.check : i) + "</span>" + ["Vehicle", "Photos", "Estimate"][i - 1] + "</li>";
+        return '<li class="' + (i < n ? "is-done" : i === n ? "is-on" : "") + '"><span>' + (i < n ? ICON.check : i) + "</span>" + ["Vehicle", "Damage", "Estimate"][i - 1] + "</li>";
       }).join("") + "</ol></div>";
   }
 
   function render(dir) {
-    var html = [screenVehicle, screenPhotos, screenAnalyzing, screenProblem, screenResults][S.step]();
-    root.classList.toggle("is-results", S.step === 4);
+    var html = [screenVehicle, screenDamage, screenResults][S.step]();
+    root.classList.toggle("is-results", S.step === 2);
     root.innerHTML = '<div class="est-screen' + (dir ? " est-in-" + dir : "") + '">' + html + "</div>";
     if (S.step === 0) bindCombos();
     var h = root.querySelector("h1");
@@ -93,7 +88,6 @@
   }
   function go(step) { var dir = step >= S.step ? "fwd" : "back"; S.step = step; render(dir); }
   function vehicleName() { return [S.year, S.make, S.model].filter(Boolean).join(" "); }
-  function noun() { return S.vtype === "motorcycle" ? "motorcycle" : S.vtype === "pickup" ? "truck" : "car"; }
 
   // ---------- 1. vehicle ----------
   function combo(id, label, value, placeholder, disabled) {
@@ -117,10 +111,10 @@
         combo("make", "Make", S.make, "Search make", !S.year) +
         combo("model", "Model", S.model, modelHint, !S.make) +
       "</div>" +
-      '<button type="button" class="est-cta" data-act="to-photos"' + (vehicleReady() ? "" : " disabled") + ">Continue</button>" +
-      '<p class="est-note est-center">Free · No sign-up · About a minute</p>';
+      '<button type="button" class="est-cta" data-act="to-damage"' + (vehicleReady() ? "" : " disabled") + ">Continue</button>" +
+      '<p class="est-note est-center">Free · No sign-up · Takes 30 seconds</p>';
   }
-  function syncVehicleCta() { var b = root.querySelector('[data-act="to-photos"]'); if (b) b.disabled = !vehicleReady(); }
+  function syncVehicleCta() { var b = root.querySelector('[data-act="to-damage"]'); if (b) b.disabled = !vehicleReady(); }
   function setType(t) {
     if (!Z.TYPES[t] || t === S.vtype) return;
     if (!S.started) { S.started = true; track("estimator_start", {}); }
@@ -128,6 +122,7 @@
     S.vtype = t;
     if (was && (was === "motorcycle") !== (t === "motorcycle")) { S.make = ""; S.model = ""; S.models = null; }
     else if (S.make && S.year) loadModels();
+    S.zones = S.zones.filter(function (z) { return Z.TYPES[t].areas.indexOf(z) !== -1; });
     track("estimator_vehicle_type", { vehicle_type: t });
     render();
     var b = root.querySelector('[data-act="vtype"][data-v="' + t + '"]');
@@ -209,176 +204,50 @@
     });
   }
 
-  // ---------- 2. photos ----------
-  function screenPhotos() {
-    var thumbs = S.photos.map(function (p, i) {
-      return '<div class="est-thumb"><img src="' + p.url + '" alt="Damage photo ' + (i + 1) + '"><button type="button" data-act="rm-photo" data-i="' + i + '" aria-label="Remove photo ' + (i + 1) + '">' + ICON.x + "</button></div>";
+  // ---------- 2. damage ----------
+  function damageReady() {
+    if (!S.zones.length || !S.damage) return false;
+    if (S.damage !== "severe") return true;
+    return S.drivable !== null && (S.vtype === "motorcycle" || S.airbags !== null);
+  }
+  function seg(name, label, val) {
+    return '<div class="est-q"><span id="q-' + name + '">' + label + '</span><div class="est-seg" role="group" aria-labelledby="q-' + name + '">' +
+      '<button type="button" data-act="seg" data-k="' + name + '" data-v="1" aria-pressed="' + (val === true) + '">Yes</button>' +
+      '<button type="button" data-act="seg" data-k="' + name + '" data-v="0" aria-pressed="' + (val === false) + '">No</button></div></div>';
+  }
+  var DICON = {
+    scratch: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 17L17 4M7 20L20 7M4 12l8-8"/></svg>',
+    dent: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h5c1.5 0 2 4 4 4s2.5-4 4-4h5M3 15h18"/></svg>',
+    broken: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l-2 6 4 2-3 5 2 5M5 6l3 3M19 6l-3 4 3 3"/></svg>',
+    severe: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.5 6.5L21 7l-4 5.5 4 5-6.5-1L12 22l-2.5-5.5L3 17.5l4-5L3 7l6.5 1.5z"/></svg>',
+  };
+  function screenDamage() {
+    var areas = Z.TYPES[S.vtype].areas.map(function (id) {
+      var on = S.zones.indexOf(id) !== -1;
+      return '<button type="button" class="est-area' + (on ? " is-on" : "") + '" data-act="area" data-v="' + id + '" aria-pressed="' + on + '">' +
+        '<span class="est-area-box">' + (on ? ICON.check : "") + "</span>" + esc(Z.LABELS[id]) + "</button>";
     }).join("");
-    var more = S.photos.length < MAX_PHOTOS;
-    var picker = S.photos.length
-      ? (more ? '<label class="est-thumb est-thumb-add"><input type="file" accept="image/*" multiple data-act="photos">' + ICON.plus + "<span>Add</span></label>" : "")
+    var types = DAMAGE.map(function (d) {
+      var on = S.damage === d.id;
+      return '<button type="button" role="radio" aria-checked="' + on + '" class="est-dtype est-dtype--' + d.id + (on ? " is-on" : "") + '" data-act="dtype" data-v="' + d.id + '">' +
+        '<span class="est-dtype-ic" aria-hidden="true">' + DICON[d.id] + "</span><span><b>" + d.label + "</b><small>" + d.sub + "</small></span></button>";
+    }).join("");
+    var follow = S.damage === "severe"
+      ? '<div class="est-follow">' + seg("drivable", S.vtype === "motorcycle" ? "Can it still be ridden?" : "Can it still be driven?", S.drivable) +
+          (S.vtype === "motorcycle" ? "" : seg("airbags", "Did the airbags go off?", S.airbags)) + "</div>"
       : "";
     return progress(2, true) +
-      '<h1 class="est-h1">Show us the damage</h1>' +
-      '<p class="est-sub">One clear photo is enough. Add up to ' + MAX_PHOTOS + " for a better read.</p>" +
-      (S.photos.length
-        ? '<div class="est-thumbs est-thumbs--big">' + thumbs + picker + "</div>"
-        : '<div class="est-pick">' +
-            '<label class="est-pick-btn est-pick-btn--main"><input type="file" accept="image/*" capture="environment" data-act="photos">' + ICON.camera + "<span>Take a photo</span></label>" +
-            '<label class="est-pick-btn"><input type="file" accept="image/*" multiple data-act="photos">' + ICON.image + "<span>Upload photos</span></label>" +
-          "</div>" +
-          '<ul class="est-tips"><li>Step back so the whole panel is in the shot</li><li>Good light, no flash glare</li><li>Add a close-up for small damage</li></ul>') +
-      (S.busy ? '<p class="est-note est-center" role="status">Preparing photo…</p>' : "") +
-      '<p class="est-photo-err" role="alert"></p>' +
-      '<button type="button" class="est-cta" data-act="analyze"' + (S.photos.length && !S.busy ? "" : " disabled") + ">" + ICON.spark + "Analyze damage</button>" +
-      '<p class="est-note est-center">Photos are analyzed by AI to find visible damage. Crash2Claim doesn’t store them. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p>';
+      '<h1 class="est-h1">Where’s the damage?</h1>' +
+      '<p class="est-sub">Tap every area that’s damaged.</p>' +
+      '<div class="est-areas" role="group" aria-label="Damaged areas">' + areas + "</div>" +
+      '<h2 class="est-h2 est-q-h">What kind of damage?</h2>' +
+      '<div class="est-dtypes" role="radiogroup" aria-label="Damage type">' + types + "</div>" +
+      follow +
+      '<button type="button" class="est-cta" data-act="calc"' + (damageReady() ? "" : " disabled") + ">See my estimate</button>";
   }
+  function syncDamageCta() { var b = root.querySelector('[data-act="calc"]'); if (b) b.disabled = !damageReady(); }
 
-  // Downscale + re-encode in the browser: faster uploads, lower AI cost,
-  // and no EXIF/GPS metadata leaves the phone.
-  function loadImage(file) {
-    if (window.createImageBitmap) {
-      return createImageBitmap(file, { imageOrientation: "from-image" }).catch(function () { return createImageBitmap(file); }).catch(function () { return viaImg(file); });
-    }
-    return viaImg(file);
-  }
-  function viaImg(file) {
-    return new Promise(function (resolve, reject) {
-      var url = URL.createObjectURL(file), img = new Image();
-      img.onload = function () { resolve(img); };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("decode")); };
-      img.src = url;
-    });
-  }
-  function prepare(file) {
-    return loadImage(file).then(function (img) {
-      var w = img.width, h = img.height;
-      if (!w || !h) throw new Error("decode");
-      var k = Math.min(1, MAX_SIDE / Math.max(w, h));
-      var c = document.createElement("canvas");
-      c.width = Math.round(w * k); c.height = Math.round(h * k);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      if (img.close) img.close();
-      return new Promise(function (resolve, reject) {
-        c.toBlob(function (blob) {
-          if (!blob) return reject(new Error("encode"));
-          var fr = new FileReader();
-          fr.onload = function () {
-            resolve({ url: URL.createObjectURL(blob), type: "image/jpeg", data: String(fr.result).split(",")[1], w: c.width, h: c.height, bytes: blob.size });
-          };
-          fr.onerror = reject;
-          fr.readAsDataURL(blob);
-        }, "image/jpeg", JPEG_Q);
-      });
-    });
-  }
-  function addPhotos(files) {
-    var list = Array.prototype.slice.call(files || []).filter(function (f) { return /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name); })
-      .slice(0, MAX_PHOTOS - S.photos.length);
-    if (!list.length) return;
-    S.busy += list.length;
-    render();
-    var failed = 0;
-    Promise.all(list.map(function (f) {
-      return prepare(f).catch(function () { failed++; return null; });
-    })).then(function (done) {
-      done.forEach(function (p) { if (p && S.photos.length < MAX_PHOTOS) S.photos.push(p); });
-      S.busy = 0;
-      track("estimator_photo_added", { count: S.photos.length, failed: failed });
-      render();
-      if (failed) { var el = root.querySelector(".est-photo-err"); if (el) el.textContent = "We couldn’t open " + (failed === 1 ? "one photo" : failed + " photos") + ". Try a JPEG or PNG, or take the photo again."; }
-    });
-  }
-
-  // ---------- 3. analyzing ----------
-  function screenAnalyzing() {
-    var p = S.photos[0];
-    return progress(2) +
-      '<div class="est-scan" role="status" aria-live="polite">' +
-        '<div class="est-scan-frame">' + (p ? '<img src="' + p.url + '" alt="">' : "") +
-          '<span class="est-scan-line" aria-hidden="true"></span><span class="est-scan-grid" aria-hidden="true"></span>' +
-          '<i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i>' +
-          (S.photos.length > 1 ? '<b class="est-scan-count">' + S.photos.length + " photos</b>" : "") +
-        "</div>" +
-        '<h1 class="est-h1 est-scan-h">Analyzing damage</h1>' +
-        '<ul class="est-scan-steps"><li style="--d:0">Finding damaged parts</li><li style="--d:1">Judging damage type and severity</li><li style="--d:2">Matching sourced repair costs</li></ul>' +
-      "</div>";
-  }
-  function analyze() {
-    track("estimator_step_complete", { step: "photos" });
-    go(2);
-    var started = Date.now();
-    var body = JSON.stringify({
-      vehicle: { type: S.vtype, year: S.year, make: S.make, model: S.model },
-      photos: S.photos.map(function (p) { return { type: p.type, data: p.data }; }),
-    });
-    var ctrl = window.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 45000);
-    fetch(ANALYZE, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: body, signal: ctrl ? ctrl.signal : undefined })
-      .then(function (res) { return res.json().catch(function () { return {}; }).then(function (b) { return { status: res.status, body: b }; }); })
-      .catch(function () { return { status: 0, body: {} }; })
-      .then(function (r) {
-        clearTimeout(timer);
-        // Let the animation breathe a moment even on fast answers.
-        var wait = Math.max(0, (reduceMotion ? 300 : 1600) - (Date.now() - started));
-        setTimeout(function () { handleAnalysis(r, Date.now() - started); }, wait);
-      });
-  }
-  function handleAnalysis(r, ms) {
-    if (S.step !== 2) return;
-    var a = r.status === 200 && r.body && r.body.ok ? r.body.analysis : null;
-    if (!a) {
-      var err = (r.body && r.body.error) || (r.status ? "http_" + r.status : "network");
-      track("estimator_analysis", { result: err, ms: ms, photos: S.photos.length, vehicle_type: S.vtype });
-      S.problem = { kind: "error", code: err };
-      return go(3);
-    }
-    var usable = a.findings.length > 0;
-    track("estimator_analysis", { result: usable ? "ok" : "retake", findings: a.findings.length, quality: a.photoQuality, reason: a.retakeReason, confidence: a.confidence, ms: ms, photos: S.photos.length, vehicle_type: S.vtype });
-    if (!usable) { S.problem = { kind: "retake", reason: a.photoQuality === "usable" ? "damage_not_visible" : a.retakeReason, analysis: a }; return go(3); }
-    S.analysis = a;
-    S.analysisType = S.vtype;
-    S.problem = null;
-    showResults(false);
-  }
-
-  // ---------- needs a better photo / analysis unavailable ----------
-  var RETAKE_TEXT = {
-    too_dark: ["It’s a bit dark", "Try again in daylight or a well-lit spot."],
-    blurry: ["That photo is blurry", "Hold still for a second and tap to focus on the damage."],
-    too_far: ["The damage is too small to see", "Move closer so the damage fills more of the frame."],
-    too_close: ["We need a little more context", "Step back so we can see which part is damaged."],
-    damage_not_visible: ["We couldn’t spot any damage", "Make sure the damaged area is in the shot, in good light."],
-    not_a_vehicle: ["We couldn’t find a vehicle", "Take a photo of the damaged part of your vehicle."],
-    obstructed: ["Something’s in the way", "Get a clear view of the damaged area."],
-    none: ["We need a clearer photo", "Try another angle with the damage in the middle of the frame."],
-  };
-  var ERROR_TEXT = {
-    not_configured: ["Photo analysis isn’t switched on yet", "This preview isn’t connected to the AI service yet, so we can’t estimate from photos. No estimate is shown rather than a guess."],
-    disabled: ["Photo analysis is paused", "Please try again later."],
-    rate_limited: ["You’ve hit the limit for now", "Please wait a few minutes before trying again."],
-    declined: ["We couldn’t analyze these photos", "Try a different photo of the damaged area."],
-    timeout: ["That took too long", "Please try again. Fewer photos can help."],
-    busy: ["We’re a little busy", "Please try again in a moment."],
-  };
-  function screenProblem() {
-    var p = S.problem || { kind: "error", code: "network" };
-    var t = p.kind === "retake" ? (RETAKE_TEXT[p.reason] || RETAKE_TEXT.none) : (ERROR_TEXT[p.code] || ["Something went wrong", "We couldn’t reach the photo analysis. Please try again."]);
-    var thumb = S.photos[0] ? '<img class="est-prob-photo" src="' + S.photos[0].url + '" alt="Your photo">' : "";
-    var retry = p.kind === "error" && ["not_configured", "disabled", "rate_limited", "declined"].indexOf(p.code) === -1;
-    return progress(2, true) +
-      '<div class="est-prob est-prob--' + p.kind + '">' + thumb +
-        '<span class="est-prob-ic">' + (p.kind === "retake" ? ICON.camera : ICON.warn) + "</span>" +
-        '<h1 class="est-h1">' + t[0] + "</h1><p class=\"est-sub\">" + t[1] + "</p></div>" +
-      (p.kind === "retake" || p.code === "declined"
-        ? '<label class="est-cta est-cta--file"><input type="file" accept="image/*" capture="environment" data-act="retake">' + ICON.camera + "Take a new photo</label>" +
-          '<button type="button" class="est-cta est-cta--ghost" data-act="back">Choose different photos</button>'
-        : (retry ? '<button type="button" class="est-cta" data-act="analyze">Try again</button>' : "") +
-          '<button type="button" class="est-cta est-cta--ghost" data-act="restart">Start over</button>');
-  }
-
-  // ---------- 4. results ----------
-  var DAMAGE_WORD = { scratch: "Scratch", dent: "Dent", crack_or_broken: "Cracked or broken", unclear: "Damage" };
+  // ---------- 3. results ----------
   var EXTRA_TEXT = {
     calibration: ["Sensor or camera recalibration, if fitted in this area", null],
     airbags: ["Airbag replacement", "Priced by a shop"],
@@ -391,16 +260,15 @@
   function factorText(f) {
     var make = esc(S.make);
     return {
-      unsure_damage: "For damage the photo can’t fully show, the range runs from a repair to a replacement.",
-      photo_unclear: "The photos were hard to read, so this estimate is less certain.",
-      inspection_advised: "Some damage may go deeper than the photo shows.",
-      many_areas: "Several parts are damaged, which widens the range.",
-      major_damage: "Signs of structural damage, deployed airbags or a vehicle that can’t be driven aren’t included in this range. Insurers sometimes declare a vehicle like this a total loss.",
+      unsure_damage: "The range runs from a repair to a replacement.",
+      inspection_advised: "A severe impact can damage parts you can’t see from outside.",
+      many_areas: "Several areas are damaged, which widens the range.",
+      major_damage: "Possible structural damage, deployed airbags or a vehicle that can’t be driven aren’t included in this range. Insurers sometimes declare a vehicle like this a total loss.",
       vehicle_unknown: "Without the exact vehicle, parts prices are less certain.",
       tier_premium: "These figures are for mainstream cars. Parts and repairs for " + make + " vehicles usually cost more.",
       tier_luxury: "These figures are for mainstream cars. Parts and repairs for " + make + " vehicles usually cost well above them.",
       large_vehicle: "Published figures are mostly for cars. SUV and pickup parts often cost more.",
-      unpriced_areas: "Some parts need an in-person inspection and aren’t included in the total.",
+      unpriced_areas: "Some areas need an in-person inspection and aren’t included in the total.",
       proxy_prices: "One part is priced from a similar part because we haven’t verified a source for it yet.",
       replacement_unpriced: "If a damaged panel has to be replaced rather than repaired, that cost isn’t included.",
       replacement_parts: "Cracked or broken parts are usually replaced rather than repaired.",
@@ -421,20 +289,15 @@
     ["paint", "Paint &amp; materials", "p", "spray"],
     ["combined", "Repair, all in", "t", "wrench"],
   ];
-  function findingFor(zone) {
-    return S.analysis ? S.analysis.findings.filter(function (f) { return f.part === zone; })[0] : null;
-  }
   function itemRow(z) {
-    var f = findingFor(z.zone);
-    var what = f ? DAMAGE_WORD[f.damageType] + " · " + f.severity : { scratch: "Scratch", dent: "Dent", crack: "Replace", unsure: "Damage" }[z.damage] || "";
+    var d = damageOf(S.damage);
     var act = z.unpriced ? "" : z.replace ? "Replace" : z.spansReplacement ? (z.replacementUnpriced ? "Repair (replacing it isn’t priced)" : "Repair or replace") : "Repair";
     var price = z.unpriced ? '<b class="est-insp">Inspection</b>' : "<b>" + range(z.total) + "</b>";
     return '<li><span class="est-item-main"><span class="est-item-name">' + partName(z.zone) + "</span>" +
-      '<small>' + esc(cap(what)) + (act ? " · " + act : "") + (z.inspect && !z.unpriced ? " · check for hidden damage" : "") + "</small>" +
-      (f && f.note ? '<small class="est-item-note">' + esc(f.note) + "</small>" : "") + "</span>" + price + "</li>";
+      "<small>" + (d ? d.label : "") + (act ? " · " + act : "") + "</small></span>" + price + "</li>";
   }
   function screenResults() {
-    var r = result, a = S.analysis || {};
+    var r = result;
     var conf = { high: 3, medium: 2, low: 1 }[r.confidence];
     var beta = r.status !== "calibrated";
     var hasTotal = r.total[1] > 0;
@@ -454,54 +317,46 @@
     var inspect = r.major || r.unpriced.length || !hasTotal;
     var inspectBox = inspect
       ? '<div class="est-inspect">' + ICON.warn + "<div><b>" + (r.major ? "Get a professional inspection" : "Some damage needs an in-person look") + "</b><p>" +
-          (r.major ? "The photos suggest " + [a.structural ? "possible structural damage" : "", a.airbags ? "deployed airbags" : "", a.notDrivable ? "the vehicle may not be safe to drive" : ""].filter(Boolean).join(", ") + ". A shop needs to inspect it before anyone can price the repair. " : "") +
+          (r.major ? "A severe impact" + (S.airbags ? " with deployed airbags" : "") + (S.drivable === false ? " that left the vehicle undrivable" : "") + " can mean frame or structural damage. A shop needs to inspect it before anyone can price that part of the repair. " : "") +
           (r.unpriced.length ? "Not priced: " + r.unpriced.map(function (u) { return partName(u.zone); }).join(", ") + ". " : "") +
           (unpricedNotes[0] || (r.unpriced.length ? "We don’t have verified prices for these parts, so a shop needs to quote them." : "")) + "</p></div></div>"
-      : "";
-    var mismatch = a.matchesVehicle === false && Z.TYPES[a.vehicleTypeSeen]
-      ? '<p class="est-mismatch">' + ICON.info + "<span>The photo looks like a" + (a.vehicleTypeSeen === "suv" ? "n" : "") + " " + esc(Z.TYPES[a.vehicleTypeSeen].label) + ', but you chose ' + esc(Z.TYPES[S.vtype].label) + '. <button type="button" class="est-link" data-act="edit">Change vehicle</button></span></p>'
       : "";
     var sources = r.sources.map(function (s) {
       return '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + "</a> <span>" + esc(s.publisher) + " · " + esc(s.date) + "</span></li>";
     }).join("");
-    var photos = S.photos.length
-      ? '<div class="est-hero-photos">' + S.photos.slice(0, 4).map(function (p, i) { return '<img src="' + p.url + '" alt="' + (i ? "" : "Your damage photo") + '"' + (i ? ' aria-hidden="true"' : "") + ">"; }).join("") + "</div>"
-      : "";
     var detected = r.zones.length;
-    return '<div class="est-rtop"><span class="est-rtitle">' + ICON.spark + "AI photo estimate</span>" +
+    return '<div class="est-rtop"><span class="est-rtitle">Your estimate</span>' +
         '<span class="est-rtop-acts"><button type="button" class="est-link" data-act="edit">Edit</button><button type="button" class="est-link" data-act="restart">New estimate</button></span></div>' +
-      '<section class="est-hero2">' + photos +
+      '<section class="est-hero2">' +
         '<div class="est-hero-main">' +
           '<p class="est-hero-veh">' + esc(vehicleName()) + " · " + esc(Z.TYPES[S.vtype].label) + "</p>" +
           '<h1 class="est-hero-h">Estimated repair cost</h1>' +
           '<div class="est-hero-range">' + (hasTotal ? range(r.total) : "Inspection needed") + "</div>" +
-          '<div class="est-hero-meta"><span class="est-pill">' + detected + " damaged part" + (detected === 1 ? "" : "s") + " found</span>" +
+          '<div class="est-hero-meta"><span class="est-pill">' + detected + " damaged area" + (detected === 1 ? "" : "s") + "</span>" +
             '<span class="est-conf2" title="Estimate confidence">Confidence <span class="est-meter" aria-hidden="true"><i class="' + (conf >= 1 ? "on" : "") + '"></i><i class="' + (conf >= 2 ? "on" : "") + '"></i><i class="' + (conf >= 3 ? "on" : "") + '"></i></span><b>' + cap(r.confidence) + "</b></span>" +
-            (hasTotal && !r.unpriced.length ? "" : hasTotal ? '<span class="est-pill est-pill--warn">Excludes some parts</span>' : "") +
+            (hasTotal && !r.unpriced.length ? "" : hasTotal ? '<span class="est-pill est-pill--warn">Excludes some areas</span>' : "") +
           "</div>" +
         "</div>" +
       "</section>" +
-      mismatch +
       '<section class="est-offers" aria-labelledby="est-offers-h" hidden></section>' +
-      '<section class="est-card"><h2 class="est-h2">Detected damage</h2>' +
-        (a.summary ? '<p class="est-summary">' + esc(a.summary) + "</p>" : "") +
+      '<section class="est-card"><h2 class="est-h2">Damaged areas</h2>' +
         '<ul class="est-items">' + r.zones.map(itemRow).join("") + "</ul>" +
         inspectBox +
       "</section>" +
       (hasTotal ? '<section class="est-card"><h2 class="est-h2">Cost breakdown</h2><ul class="est-break">' + rows.join("") + "</ul>" +
         '<p class="est-hint">' + ICON.info + "Rounded to the nearest $50. Hidden damage can change the price.</p></section>" : "") +
       '<details class="est-more"><summary>Confidence and limitations</summary><ul class="est-factors">' +
-        "<li>The AI identifies visible damage from your photos; prices come from published repair-cost sources, not from the AI.</li>" +
+        "<li>Based on the areas and damage type you chose, priced with published repair-cost ranges. A shop’s quote after an inspection is the real number.</li>" +
         factors.map(function (f) { return "<li>" + f + "</li>"; }).join("") + "</ul></details>" +
       '<details class="est-more"><summary>What could add to the cost</summary><ul class="est-extras">' + extras + "</ul></details>" +
       feedbackCard() +
       '<details class="est-more est-method"><summary>How we calculate this</summary>' +
-        "<p>An AI vision model looks at your photos and lists the damaged parts, the type of damage and how severe it looks. Each part is then priced with published repair-cost ranges for that part and damage type, with labor from national body-shop rate surveys" + (r.region.regional ? ", adjusted with state wage data" : "") + ". Parts we have no verified price for are listed for inspection, never guessed. These ranges aren’t yet checked against real repair invoices.</p>" +
+        "<p>Each damaged area is priced with published repair-cost ranges for that part and type of damage, with labor from national body-shop rate surveys" + (r.region.regional ? ", adjusted with state wage data" : "") + ". We add the areas together and round to the nearest $50. Parts we have no verified price for are listed for inspection, never guessed. These ranges aren’t yet checked against real repair invoices.</p>" +
         (sources ? "<p><b>Sources used for this estimate</b></p><ul class=\"est-sources\">" + sources + "</ul>" : "") +
         '<p class="est-ver">Pricing data version ' + esc(r.configVersion) + "</p></details>" +
       '<div class="est-actions"><button type="button" class="est-link" data-act="share">' + ICON.share + 'Save or share</button><button type="button" class="est-link" data-act="restart">Start a new estimate</button></div>' +
       '<p class="est-toast" role="status" aria-live="polite"></p>' +
-      '<p class="est-disclaimer">This is an estimate from photos, not a repair quote or an insurance appraisal. Actual costs depend on an in-person inspection.' +
+      '<p class="est-disclaimer">This is an estimate, not a repair quote or an insurance appraisal. Actual costs depend on an in-person inspection.' +
       (beta ? " <strong>Beta: ranges come from published cost guides and industry surveys and haven’t yet been checked against real invoices.</strong>" : "") + "</p>";
   }
 
@@ -601,7 +456,7 @@
     var want = encodeState();
     fetch(url, { headers: { Accept: "application/json" } })
       .then(function (res) { return res.ok ? res.json() : null; })
-      .then(function (d) { if (!d || S.step !== 4 || encodeState() !== want) return; OFFERS.data = d; renderOffers(); })
+      .then(function (d) { if (!d || S.step !== 2 || encodeState() !== want) return; OFFERS.data = d; renderOffers(); })
       .catch(function () { /* no offers: the section stays hidden */ });
   }
   function offerClick(t, call) {
@@ -654,12 +509,11 @@
     if (split.some(function (x) { return x !== "" && !(x >= 0); })) return fail("Breakdown amounts must be numbers.");
     if (split.reduce(function (s, x) { return s + (x || 0); }, 0) > total * 1.05) return fail("The breakdown adds up to more than the total.");
     var attr = typeof getAttribution === "function" ? (getAttribution() || {}) : {};
-    var a = S.analysis || {};
     var payload = {
       quoteTotal: total, parts: split[0], labor: split[1], paint: split[2],
       quoteSource: val("fb-source"), replaced: val("fb-replaced") || "unsure",
       consent: true, consentVersion: FB.version, company: val("company"), elapsedMs: Date.now() - FB.opened,
-      estimate: { zones: pricedZones(), damage: result.damage === "mixed" ? "unsure" : result.damage, airbags: !!a.airbags, drivable: !a.notDrivable, year: S.year, make: S.make, model: S.model,
+      estimate: { zones: pricedZones(), damage: damageOf(S.damage).price, airbags: !!S.airbags, drivable: S.drivable !== false, year: S.year, make: S.make, model: S.model,
         zip3: /^\d{5}$/.test(S.zip) ? S.zip.slice(0, 3) : "", predictedLow: result.total[0], predictedHigh: result.total[1], confidence: result.confidence, configVersion: result.configVersion },
       attribution: { utm_source: attr.utm_source, utm_medium: attr.utm_medium, utm_campaign: attr.utm_campaign },
     };
@@ -676,13 +530,10 @@
       .catch(function () { btn.disabled = false; fail("We couldn’t connect. Please try again."); });
   }
 
-  // ---------- state in the URL (save / share; never the photos) ----------
-  var DT = ["scratch", "dent", "crack_or_broken", "unclear"], SV = ["minor", "moderate", "severe"], AC = ["repair", "replace", "inspect"];
+  // ---------- state in the URL (save / share) ----------
   function encodeState() {
-    var a = S.analysis || { findings: [] };
-    var o = { v: 2, t: S.vtype, y: S.year, mk: S.make, md: S.model, zip: S.zip,
-      f: a.findings.map(function (f) { return [f.part, DT.indexOf(f.damageType), SV.indexOf(f.severity), AC.indexOf(f.action)]; }),
-      s: a.structural ? 1 : 0, ab: a.airbags ? 1 : 0, nd: a.notDrivable ? 1 : 0, c: a.confidence };
+    var o = { v: 3, t: S.vtype, y: S.year, mk: S.make, md: S.model, zip: S.zip, z: S.zones, d: S.damage,
+      r: S.drivable === null ? -1 : S.drivable ? 1 : 0, a: S.airbags ? 1 : 0 };
     return "e=" + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/, "");
   }
   function decodeState(h) {
@@ -690,25 +541,20 @@
     if (!m) return false;
     try {
       var o = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
-      if (o.v !== 2 || !Z.TYPES[o.t]) return false;
-      var allowed = Z.partsFor(o.t);
+      if (o.v !== 3 || !Z.TYPES[o.t] || !damageOf(o.d)) return false;
       S.vtype = o.t; S.year = String(o.y || "").slice(0, 4); S.make = String(o.mk || "").slice(0, 40); S.model = String(o.md || "").slice(0, 60);
       S.zip = /^\d{5}$/.test(o.zip) ? o.zip : "";
-      var seen = {};
-      var findings = (o.f || []).filter(function (f) { return Array.isArray(f) && allowed.indexOf(f[0]) !== -1 && !seen[f[0]] && (seen[f[0]] = true); }).slice(0, 12)
-        .map(function (f) { return { part: f[0], damageType: DT[f[1]] || "unclear", severity: SV[f[2]] || "moderate", action: AC[f[3]] || "inspect", note: "" }; });
-      if (!findings.length) return false;
-      S.analysisType = o.t;
-      S.analysis = { findings: findings, structural: !!o.s, airbags: !!o.ab, notDrivable: !!o.nd, confidence: ["high", "medium", "low"].indexOf(o.c) !== -1 ? o.c : "medium", matchesVehicle: true, summary: "" };
-      return true;
+      S.zones = (o.z || []).filter(function (z) { return Z.TYPES[S.vtype].areas.indexOf(z) !== -1; });
+      S.damage = o.d; S.drivable = o.r === -1 ? null : !!o.r; S.airbags = !!o.a;
+      return S.zones.length > 0;
     } catch (e) { return false; }
   }
 
   function compute() {
-    var a = S.analysis;
-    var items = ENGINE.itemsFromFindings(a.findings.map(function (f) { return { part: f.part, damage_type: f.damageType, severity: f.severity, likely_action: f.action }; }));
+    var d = damageOf(S.damage), severe = S.damage === "severe";
     result = ENGINE.estimate({
-      items: items, airbags: a.airbags, drivable: !a.notDrivable, structural: a.structural, analysisConfidence: a.confidence,
+      items: S.zones.map(function (z) { return { zone: z, damage: d.price, inspect: severe }; }),
+      airbags: severe && !!S.airbags, drivable: !(severe && S.drivable === false), structural: severe,
       vehicle: { type: S.vtype, year: S.year, make: S.make, model: S.model }, zip: S.zip,
     }, PRICING, { stateForZip: window.C2C_ZIPSTATE && window.C2C_ZIPSTATE.stateForZip });
     return result;
@@ -719,16 +565,14 @@
   function showResults(shared) {
     compute();
     S.shared = shared;
-    S.step = 4;
+    S.step = 2;
     render("fwd");
     try { history.replaceState(null, "", location.pathname + location.search + "#" + encodeState()); } catch (e) {}
     var unpriced = result.unpriced.length;
-    track("estimator_result_view", { confidence: result.confidence, zone_count: result.zones.length, unpriced_count: unpriced, damage: result.damage, tier: result.tier, pricing_status: result.status, shared: !!shared, vehicle_type: S.vtype, major: result.major });
-    if (!shared) track("estimate_completed", { vehicle_type: S.vtype, damage_type: result.damage, zone_count: result.zones.length, damage_bucket: bucketOf(estimateMid()), confidence: result.confidence, pricing_status: result.status, traffic_source: trafficSource(), source: "photo_ai" });
+    track("estimator_result_view", { confidence: result.confidence, zone_count: result.zones.length, unpriced_count: unpriced, damage: S.damage, tier: result.tier, pricing_status: result.status, shared: !!shared, vehicle_type: S.vtype, major: result.major });
+    if (!shared) track("estimate_completed", { vehicle_type: S.vtype, damage_type: S.damage, zone_count: result.zones.length, damage_bucket: bucketOf(estimateMid()), confidence: result.confidence, pricing_status: result.status, traffic_source: trafficSource() });
     loadOffers();
   }
-
-  function resetPhotos() { S.photos.forEach(function (ph) { URL.revokeObjectURL(ph.url); }); S.photos = []; }
 
   // ---------- events ----------
   root.addEventListener("click", function (e) {
@@ -736,21 +580,45 @@
     if (!t || !root.contains(t)) return;
     switch (t.getAttribute("data-act")) {
       case "vtype": setType(t.getAttribute("data-v")); break;
-      case "to-photos":
+      case "to-damage":
         if (!vehicleReady()) return;
         track("estimator_step_complete", { step: "vehicle", vehicle_type: S.vtype });
-        // Editing after an estimate: same vehicle type -> re-price the same
-        // findings (no new AI call); a different type -> new photos step.
-        if (S.analysis && S.analysisType === S.vtype) showResults(S.shared);
-        else { S.analysis = null; go(1); }
+        go(1);
         break;
-      case "back": go(S.step === 3 ? 1 : Math.max(0, S.step - 1)); break;
-      case "rm-photo":
-        var p = S.photos.splice(+t.getAttribute("data-i"), 1)[0];
-        if (p) URL.revokeObjectURL(p.url);
-        render();
+      case "back": go(Math.max(0, S.step - 1)); break;
+      case "area":
+        if (!S.started) { S.started = true; track("estimator_start", {}); }
+        var z = t.getAttribute("data-v"), i = S.zones.indexOf(z);
+        if (i === -1) S.zones.push(z); else S.zones.splice(i, 1);
+        var on = i === -1;
+        t.classList.toggle("is-on", on); t.setAttribute("aria-pressed", String(on));
+        t.querySelector(".est-area-box").innerHTML = on ? ICON.check : "";
+        syncDamageCta();
         break;
-      case "analyze": if (S.photos.length && !S.busy) analyze(); break;
+      case "dtype":
+        S.damage = t.getAttribute("data-v");
+        if (S.damage !== "severe") { S.drivable = null; S.airbags = null; }
+        Array.prototype.forEach.call(root.querySelectorAll('[data-act="dtype"]'), function (b) {
+          var sel = b === t; b.classList.toggle("is-on", sel); b.setAttribute("aria-checked", String(sel));
+        });
+        var fol = root.querySelector(".est-follow");
+        if (S.damage === "severe" && !fol) {
+          root.querySelector(".est-dtypes").insertAdjacentHTML("afterend", '<div class="est-follow">' +
+            seg("drivable", S.vtype === "motorcycle" ? "Can it still be ridden?" : "Can it still be driven?", S.drivable) +
+            (S.vtype === "motorcycle" ? "" : seg("airbags", "Did the airbags go off?", S.airbags)) + "</div>");
+        } else if (S.damage !== "severe" && fol) fol.parentNode.removeChild(fol);
+        syncDamageCta();
+        break;
+      case "seg":
+        S[t.getAttribute("data-k")] = t.getAttribute("data-v") === "1";
+        Array.prototype.forEach.call(t.parentNode.children, function (b) { b.setAttribute("aria-pressed", String(b === t)); });
+        syncDamageCta();
+        break;
+      case "calc":
+        if (!damageReady()) return;
+        track("estimator_step_complete", { step: "damage", vehicle_type: S.vtype });
+        showResults(false);
+        break;
       case "edit": track("estimator_edit", {}); go(0); break;
       case "share": share(); break;
       case "offer": offerClick(t, false); break;
@@ -764,8 +632,8 @@
       case "restart":
         track("estimator_restart", {});
         FB.state = "closed";
-        S.analysis = null; S.problem = null; result = null; S.vtype = ""; S.year = ""; S.make = ""; S.model = ""; S.models = null;
-        resetPhotos();
+        result = null; S.zones = []; S.damage = ""; S.drivable = null; S.airbags = null;
+        S.vtype = ""; S.year = ""; S.make = ""; S.model = ""; S.models = null;
         try { history.replaceState(null, "", location.pathname + location.search); } catch (e2) {}
         go(0);
         break;
@@ -788,13 +656,7 @@
   });
   root.addEventListener("change", function (e) {
     var t = e.target, act = t.getAttribute("data-act");
-    if (act === "photos") { addPhotos(t.files); t.value = ""; }
-    else if (act === "retake") {
-      track("estimator_retake", { reason: S.problem && (S.problem.reason || S.problem.code) });
-      resetPhotos();
-      S.step = 1;
-      addPhotos(t.files);
-    } else if (act === "year") {
+    if (act === "year") {
       S.year = t.value;
       var mk = document.getElementById("c-make");
       if (mk) mk.disabled = !S.year;

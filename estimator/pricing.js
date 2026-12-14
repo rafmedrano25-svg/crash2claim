@@ -8,13 +8,12 @@
  *
  * estimate(input, config, opts) -> result
  *   input = {
- *     items: [{ zone: "front_bumper", damage: "dent" }, ...],
- *       (one entry per damaged part, each with its own damage type;
- *       from the photo analysis via itemsFromFindings), or the older
+ *     items: [{ zone: "front_bumper", damage: "dent" }, ...]
+ *       (one entry per damaged area, each with its own damage type), or
  *     zones: ["front_bumper", ...] + damage: "scratch" | "dent" | "crack" | "unsure"
  *       (one damage type for every area),
- *     airbags: boolean, drivable: boolean, structural: boolean,
- *     analysisConfidence: "high" | "medium" | "low" (photo analysis),
+ *     airbags: boolean, drivable: boolean,
+ *     structural: boolean (severe impact: possible structural damage),
  *     vehicle: { type: "sedan" | "suv" | "pickup" | "motorcycle", year: 2021, make: "Honda", model: "Civic" },
  *     zip: "33432"
  *   }
@@ -195,7 +194,6 @@
     var score = cfg.status === "calibrated" ? 3 : 2;
     var factors = [];
     if (anyUnsure) { score--; factors.push("unsure_damage"); }
-    if (input.analysisConfidence === "low") { score--; factors.push("photo_unclear"); }
     if (items.some(function (it) { return it.inspect; })) factors.push("inspection_advised");
     if (zones.length >= 4) { score--; factors.push("many_areas"); }
     if (major) { score -= 2; factors.push("major_damage"); }
@@ -243,35 +241,7 @@
     };
   }
 
-  /**
-   * Photo-analysis findings -> pricing items.
-   * finding = { part, damage_type: "scratch" | "dent" | "crack_or_broken" | "unclear",
-   *             severity: "minor" | "moderate" | "severe",
-   *             likely_action: "repair" | "replace" | "inspect" }
-   * The AI only says what it sees; the price always comes from the
-   * sourced range for that part and damage type:
-   *   replace or crack/broken -> the part's replacement entry ("crack")
-   *   dent -> dent, scratch -> scratch
-   *   unclear, or "inspect" with no clear damage type -> "unsure"
-   *     (from the cheapest repair to the replacement)
-   * A severe dent or scratch is priced as "unsure" too, so the range
-   * reaches the replacement price.
-   */
-  function itemsFromFindings(findings) {
-    var out = [], seen = {};
-    (findings || []).forEach(function (f) {
-      if (!f || typeof f.part !== "string" || seen[f.part]) return;
-      seen[f.part] = true;
-      var d;
-      if (f.likely_action === "replace" || f.damage_type === "crack_or_broken") d = "crack";
-      else if (f.damage_type === "dent" || f.damage_type === "scratch") d = f.severity === "severe" ? "unsure" : f.damage_type;
-      else d = "unsure";
-      out.push({ zone: f.part, damage: d, inspect: f.likely_action === "inspect" || f.severity === "severe" });
-    });
-    return out;
-  }
-
-  var api = { estimate: estimate, tierFor: tierFor, itemsFromFindings: itemsFromFindings };
+  var api = { estimate: estimate, tierFor: tierFor };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.C2C_ESTIMATE = api;
 })(this);

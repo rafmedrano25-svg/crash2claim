@@ -111,8 +111,25 @@ t("labor index: writes between the config markers and the config still loads", (
 
 // Vehicle types
 const ZONES = require("../estimator/zones.js");
-t("every vehicle type's priced parts are in the pricing config", () => {
-  ZONES.TYPE_IDS.forEach((type) => ZONES.TYPES[type].priced.forEach((z) => assert(cfg.zones[z], type + ": " + z)));
+t("every damage-area button maps to a zone in the pricing config, with a label", () => {
+  ZONES.TYPE_IDS.forEach((type) => ZONES.TYPES[type].areas.forEach((z) => { assert(cfg.zones[z], type + ": " + z); assert(ZONES.LABELS[z], "label " + z); }));
+  ["sedan", "suv", "pickup"].forEach((type) => assert(ZONES.TYPES[type].areas.length <= 13, "keep step 2 short"));
+});
+t("per-area items: broken parts use the sourced replacement ranges", () => {
+  const r = e({ items: [{ zone: "front_bumper", damage: "crack" }, { zone: "headlights", damage: "crack" }], vehicle: { type: "sedan", year: 2019, make: "Honda", model: "Civic" } });
+  const row = (z) => r.zones.filter((x) => x.zone === z)[0];
+  assert.deepStrictEqual(row("front_bumper").combined, [800, 2500]);
+  assert.deepStrictEqual(row("headlights").total, [350, 1000]);
+  const sum = Object.keys(r.lines).reduce((acc, k) => [acc[0] + r.lines[k][0], acc[1] + r.lines[k][1]], [0, 0]);
+  assert.deepStrictEqual(r.total, sum, "headline = sum of displayed lines");
+});
+t("severe impact: priced as replacement, flagged for inspection, low confidence", () => {
+  const base = { items: [{ zone: "left_front_door", damage: "crack", inspect: true }], vehicle: { type: "sedan", year: 2019, make: "Honda", model: "Civic" } };
+  const r = e(Object.assign({ structural: true, airbags: true, drivable: false }, base));
+  assert.strictEqual(r.major, true); assert.strictEqual(r.confidence, "low");
+  ["structural", "airbags", "towing"].forEach((x) => assert(r.extras.some((y) => y.id === x), x));
+  assert(r.factors.indexOf("inspection_advised") !== -1);
+  assert.deepStrictEqual(e(base).total, r.total, "flags change confidence and notes, never the sourced prices");
 });
 t("motorcycle areas are never priced", () => {
   const r = e({ zones: ["moto_tank", "moto_fairing"], vehicle: { type: "motorcycle", year: 2021, make: "Honda", model: "CBR500R" } });
