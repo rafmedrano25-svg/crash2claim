@@ -82,7 +82,8 @@ function validate(input) {
   if (!zones.length || zones.length !== (est.zones || []).length) return { error: "invalid_zones" };
   if (DAMAGE.indexOf(est.damage) === -1) return { error: "invalid_damage" };
   const zip3 = str(est.zip3, 10);
-  if (!/^\d{3}$/.test(zip3)) return { error: "invalid_zip" };
+  // ZIP is optional in the photo estimator (asked only for local offers).
+  if (zip3 && !/^\d{3}$/.test(zip3)) return { error: "invalid_zip" };
   const year = Number(est.year);
   const lo = Number(est.predictedLow), hi = Number(est.predictedHigh);
   if (!(lo >= 0 && hi >= lo && hi <= 1000000)) return { error: "invalid_prediction" };

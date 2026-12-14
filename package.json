@@ -1,0 +1,9 @@
+{
+  "name": "crash2claim",
+  "private": true,
+  "description": "Crash2Claim static site and Netlify functions",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0"
+  }
+}

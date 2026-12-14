@@ -110,9 +110,9 @@ t("labor index: writes between the config markers and the config still loads", (
 });
 
 // Vehicle types
-const CAR = require("../estimator/vehicle-art.js");
-t("every vehicle type's areas are in the pricing config", () => {
-  CAR.TYPE_IDS.forEach((type) => CAR.TYPES[type].zones.forEach((z) => assert(cfg.zones[z], type + ": " + z)));
+const ZONES = require("../estimator/zones.js");
+t("every vehicle type's priced parts are in the pricing config", () => {
+  ZONES.TYPE_IDS.forEach((type) => ZONES.TYPES[type].priced.forEach((z) => assert(cfg.zones[z], type + ": " + z)));
 });
 t("motorcycle areas are never priced", () => {
   const r = e({ zones: ["moto_tank", "moto_fairing"], vehicle: { type: "motorcycle", year: 2021, make: "Honda", model: "CBR500R" } });

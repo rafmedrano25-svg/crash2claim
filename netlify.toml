@@ -35,3 +35,10 @@
   to = "/404"
   status = 404
   force = true
+
+# Installed function dependencies are never served as static files.
+[[redirects]]
+  from = "/node_modules/*"
+  to = "/404"
+  status = 404
+  force = true
