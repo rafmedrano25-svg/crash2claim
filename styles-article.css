@@ -1,0 +1,87 @@
+/* =================================================================
+   Crash2Claim — story article (editorial) styles
+   -----------------------------------------------------------------
+   Loaded only on story pages that have story-articles/<slug>.md
+   (tools/build.js). Builds on the tokens in styles-site.css.
+   ================================================================= */
+
+/* Header: one H1, a short dek, then name · state · video · read time */
+.ui-story-head .ui-story-title {
+  max-width: 820px;
+  font-size: clamp(28px, 3.6vw, 42px);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.ui-article-dek {
+  max-width: 680px;
+  margin-top: 10px;
+  font-size: clamp(17px, 1.6vw, 20px);
+  line-height: 1.5;
+  color: var(--text);
+}
+.ui-story-head .ui-story-meta { margin-top: 12px; font-size: 14px; }
+
+/* Body: comfortable measure, generous leading, short paragraphs */
+.ui-story-body.ui-article { max-width: 680px; margin-top: 32px; }
+
+.ui-article-byline {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ui-article-body { margin-top: 4px; }
+.ui-article-body h2 {
+  margin: 40px 0 0;
+  font-size: clamp(21px, 2vw, 25px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--navy);
+  scroll-margin-top: 80px;
+}
+.ui-article-body h2:first-child { margin-top: 20px; }
+.ui-article-body p {
+  margin-top: 16px;
+  font-size: 18px;
+  line-height: 1.75;
+  color: #2b3747;
+}
+.ui-article-body a {
+  color: var(--navy);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--coral);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.ui-article-body a:hover { color: var(--coral-dark); }
+
+/* Pull quote: orange vertical accent line, no box */
+.ui-pullquote {
+  margin: 32px 0;
+  padding: 2px 0 2px 22px;
+  border-left: 4px solid var(--coral);
+}
+.ui-article-body .ui-pullquote p {
+  margin: 0;
+  font-size: clamp(20px, 2vw, 23px);
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--navy);
+}
+
+/* Tags + "Watch on YouTube" close the article */
+.ui-article .ui-story-tags { margin-top: 36px; }
+
+@media (max-width: 640px) {
+  .ui-story-body.ui-article { margin-top: 24px; }
+  .ui-article-body h2 { margin-top: 32px; }
+  .ui-article-body p { margin-top: 14px; font-size: 17px; line-height: 1.7; }
+  .ui-pullquote { margin: 26px 0; padding-left: 16px; }
+}
