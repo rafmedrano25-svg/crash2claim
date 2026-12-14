@@ -28,7 +28,7 @@ def _ffmpeg_filter(x, af):
     return np.pad(y, (0, max(0, len(x) - len(y))))[: len(x)]
 
 
-def voice_track(tl):
+def voice_track(tl, af=None):
     fps = tl["fps"]
     n = int(round(tl["total"] * SR))
     v = np.zeros(n, np.float32)
@@ -36,15 +36,15 @@ def voice_track(tl):
     for s in tl["segments"]:
         if not s["audio"]:
             continue
-        dur = s["frames"] / fps
+        dur = s.get("a_dur", s["frames"] / fps)
         x = _read(tl["source_file"], s["src_in"], dur)
         x[:fade] *= np.linspace(0, 1, fade)
         x[-fade:] *= np.linspace(1, 0, fade)
-        a = int(round(s["start_f"] / fps * SR))
+        a = int(round(s.get("a_at", s["start_f"] / fps) * SR))
         x = x[: n - a]
         v[a: a + len(x)] += x
     # clean-up chain: rumble cut, gentle denoise, de-mud, presence, levelling
-    af = ("highpass=f=80,afftdn=nf=-30:nr=8:tn=1,"
+    af = af or ("highpass=f=80,afftdn=nf=-30:nr=8:tn=1,"
           "equalizer=f=250:t=q:w=1.2:g=-2,equalizer=f=3200:t=q:w=1.0:g=2.5,"
           "equalizer=f=9000:t=h:w=0.7:g=1.5,"
           "acompressor=threshold=-22dB:ratio=3:attack=6:release=90:makeup=3,"

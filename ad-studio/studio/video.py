@@ -79,15 +79,21 @@ FRAMING = {
 }
 
 
-def crop_frame(src, center, zoom, dx=0.0, dy=0.0, face_y=0.36):
+def crop_frame(src, center, zoom, dx=0.0, dy=0.0, face_y=0.36, out_w=None, out_h=None, face_x=0.5):
+    """Crop around the face and scale to out_w x out_h. face_x places the face
+    horizontally (0.5 = centred, 0.38 = left third)."""
+    out_w, out_h = out_w or C.W, out_h or C.H
     crop_h = SRC_H / zoom
-    crop_w = crop_h * C.W / C.H
+    crop_w = crop_h * out_w / out_h
+    if crop_w > SRC_W:
+        crop_w = SRC_W
+        crop_h = crop_w * out_h / out_w
     cx, cy = center
-    x0 = min(max(cx - crop_w / 2 + dx, 0), SRC_W - crop_w)
+    x0 = min(max(cx - face_x * crop_w + dx, 0), SRC_W - crop_w)
     y0 = min(max(cy - face_y * crop_h + dy, 0), SRC_H - crop_h)
-    s = crop_h / C.H
+    s = crop_h / out_h
     M = np.float32([[1 / s, 0, -x0 / s], [0, 1 / s, -y0 / s]])
-    out = cv2.warpAffine(src, M, (C.W, C.H), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE)
+    out = cv2.warpAffine(src, M, (out_w, out_h), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE)
     # gentle sharpening to offset the upscale
     blur = cv2.GaussianBlur(out, (0, 0), 1.4)
     return cv2.addWeighted(out, 1.35, blur, -0.35, 0)
@@ -98,25 +104,29 @@ class Grader:
     """Documentary grade: soft S-curve, lifted navy shadows, warm highlights,
     a touch of saturation, vignette and fine grain."""
 
-    def __init__(self, strength=1.0, seed=3):
+    def __init__(self, strength=1.0, seed=3, w=None, h=None, vignette=0.30, grain=4.2,
+                 shadow_tint=(0.010, 0.018, 0.040), sat=1.07):
+        w, h = w or C.W, h or C.H
+        self.sat = sat
         x = np.arange(256) / 255.0
         s = x * x * (3 - 2 * x)
         base = x + (s - x) * 0.42 * strength
         lut = []
-        for ch, (lift, gain) in enumerate([(0.010, 1.025), (0.018, 1.0), (0.040, 0.975)]):
+        for ch, (lift, gain) in enumerate(zip(shadow_tint, (1.025, 1.0, 0.975))):
             y = lift * (1 - base) + base * (1 - lift)          # tinted toe (navy-ish shadows)
             hi = np.clip((base - 0.55) / 0.45, 0, 1)
             y = y * (1 + (gain - 1) * hi)                       # warm highlights
             lut.append(np.clip(y * 255, 0, 255).astype(np.uint8))
         self.lut = np.stack(lut, 1)[None]  # 1x256x3 for cv2.LUT
-        yy, xx = np.mgrid[0:C.H, 0:C.W].astype(np.float32)
-        r = np.sqrt(((xx - C.W / 2) / (C.W * 0.62)) ** 2 + ((yy - C.H * 0.42) / (C.H * 0.62)) ** 2)
-        self.vig = (1 - 0.30 * np.clip(r, 0, 1.4) ** 2.2)[..., None].astype(np.float32)
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        r = np.sqrt(((xx - w / 2) / (w * 0.62)) ** 2 + ((yy - h * 0.42) / (h * 0.62)) ** 2)
+        self.vig = (1 - vignette * np.clip(r, 0, 1.4) ** 2.2)[..., None].astype(np.float32)
         rng = np.random.default_rng(seed)
-        small = rng.normal(0, 4.2, (6, C.H // 2, C.W // 2)).astype(np.float32)
-        self.grain = [cv2.resize(g, (C.W, C.H), interpolation=cv2.INTER_NEAREST)[..., None] for g in small]
+        small = rng.normal(0, grain, (6, h // 2, w // 2)).astype(np.float32)
+        self.grain = [cv2.resize(g, (w, h), interpolation=cv2.INTER_NEAREST)[..., None] for g in small]
 
-    def __call__(self, img, i, sat=1.07):
+    def __call__(self, img, i, sat=None):
+        sat = self.sat if sat is None else sat
         img = cv2.LUT(img, self.lut)
         f = img.astype(np.float32)
         lum = f @ np.float32([0.299, 0.587, 0.114])

@@ -1,0 +1,24 @@
+{
+  "_about": "V2 base: no captions, no geo overlay, no music unless an ad sets one. Every block is independently overridable.",
+  "engine": 2,
+  "fps": 24,
+  "participant": "max",
+  "target_duration": [18, 22],
+  "captions": { "enabled": false },
+  "geo_overlay": { "enabled": false, "badge": "{STATE} RESIDENTS" },
+  "brand": { "wordmark": null },
+  "layout": { "type": "full" },
+  "voice": { "chain": "clean" },
+  "music": { "style": "none" },
+  "sfx": { "enabled": false },
+  "end_card": {
+    "style": "on_footage",
+    "duration": 5.4,
+    "headline": ["EVERY STORY", "DESERVES TO", "BE HEARD."],
+    "accent": ["HEARD."],
+    "sub": "Connect with an attorney to discuss an accident.",
+    "button": "REQUEST A CASE EVALUATION",
+    "url": "Crash2Claim.com",
+    "disclaimer": "Crash2Claim is not a law firm and does not provide legal advice. Submitting a request does not guarantee representation or compensation. The driver shown is sharing his own experience and did not use Crash2Claim's attorney connection service."
+  }
+}

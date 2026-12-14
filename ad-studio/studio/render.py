@@ -262,10 +262,16 @@ def main():
     states = [s.strip() for s in args.states.split(",")] if args.states else [args.state]
     for st in states:
         cfg = C.load_ad(os.path.abspath(args.ad), {"state": st} if st else None)
+        cfg.setdefault("state", "")
         participant = C.load_json(C.path("participants", cfg["participant"], "participant.json"))
         os.makedirs(args.out, exist_ok=True)
-        base = os.path.join(args.out, f"{cfg['id']}-{C.slug(cfg['state'])}")
-        render(cfg, participant, base, args)
+        if cfg.get("engine") == 2:
+            from . import compose
+            name = cfg["id"] + (f"-{C.slug(cfg['state'])}" if cfg.get("state") else "")
+            compose.render(cfg, participant, os.path.join(args.out, name), args)
+        else:
+            base = os.path.join(args.out, f"{cfg['id']}-{C.slug(cfg['state'])}")
+            render(cfg, participant, base, args)
 
 
 if __name__ == "__main__":

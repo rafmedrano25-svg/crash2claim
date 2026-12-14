@@ -1,0 +1,19 @@
+{
+  "extends": "_base.json",
+  "id": "v2-c-minimal",
+  "_concept": "Premium minimalist: the interview lives in a rounded panel on warm off-white, lots of negative space, push transitions, felt piano from ~7 s; the panel collapses into an orange rule that underlines the CTA.",
+  "layout": { "type": "inset", "w": 860, "h": 1120, "cx": 540, "cy": 940, "radius": 44, "bg": [242, 240, 235] },
+  "brand": { "wordmark": "top_center", "color": "navy", "size": 40, "y": 292 },
+  "grade": { "strength": 0.7, "sat": 0.94, "vignette": 0.06, "grain": 1.6, "shadow_tint": [0.012, 0.014, 0.02] },
+  "sequence": [
+    { "bite": "apartment",    "frame": { "zoom": [1.0, 1.03] }, "jump": { "zoom": [1.1, 1.12] } },
+    { "bite": "slammed",      "in": "push", "frame": { "zoom": [1.06, 1.09] } },
+    { "bite": "back_hurting", "in": "push", "frame": { "zoom": [1.0, 1.03] } },
+    { "bite": "hindsight",    "in": "push", "frame": { "zoom": [1.12, 1.13] } },
+    { "bite": "never_know",   "frame": { "zoom": [1.0, 1.02] }, "jump": { "zoom": [1.08, 1.1] }, "l": 0.45 }
+  ],
+  "music": { "style": "keys", "start": 7.0, "fade_in": 2.0, "bpm": 68, "level_db": -4, "duck_db": -7, "end_lift_db": 4 },
+  "sfx": { "enabled": true, "transitions": { "push": "swish" }, "end": true, "level_db": -8 },
+  "end_card": { "style": "minimal_light", "duration": 6.0 },
+  "cover": { "t": 1.0 }
+}

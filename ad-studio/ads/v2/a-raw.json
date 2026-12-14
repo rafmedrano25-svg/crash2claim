@@ -1,0 +1,15 @@
+{
+  "extends": "_base.json",
+  "id": "v2-a-raw",
+  "_concept": "Raw & Authentic: feels like an organic interview clip. Natural audio, no music, no graphics until the CTA, plain jump cuts.",
+  "voice": { "chain": "natural" },
+  "grade": { "strength": 0.45, "sat": 1.0, "vignette": 0.12, "grain": 2.2, "shadow_tint": [0.01, 0.012, 0.02] },
+  "sequence": [
+    { "bite": "braced",         "frame": { "zoom": [1.0, 1.02] }, "punches": [{ "word": "saw", "zoom": 1.13 }] },
+    { "bite": "got_rear_ended", "frame": { "zoom": [1.0, 1.01], "face_x": 0.47 } },
+    { "bite": "apartment",      "frame": { "zoom": [1.08, 1.1], "face_x": 0.53 }, "jump": { "zoom": [1.0, 1.02], "face_x": 0.5 } },
+    { "bite": "back_hurting",   "frame": { "zoom": [1.12, 1.16] }, "l": 0.6 }
+  ],
+  "end_card": { "style": "on_footage", "duration": 5.2 },
+  "cover": { "t": 1.2 }
+}

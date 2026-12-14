@@ -131,6 +131,82 @@
       "emphasis": [
         "seriously,"
       ]
+    },
+    "apartment": {
+      "in": 123.5,
+      "out": 127.8,
+      "exact_in": true,
+      "remove": [
+        [
+          123.96,
+          124.76
+        ]
+      ],
+      "text": "so I spend more time in my car than I do my apartment some days,",
+      "emphasis": [
+        "car",
+        "apartment"
+      ],
+      "note": "Livelihood. 0.8 s pause after 'so I' tightened."
+    },
+    "car_office": {
+      "in": 122.18,
+      "out": 123.34,
+      "text": "my car is my office,",
+      "emphasis": [
+        "office,"
+      ],
+      "note": "Short form of 'courier' for fast edits."
+    },
+    "mangled": {
+      "in": 65.84,
+      "out": 70.62,
+      "exact_in": true,
+      "remove": [
+        [
+          68.06,
+          68.76
+        ]
+      ],
+      "text": "I got out to inspect my vehicle, which I realized was mangled,",
+      "emphasis": [
+        "mangled,"
+      ],
+      "note": "Vehicle damage, not injury. Pause after 'vehicle,' tightened."
+    },
+    "no_injuries": {
+      "in": 99.06,
+      "out": 100.62,
+      "text": "I didn't have any injuries,",
+      "emphasis": [
+        "injuries,"
+      ],
+      "note": "Same sentence continues '...although my neck was mangled, my back was hurting a couple days after the accident'. Pair with back_hurting."
+    },
+    "hindsight": {
+      "in": 113.0,
+      "out": 114.08,
+      "exact_in": true,
+      "text": "hindsight's 20-20,",
+      "emphasis": [
+        "hindsight's"
+      ]
+    },
+    "ramming": {
+      "in": 254.18,
+      "out": 259.86,
+      "exact_in": true,
+      "remove": [
+        [
+          257.48,
+          258.22
+        ]
+      ],
+      "text": "I am looking in my rearview mirror, making sure that someone's not ramming into me this time.",
+      "emphasis": [
+        "ramming"
+      ],
+      "note": "Lasting effect. 0.7 s pause before 'into me' tightened."
     }
   }
 }
