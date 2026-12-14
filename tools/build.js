@@ -7,6 +7,8 @@
  * 1. Scheduled publishing: asks YouTube which stories are public
  *    (tools/story-status.js) -> story-status.json + story-data.js
  * 2. Story pages: story-pages/<slug>.html (served at /stories/<slug>).
+ *    A story with story-articles/<slug>.md gets the full editorial
+ *    article (tools/story-article.js); others keep "About this story".
  *    Slugs never contain the participant's name (checked below).
  *    Live stories: embed, VideoObject data, indexable.
  *    Upcoming stories: placeholder + date, noindex, no embed.
@@ -28,11 +30,13 @@ const SITE = require("../site.config.js");
 const PARTNERS = require("../partners.config.js");
 const UI = require("../story-cards.js");
 const { resolveStatus } = require("./story-status.js");
+const ARTICLE = require("./story-article.js");
 
 const ROOT = path.join(__dirname, "..");
 const LIB = UI.library;
 const esc = UI.esc;
 const V = "20261214-4"; // asset cache-busting version
+const ART_V = "20261215-1"; // styles-article.css (story pages with an article only)
 const NL = SITE.newsletter;
 const NL_ON = !!(NL && NL.enabled);
 
@@ -291,8 +295,10 @@ function relatedFor(story) {
 function storyPage(s) {
   const v = UI.view(s);
   const url = SITE.url + UI.storyUrl(s);
-  const pageTitle = `${s.title} — ${s.name}, ${s.state} | ${SITE.name}`;
-  const desc = s.summary || `${s.name} from ${s.state} shares their accident story.`;
+  const art = ARTICLE.load(s.slug); // editorial article, or null
+  const pageTitle = art ? art.meta.seoTitle : `${s.title} — ${s.name}, ${s.state} | ${SITE.name}`;
+  const desc = art ? art.meta.metaDescription : s.summary || `${s.name} from ${s.state} shares their accident story.`;
+  const socialTitle = art ? art.meta.headline : `${s.title} — ${s.name}, ${s.state}`;
   const absImg = v.thumbnail ? SITE.url + v.thumbnail : SITE.url + SITE.ogImage;
   const cats = (s.categories || []).map(UI.category).filter(Boolean);
   const guideKeys = [...new Set(cats.map((c) => c.guide).filter(Boolean).concat(Object.keys(GUIDES)))];
@@ -302,6 +308,7 @@ function storyPage(s) {
     const video = {
       "@context": "https://schema.org",
       "@type": "VideoObject",
+      "@id": url + "#video",
       name: v.videoTitle,
       description: desc,
       thumbnailUrl: [absImg],
@@ -313,6 +320,27 @@ function storyPage(s) {
     const dur = UI.isoDuration(v.duration);
     if (dur) video.duration = dur;
     ld.push(video);
+  }
+  if (art) {
+    const publisher = { "@type": "Organization", name: SITE.name, url: SITE.url, logo: { "@type": "ImageObject", url: SITE.url + SITE.ogImage } };
+    const article = {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "@id": url + "#article",
+      headline: art.meta.headline,
+      description: art.meta.metaDescription,
+      image: [absImg],
+      datePublished: art.meta.published,
+      dateModified: art.meta.updated || art.meta.published,
+      author: { "@type": "Organization", name: SITE.name, url: SITE.url },
+      publisher,
+      mainEntityOfPage: url,
+      wordCount: art.words,
+      articleSection: s.accidentType,
+      about: { "@type": "Person", name: s.name, homeLocation: { "@type": "State", name: s.state } },
+    };
+    if (v.live) article.video = { "@id": url + "#video" }; // the VideoObject above, not a copy
+    ld.push(article);
   }
   ld.push({
     "@context": "https://schema.org",
@@ -345,19 +373,19 @@ function storyPage(s) {
 <meta name="description" content="${esc(desc)}">
 <meta name="robots" content="${v.live ? "index, follow" : "noindex, follow"}">
 <link rel="canonical" href="${esc(url)}">
-<meta property="og:type" content="${v.live ? "video.other" : "article"}">
+<meta property="og:type" content="${v.live && !art ? "video.other" : "article"}">
 <meta property="og:site_name" content="${esc(SITE.name)}">
-<meta property="og:title" content="${esc(s.title)} — ${esc(s.name)}, ${esc(s.state)}">
+<meta property="og:title" content="${esc(socialTitle)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:image" content="${esc(absImg)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${esc(s.title)} — ${esc(s.name)}, ${esc(s.state)}">
+<meta name="twitter:title" content="${esc(socialTitle)}">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${esc(absImg)}">
 <link rel="preload" href="/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles-site.css?v=${V}">
-${ld.map(jsonLd).join("\n")}
+${art ? `<link rel="stylesheet" href="/styles-article.css?v=${ART_V}">\n` : ""}${ld.map(jsonLd).join("\n")}
 </head>
 <body class="ui-page" data-page="story" data-story="${esc(s.slug)}" data-story-status="${v.live ? "live" : "upcoming"}">
 <a class="ui-skip" href="#main">Skip to content</a>
@@ -369,13 +397,16 @@ ${header()}
     </nav>
     <header class="ui-story-head">
       <p class="ui-card-type">${esc(s.accidentType)}</p>
-      <h1 class="ui-story-title">${esc(s.title)}</h1>
-      <p class="ui-story-meta">${esc(s.name)} &middot; ${esc(s.state)}${v.duration ? ` &middot; <span class="ui-sr">Video length </span>${esc(v.duration)}` : ""}${v.live ? "" : ` &middot; <span class="ui-soon-text">${esc(v.upcomingLabel)}</span>`}</p>
+      <h1 class="ui-story-title">${art ? ARTICLE.inline(art.meta.headline) : esc(s.title)}</h1>
+      ${art ? `<p class="ui-article-dek">${ARTICLE.inline(art.meta.subheadline)}</p>\n      ` : ""}<p class="ui-story-meta">${esc(s.name)} &middot; ${esc(s.state)}${v.duration ? ` &middot; <span class="ui-sr">Video length </span>${esc(v.duration)}${art ? " video" : ""}` : ""}${art ? ` &middot; ${art.minutes} min read` : ""}${v.live ? "" : ` &middot; <span class="ui-soon-text">${esc(v.upcomingLabel)}</span>`}</p>
     </header>
     ${media}
-    <div class="ui-story-body">
-      <h2>About this story</h2>
-      <p>${esc(desc)}</p>
+    <div class="ui-story-body${art ? " ui-article" : ""}">
+${art ? `      <p class="ui-article-byline">As told to ${esc(SITE.name)}</p>
+      <div class="ui-article-body">
+        ${art.html}
+      </div>` : `      <h2>About this story</h2>
+      <p>${esc(desc)}</p>`}
       ${v.live ? "" : `<p class="ui-story-note">This interview will be available here ${v.premiere ? "on " + esc(v.premiere) : "soon"}. ${NL_ON ? `Subscribe to ${esc(NL.name)} below to hear about new stories.` : ""}</p>`}
       <ul class="ui-story-tags" aria-label="Categories">
         ${cats.map((c) => `<li><a class="ui-chip" href="/?topic=${esc(c.key)}#stories">${esc(c.label)}</a></li>`).join("")}
@@ -495,6 +526,14 @@ ${urls.map((u) => `  <url><loc>${SITE.url}${u}</loc></url>`).join("\n")}
     fs.writeFileSync(path.join(outDir, `${s.slug}.html`), storyPage(s));
   }
   console.log(`wrote ${LIB.stories.length} story pages`);
+  const artDir = path.join(ROOT, "story-articles");
+  if (fs.existsSync(artDir)) {
+    for (const f of fs.readdirSync(artDir)) {
+      if (f.endsWith(".md") && f !== "README.md" && !keep.has(f.replace(/\.md$/, ".html"))) {
+        throw new Error(`story-articles/${f}: no story with that slug in story-library.js`);
+      }
+    }
+  }
 
   fs.writeFileSync(path.join(ROOT, "sitemap.xml"), sitemap());
   // While the newsletter is disabled, its pages redirect to the homepage
