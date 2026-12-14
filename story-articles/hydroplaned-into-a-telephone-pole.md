@@ -3,7 +3,7 @@ seoTitle: Hydroplaned Into a Telephone Pole: Taylor's Story | Crash2Claim
 metaDescription: On the first light snow of winter, Taylor's car hit ice and crashed into a telephone pole. The Wisconsin driver shares the insurance confusion that followed.
 headline: Hydroplaned Into a Telephone Pole: Taylor's Story
 subheadline: A Wisconsin college student hit unexpected ice on the season's first light snow. The crash totaled her car and left her sorting out insurance and rides for weeks.
-published: 2026-12-15
+published: 2026-12-14
 ---
 ## Ice She Didn't Know Was There
 
