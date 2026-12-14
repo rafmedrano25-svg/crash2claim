@@ -80,7 +80,7 @@
     },
     {
       slug: "max-rear-ended-at-a-crosswalk",
-      name: "Max",
+      name: "Mathew",
       state: "Massachusetts",
       title: "Rear-Ended at a Crosswalk",
       accidentType: "Rear-end collision",
@@ -88,7 +88,7 @@
       youtubeId: "wDv6n8mVzOA",
       publishDate: "2026-12-14",
       duration: "2:27",
-      summary: "Max, from Massachusetts, was rear-ended at a crosswalk. In this full-length interview, Max tells the story in their own words.",
+      summary: "Mathew, from Massachusetts, was rear-ended at a crosswalk. In this full-length interview, Mathew tells the story in their own words.",
     },
     {
       slug: "taylor-hydroplaned-into-a-telephone-pole",
