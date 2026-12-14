@@ -94,3 +94,9 @@ segs, _ = m.transcribe(audio_float32_16k, word_timestamps=True, language="en")
   so the ad never suggests they live in the targeted state.
 - The music and SFX are synthesised in `studio/audio.py`. They use no samples or third-party audio,
   so they are cleared for paid use. A licensed track can replace them.
+
+## Static ads
+
+Static image ads for Facebook and Instagram (six concepts × 1:1, 4:5 and 9:16 = 18 PNGs, plus
+contact sheets, the Meta copy deck and editable templates) live in [`static-ads/`](static-ads/README.md).
+They are rendered from HTML/CSS templates with Playwright and don't share code with the video pipeline.

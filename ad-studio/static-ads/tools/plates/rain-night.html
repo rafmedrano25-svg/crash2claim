@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<!--
+  Original procedural photo plate: night traffic seen through a rain-covered
+  windshield. Out-of-focus hazard/tail lights behind in-focus water drops.
+  No crash, no vehicles in detail, no injury: mood only.
+  Rendered by tools/render-plates.js -> assets/plates/rain-night.jpg
+-->
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+</head><body>
+<canvas id="c"></canvas>
+<script>
+const W = 1620, H = 2880;            // 1.5x of 1080x1920, covers every crop
+const SEED = Number(new URLSearchParams(location.search).get("seed") || 11);
+let s = SEED >>> 0;
+const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+const R = (a, b) => a + (b - a) * rnd();
+
+function layer() { const c = document.createElement("canvas"); c.width = W; c.height = H; return [c, c.getContext("2d")]; }
+
+// ---------- 1. the scene behind the glass (sharp version) ----------
+const [scene, sc] = layer();
+{
+  const g = sc.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#050b16"); g.addColorStop(0.45, "#0b1a2e"); g.addColorStop(0.62, "#14263d"); g.addColorStop(1, "#04070d");
+  sc.fillStyle = g; sc.fillRect(0, 0, W, H);
+  // wet road sheen
+  const r = sc.createRadialGradient(W * 0.5, H * 0.66, 10, W * 0.5, H * 0.66, W * 0.9);
+  r.addColorStop(0, "rgba(255,150,60,0.20)"); r.addColorStop(1, "rgba(0,0,0,0)");
+  sc.fillStyle = r; sc.fillRect(0, 0, W, H);
+
+  sc.globalCompositeOperation = "lighter";
+  const light = (x, y, rad, col, a) => {
+    const lg = sc.createRadialGradient(x, y, 0, x, y, rad);
+    lg.addColorStop(0, `rgba(${col},${a})`); lg.addColorStop(0.35, `rgba(${col},${a * 0.45})`); lg.addColorStop(1, `rgba(${col},0)`);
+    sc.fillStyle = lg; sc.beginPath(); sc.arc(x, y, rad, 0, Math.PI * 2); sc.fill();
+  };
+  const AMBER = "255,150,40", RED = "255,40,35", WARM = "255,214,160", COOL = "120,175,255";
+  // the car ahead: hazards flashing amber + red tail lights (as bokeh only)
+  const cy = H * 0.56;
+  for (const x of [W * 0.30, W * 0.70]) { light(x, cy, 120, AMBER, 0.85); light(x, cy, 34, "255,200,120", 0.6); }
+  for (const x of [W * 0.36, W * 0.64]) light(x, cy + 30, 80, RED, 0.9);
+  // reflections on the wet road
+  for (const x of [W * 0.30, W * 0.70]) for (let i = 0; i < 14; i++) light(x + R(-12, 12), cy + 160 + i * 42, 46, AMBER, 0.16);
+  // streetlights and distant traffic
+  light(W * 0.12, H * 0.30, 170, WARM, 0.55); light(W * 0.86, H * 0.24, 140, WARM, 0.45);
+  light(W * 0.55, H * 0.40, 60, WARM, 0.35); light(W * 0.5, H * 0.47, 30, RED, 0.6);
+  for (let i = 0; i < 26; i++) light(R(0, W), R(H * 0.32, H * 0.52), R(16, 50), rnd() < 0.5 ? WARM : (rnd() < 0.5 ? COOL : RED), R(0.12, 0.4));
+  sc.globalCompositeOperation = "source-over";
+}
+
+// ---------- 2. out-of-focus version: what the camera sees through the glass ----------
+const [bg, bc] = layer();
+bc.filter = "blur(26px)"; bc.drawImage(scene, 0, 0); bc.filter = "none";
+// bokeh discs with brighter rims for a real-lens feel
+bc.globalCompositeOperation = "lighter";
+const disc = (x, y, rad, col, a) => {
+  const g = bc.createRadialGradient(x, y, rad * 0.2, x, y, rad);
+  g.addColorStop(0, `rgba(${col},${a * 0.55})`); g.addColorStop(0.86, `rgba(${col},${a * 0.8})`); g.addColorStop(0.95, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`);
+  bc.fillStyle = g; bc.beginPath(); bc.arc(x, y, rad, 0, Math.PI * 2); bc.fill();
+};
+const cy = H * 0.56;
+for (const x of [W * 0.30, W * 0.70]) { disc(x, cy, 150, "255,130,30", 0.42); disc(x + 6, cy - 4, 105, "255,170,70", 0.22); }
+for (const x of [W * 0.36, W * 0.64]) disc(x, cy + 30, 105, "255,45,40", 0.42);
+disc(W * 0.12, H * 0.30, 190, "255,214,160", 0.22); disc(W * 0.86, H * 0.24, 160, "255,214,160", 0.2);
+for (let i = 0; i < 140; i++) { const yy = H * 0.5 + (rnd() + rnd() - 1) * H * 0.22; disc(R(-60, W + 60), yy, R(26, 120), rnd() < 0.55 ? "255,190,120" : (rnd() < 0.5 ? "255,90,60" : "150,190,255"), R(0.04, 0.14)); }
+// warm atmospheric haze around the light source band
+{ const hz = bc.createRadialGradient(W / 2, H * 0.55, 10, W / 2, H * 0.55, W * 0.95); hz.addColorStop(0, "rgba(255,140,60,0.22)"); hz.addColorStop(1, "rgba(255,140,60,0)"); bc.fillStyle = hz; bc.fillRect(0, 0, W, H); }
+bc.globalCompositeOperation = "source-over";
+
+// fogged glass: lift + desaturate a touch
+bc.fillStyle = "rgba(40,60,90,0.10)"; bc.fillRect(0, 0, W, H);
+
+// ---------- 3. water drops (in focus, refracting a flipped, sharper view) ----------
+const [sharp, shc] = layer();
+const [lens, lc] = layer();
+shc.filter = "blur(6px)"; shc.drawImage(scene, 0, 0); shc.filter = "none";
+
+const out = document.getElementById("c"); out.width = W; out.height = H;
+const o = out.getContext("2d");
+o.drawImage(bg, 0, 0);
+// sharp scene for drops gets a lift so lights read inside them
+shc.globalCompositeOperation = "lighter"; shc.filter = "blur(2px)"; shc.drawImage(scene, 0, 0); shc.filter = "none"; shc.globalCompositeOperation = "source-over";
+
+function drop(x, y, r, squash) {
+  const rx = r, ry = r * squash;
+  o.save();
+  o.beginPath(); o.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); o.clip();
+  // a drop is a tiny lens: the view is inverted and minified
+  const k = 2.2;
+  o.translate(x, y); o.scale(1, -1);
+  o.drawImage(lens, x - rx * k, y - ry * k, rx * 2 * k, ry * 2 * k, -rx, -ry, rx * 2, ry * 2);
+  o.restore();
+  // edge darkening + light catch
+  const e = o.createRadialGradient(x, y + ry * 0.15, r * 0.5, x, y, r * 1.05);
+  e.addColorStop(0, "rgba(255,255,255,0.05)"); e.addColorStop(0.75, "rgba(0,0,0,0.06)"); e.addColorStop(1, "rgba(0,0,0,0.5)");
+  o.fillStyle = e; o.beginPath(); o.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); o.fill();
+  // light gathers at the lower edge of a drop
+  o.save(); o.globalCompositeOperation = "lighter";
+  const b = o.createRadialGradient(x, y + ry * 0.55, 0, x, y + ry * 0.55, rx * 0.9);
+  b.addColorStop(0, "rgba(255,200,150,0.22)"); b.addColorStop(1, "rgba(255,200,150,0)");
+  o.fillStyle = b; o.beginPath(); o.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); o.fill(); o.restore();
+  if (r < 5) return;
+  o.fillStyle = "rgba(255,255,255,0.6)";
+  o.beginPath(); o.ellipse(x - rx * 0.35, y - ry * 0.4, rx * 0.16, ry * 0.11, -0.6, 0, Math.PI * 2); o.fill();
+}
+
+// the drops see the defocused scene, a little sharper and brighter
+lc.filter = "blur(8px) brightness(1.02) saturate(1.15)"; lc.drawImage(bg, 0, 0); lc.filter = "none";
+lc.globalCompositeOperation = "lighter"; lc.globalAlpha = 0.28; lc.drawImage(sharp, 0, 0); lc.globalAlpha = 1; lc.globalCompositeOperation = "source-over";
+// micro mist
+for (let i = 0; i < 6000; i++) { const r = R(0.8, 3); drop(R(0, W), R(0, H), r, R(0.85, 1)); }
+// medium + large drops
+for (let i = 0; i < 900; i++) { const r = Math.pow(rnd(), 2.2) * 28 + 4; drop(R(0, W), R(0, H), r, R(0.78, 0.95)); }
+
+// ---------- 4. grade: navy shadows, filmic contrast, vignette, grain ----------
+const v = o.createRadialGradient(W / 2, H * 0.52, W * 0.25, W / 2, H * 0.52, H * 0.72);
+v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(3,8,18,0.62)");
+o.fillStyle = v; o.fillRect(0, 0, W, H);
+o.globalCompositeOperation = "soft-light"; o.fillStyle = "#0f2540"; o.fillRect(0, 0, W, H); o.globalCompositeOperation = "source-over";
+const img = o.getImageData(0, 0, W, H), d = img.data;
+for (let i = 0; i < d.length; i += 4) { const n = (rnd() - 0.5) * 14; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+o.putImageData(img, 0, 0);
+window.PLATE_READY = true;
+</script>
+</body></html>

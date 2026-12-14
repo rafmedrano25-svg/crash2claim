@@ -1,0 +1,25 @@
+{
+  "id": "c2c-static-05-questions",
+  "concept": "05 — The Questions Nobody Answers",
+  "template": "05-questions.html",
+  "format": "Editorial magazine page: paper stock, serif masthead, numbered questions, photo inset",
+  "image_note": "",
+  "copy": {
+    "masthead": "The After Guide",
+    "issue": "Nº 01",
+    "headline": "What happens\n[[after]] the crash?",
+    "headline@1x1": "What happens [[after]]\nthe crash?",
+    "deck": "The answers depend on the details. An attorney can walk you through them.",
+    "points": ["Who covers medical expenses?", "What about lost wages?", "What legal options are available?"],
+    "caption": "Illustrative image",
+    "cta": "Connect With an Attorney"
+  },
+  "state_copy": { "issue": "{State} edition" },
+  "meta": {
+    "primary_text": "What happens after the crash?\n\nWho covers medical expenses? What about lost wages? What legal options are available? These are some of the most common questions after a motor vehicle accident, and the answers depend on the details.\n\nCrash2Claim connects people with attorneys who can talk through those questions. Crash2Claim is an independent media and consumer resource platform, not a law firm, and does not provide legal advice.",
+    "headline": "What Happens After the Crash?",
+    "description": "Connect with an attorney",
+    "cta_button": "Learn More"
+  },
+  "angle": "Curiosity and education. Instead of making a claim, it asks the three questions people are already typing into search engines after an accident. Each one is an open loop that only a conversation with an attorney can close, which makes the CTA feel like the natural next step rather than a sales ask. The magazine treatment (masthead, paper stock, serif, numbered list) signals \"useful information\" and earns attention from people who scroll past anything that looks like an ad."
+}

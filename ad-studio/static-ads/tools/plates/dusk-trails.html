@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<!--
+  Original procedural photo plate: blue-hour highway, long-exposure light
+  trails (white headlights one way, red tail lights the other) curving into
+  the distance. Calm, ordinary traffic; no incident shown.
+  Rendered by tools/render-plates.js -> assets/plates/dusk-trails.jpg
+-->
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+</head><body>
+<canvas id="c"></canvas>
+<script>
+const W = 2000, H = 2000;
+const SEED = Number(new URLSearchParams(location.search).get("seed") || 5);
+let s = SEED >>> 0;
+const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+const R = (a, b) => a + (b - a) * rnd();
+const c = document.getElementById("c"); c.width = W; c.height = H;
+const o = c.getContext("2d");
+
+// sky: blue hour into a warm horizon
+const HZ = H * 0.42;
+let g = o.createLinearGradient(0, 0, 0, HZ);
+g.addColorStop(0, "#0b1d36"); g.addColorStop(0.55, "#23406a"); g.addColorStop(0.85, "#7a6a82"); g.addColorStop(1, "#e59a6a");
+o.fillStyle = g; o.fillRect(0, 0, W, HZ + 2);
+// horizon glow
+let hg = o.createRadialGradient(W * 0.56, HZ, 0, W * 0.56, HZ, W * 0.6);
+hg.addColorStop(0, "rgba(255,170,110,0.55)"); hg.addColorStop(1, "rgba(255,170,110,0)");
+o.fillStyle = hg; o.fillRect(0, 0, W, H * 0.6);
+// soft clouds
+o.filter = "blur(40px)";
+for (let i = 0; i < 18; i++) { o.fillStyle = `rgba(${R(20, 60)},${R(40, 70)},${R(80, 120)},${R(0.15, 0.35)})`; o.beginPath(); o.ellipse(R(0, W), R(HZ * 0.15, HZ * 0.75), R(200, 520), R(30, 80), 0, 0, Math.PI * 2); o.fill(); }
+o.filter = "none";
+
+// distant hills + treeline silhouettes
+const ridge = (base, amp, col, rough) => {
+  o.fillStyle = col; o.beginPath(); o.moveTo(0, H);
+  for (let x = 0; x <= W; x += 8) { const y = base - amp * (0.5 + 0.5 * Math.sin(x / 310 + base)) - rough * rnd(); o.lineTo(x, y); }
+  o.lineTo(W, H); o.fill();
+};
+ridge(HZ + 6, 22, "#2c3550", 3); ridge(HZ + 30, 16, "#1a2238", 12);
+
+// ground
+g = o.createLinearGradient(0, HZ, 0, H);
+g.addColorStop(0, "#141b2c"); g.addColorStop(1, "#05070c");
+o.fillStyle = g; o.fillRect(0, HZ + 30, W, H);
+
+// road: a gentle S-curve in perspective
+const VX = W * 0.56, VY = HZ + 34;
+const P = (t, lane) => {                 // t: 0 far -> 1 near, lane: -1..1
+  const e = Math.pow(t, 1.9);
+  const cx = VX + Math.sin(t * 3.1 + 0.4) * 160 * (1 - t) + (t * t) * -260;
+  const half = 6 + e * W * 0.62;
+  return [cx + lane * half, VY + e * (H - VY) * 1.05];
+};
+o.fillStyle = "#0c1019"; o.beginPath();
+for (let t = 0; t <= 1.0001; t += 0.01) { const [x, y] = P(t, -1.05); t === 0 ? o.moveTo(x, y) : o.lineTo(x, y); }
+for (let t = 1; t >= 0; t -= 0.01) { const [x, y] = P(t, 1.05); o.lineTo(x, y); }
+o.fill();
+
+// light trails
+const trail = (lane, col, width, alpha) => {
+  o.save(); o.globalCompositeOperation = "lighter"; o.lineCap = "round";
+  for (const [w, a] of [[width * 9, alpha * 0.06], [width * 4, alpha * 0.16], [width * 1.6, alpha * 0.5], [width * 0.6, alpha]]) {
+    o.strokeStyle = `rgba(${col},${a})`;
+    o.beginPath();
+    for (let t = 0.02; t <= 1.05; t += 0.004) { const [x, y] = P(t, lane); o.lineWidth = Math.max(0.6, w * Math.pow(t, 1.4)); o.lineTo(x, y); o.stroke(); o.beginPath(); o.moveTo(x, y); }
+    o.restore(); o.save(); o.globalCompositeOperation = "lighter"; o.lineCap = "round";
+  }
+  o.restore();
+};
+for (const l of [-0.78, -0.62, -0.46]) trail(l + R(-0.03, 0.03), "255,236,210", 9, 0.95);
+for (const l of [-0.7, -0.54]) trail(l + R(-0.03, 0.03), "255,210,150", 5, 0.6);
+for (const l of [0.22, 0.38, 0.52]) trail(l + R(-0.03, 0.03), "255,48,40", 9, 0.95);
+trail(0.3, "255,120,60", 4, 0.5);
+// lane markings
+o.save(); o.globalCompositeOperation = "lighter";
+for (let t = 0.05; t < 1; t += 0.035) { const [x1, y1] = P(t, -0.08), [x2, y2] = P(t + 0.012, -0.08); o.strokeStyle = "rgba(240,220,170,0.22)"; o.lineWidth = 1 + t * 12; o.beginPath(); o.moveTo(x1, y1); o.lineTo(x2, y2); o.stroke(); }
+o.restore();
+
+// streetlights along the far side
+o.save(); o.globalCompositeOperation = "lighter";
+for (let t = 0.12; t < 0.95; t += 0.09) {
+  const [x, y] = P(t, 1.35); const h = 14 + Math.pow(t, 1.9) * 900;
+  o.strokeStyle = "rgba(20,24,36,1)"; o.lineWidth = 1 + t * 6; o.globalCompositeOperation = "source-over";
+  o.beginPath(); o.moveTo(x, y); o.lineTo(x, y - h); o.stroke(); o.globalCompositeOperation = "lighter";
+  const r = 8 + t * 120, lg = o.createRadialGradient(x - h * 0.05, y - h, 0, x - h * 0.05, y - h, r);
+  lg.addColorStop(0, "rgba(255,210,150,0.9)"); lg.addColorStop(0.2, "rgba(255,190,120,0.35)"); lg.addColorStop(1, "rgba(255,170,90,0)");
+  o.fillStyle = lg; o.beginPath(); o.arc(x - h * 0.05, y - h, r, 0, Math.PI * 2); o.fill();
+}
+o.restore();
+
+// grade + grain
+const v = o.createRadialGradient(W * 0.55, H * 0.45, W * 0.2, W * 0.55, H * 0.5, W * 0.8);
+v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(2,6,14,0.7)");
+o.fillStyle = v; o.fillRect(0, 0, W, H);
+const img = o.getImageData(0, 0, W, H), d = img.data;
+for (let i = 0; i < d.length; i += 4) { const n = (rnd() - 0.5) * 12; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+o.putImageData(img, 0, 0);
+window.PLATE_READY = true;
+</script>
+</body></html>

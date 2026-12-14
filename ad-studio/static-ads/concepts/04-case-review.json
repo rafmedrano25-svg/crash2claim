@@ -1,0 +1,21 @@
+{
+  "id": "c2c-static-04-case-review",
+  "concept": "04 — Accident Case Review",
+  "template": "04-case-review.html",
+  "format": "Direct response: solid brand orange, condensed full-width type lockup, dominant CTA bar",
+  "image_note": "",
+  "copy": {
+    "tag": "Attorney connection",
+    "headline": "Motor vehicle\nAccident\n[[Case review]]",
+    "sub": "Connect with an attorney to discuss your accident and understand your legal options.",
+    "cta": "Get Started"
+  },
+  "state_copy": { "tag": "{State}" },
+  "meta": {
+    "primary_text": "Motor vehicle accident case review.\n\nCrash2Claim connects people with attorneys who can discuss what happened after an accident and explain the legal options. It starts with a few details.\n\nCrash2Claim is an independent media and consumer resource platform, not a law firm, and does not provide legal advice.",
+    "headline": "Motor Vehicle Accident Case Review",
+    "description": "Connect with an attorney",
+    "cta_button": "Contact Us"
+  },
+  "angle": "Pure direct response for people who already know what they are looking for. The offer is the headline, set as a single full-width type lockup that reads in under two seconds even as a thumbnail, and the CTA is the second-largest object on the canvas. No photo, no metaphor, no story: brand orange alone stands out against photo-heavy feeds. Expect the highest click-through intent and the lowest reach efficiency; use it as the bottom-of-funnel and retargeting workhorse."
+}

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<!-- Concept 03: Know Your Options. Light consumer-resource layout, vector signpost illustration. -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="_shared/base.css">
+<style>
+  body { background: #f4f6f9; color: var(--navy); }
+  .bg { position: absolute; inset: 0; background:
+      radial-gradient(900px 700px at 92% 8%, #e3ecf6 0%, rgba(227,236,246,0) 70%),
+      radial-gradient(700px 600px at 0% 100%, #fde9e3 0%, rgba(253,233,227,0) 65%); }
+  .pad { position: absolute; inset: 0; }
+  .top { position: absolute; display: flex; align-items: center; justify-content: space-between; }
+  .wordmark { color: var(--navy); }
+  .chip { display: inline-flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: 0.02em; color: var(--navy); background: #fff; border: 1.5px solid #dbe3ec; border-radius: 999px; box-shadow: 0 4px 14px rgba(15,37,64,0.06); }
+  .chip svg { color: var(--orange); }
+  h1 { position: absolute; font-weight: 800; letter-spacing: -0.035em; line-height: 1.0; color: var(--navy); }
+  h1 .accent { color: var(--navy); background: linear-gradient(transparent 68%, rgba(255,90,54,0.38) 68%, rgba(255,90,54,0.38) 92%, transparent 92%); }
+  .art { position: absolute; }
+  .card { position: absolute; background: #fff; border-radius: 28px; box-shadow: 0 24px 60px rgba(15,37,64,0.10), 0 2px 6px rgba(15,37,64,0.05); border: 1px solid #e6ebf1; }
+  .sub { font-weight: 600; color: var(--navy); line-height: 1.28; letter-spacing: -0.012em; }
+  .checks { list-style: none; }
+  .checks li { display: flex; align-items: center; gap: 18px; color: #3d4a5c; font-weight: 500; }
+  .checks li + li { border-top: 1px solid #edf1f5; }
+  .tick { flex: none; display: grid; place-items: center; border-radius: 50%; background: #fff1ed; color: var(--orange); }
+  .cta { background: var(--navy); color: #fff; border-radius: 16px; justify-content: center; }
+  .cta svg { color: var(--orange); }
+  .disclaimer { position: absolute; color: #5b6878; }
+
+  /* 1x1 */
+  .s-1x1 .top { left: 68px; right: 68px; top: 60px; }
+  .s-1x1 .wordmark { font-size: 38px; } .s-1x1 .chip { font-size: 21px; padding: 11px 20px; }
+  .s-1x1 h1 { left: 68px; top: 160px; width: 610px; font-size: 84px; }
+  .s-1x1 .art { right: 40px; top: 128px; width: 380px; }
+  .s-1x1 .card { left: 48px; right: 48px; top: 488px; padding: 34px 40px 34px; }
+  .s-1x1 .sub { font-size: 31px; }
+  .s-1x1 .checks { margin-top: 14px; } .s-1x1 .checks li { font-size: 25px; padding: 13px 0; }
+  .s-1x1 .tick { width: 36px; height: 36px; } .s-1x1 .tick svg { width: 20px; }
+  .s-1x1 .cta { font-size: 30px; padding: 26px 0; margin-top: 18px; width: 100%; }
+  .s-1x1 .disclaimer { left: 68px; right: 68px; bottom: 30px; font-size: 18px; }
+
+  /* 4x5 */
+  .s-4x5 .top { left: 72px; right: 72px; top: 66px; }
+  .s-4x5 .wordmark { font-size: 40px; } .s-4x5 .chip { font-size: 22px; padding: 12px 22px; }
+  .s-4x5 h1 { left: 72px; top: 180px; width: 640px; font-size: 92px; }
+  .s-4x5 .art { right: 36px; top: 150px; width: 400px; }
+  .s-4x5 .card { left: 52px; right: 52px; top: 598px; padding: 44px 46px 42px; }
+  .s-4x5 .sub { font-size: 35px; }
+  .s-4x5 .checks { margin-top: 20px; } .s-4x5 .checks li { font-size: 28px; padding: 18px 0; }
+  .s-4x5 .tick { width: 42px; height: 42px; } .s-4x5 .tick svg { width: 22px; }
+  .s-4x5 .cta { font-size: 33px; padding: 30px 0; margin-top: 26px; width: 100%; }
+  .s-4x5 .disclaimer { left: 72px; right: 72px; bottom: 40px; font-size: 20px; }
+
+  /* 9x16: a flow layout inside the Stories safe zone (270px top, 340px bottom) */
+  .s-9x16 .ad { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 270px 52px 340px; }
+  .s-9x16 .top, .s-9x16 h1, .s-9x16 .art, .s-9x16 .card, .s-9x16 .disclaimer { position: relative; }
+  .s-9x16 .top { width: 100%; padding: 0 20px; }
+  .s-9x16 .wordmark { font-size: 42px; } .s-9x16 .chip { font-size: 23px; padding: 12px 22px; }
+  .s-9x16 .art { width: 380px; }
+  .s-9x16 h1 { font-size: 96px; text-align: center; }
+  .s-9x16 .card { width: 100%; padding: 36px 44px 36px; }
+  .s-9x16 .sub { font-size: 32px; text-align: center; }
+  .s-9x16 .checks { margin-top: 12px; } .s-9x16 .checks li { font-size: 27px; padding: 13px 0; }
+  .s-9x16 .tick { width: 40px; height: 40px; } .s-9x16 .tick svg { width: 21px; }
+  .s-9x16 .cta { font-size: 33px; padding: 28px 0; margin-top: 20px; width: 100%; }
+  .s-9x16 .disclaimer { font-size: 20px; text-align: center; padding: 0 20px; }
+</style>
+</head><body>
+<div class="ad">
+  <div class="bg"></div>
+  <div class="top">
+    <span class="wordmark" data-fit="wordmark">Crash<b>2</b>Claim</span>
+    <span class="chip"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.2v.1"/></svg><span data-copy="badge"></span></span>
+  </div>
+
+  <!-- original vector illustration: a fork in the road with a two-way signpost -->
+  <svg class="art" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <circle cx="200" cy="200" r="186" fill="#ffffff"/>
+    <circle cx="200" cy="200" r="186" stroke="#e1e8f0" stroke-width="2"/>
+    <clipPath id="disc"><circle cx="200" cy="200" r="185"/></clipPath>
+    <g clip-path="url(#disc)">
+      <rect x="0" y="0" width="400" height="232" fill="#eaf1f8"/>
+      <path d="M0 232 C 90 214, 150 222, 200 210 C 260 196, 320 214, 400 204 L400 400 L0 400Z" fill="#dfe8f1"/>
+      <!-- road forking left and right -->
+      <path d="M150 400 L188 262 L130 232 L150 228 L200 252 L250 228 L270 232 L212 262 L250 400 Z" fill="#0f2540"/>
+      <path d="M200 395 L200 372 M200 352 L200 332 M200 314 L200 298 M200 284 L200 274" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+      <path d="M176 246 L160 239 M224 246 L240 239" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.8"/>
+    </g>
+    <!-- signpost -->
+    <rect x="276" y="128" width="10" height="196" rx="3" fill="#0f2540"/>
+    <path d="M222 124 h112 l22 20 -22 20 h-112 z" fill="#ff5a36"/>
+    <path d="M240 140 h70 M240 150 h46" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+    <path d="M340 178 h-112 l-22 20 22 20 h112 z" fill="#ffffff" stroke="#0f2540" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M252 194 h66 M266 204 h52" stroke="#0f2540" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="281" cy="326" rx="24" ry="6" fill="#0f2540" opacity="0.18"/>
+    <!-- small car approaching -->
+    <g transform="translate(176 336)">
+      <rect x="0" y="10" width="48" height="26" rx="8" fill="#ffffff"/>
+      <rect x="6" y="0" width="36" height="18" rx="7" fill="#ffffff"/>
+      <rect x="10" y="4" width="28" height="9" rx="3" fill="#c7d4e2"/>
+      <circle cx="9" cy="24" r="4" fill="#ffd8a8"/><circle cx="39" cy="24" r="4" fill="#ffd8a8"/>
+    </g>
+  </svg>
+
+  <h1 data-copy="headline" data-fit="headline"></h1>
+
+  <div class="card" data-fit="card">
+    <p class="sub" data-copy="sub"></p>
+    <ul class="checks" data-copy="points">
+      <template><li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span data-item="text"></span></li></template>
+    </ul>
+    <span class="cta"><span data-copy="cta"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+  </div>
+  <p class="disclaimer" data-disclaimer data-fit="disclaimer"></p>
+</div>
+<script src="_shared/ad.js"></script>
+</body></html>

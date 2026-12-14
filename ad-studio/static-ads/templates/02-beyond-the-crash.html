@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!-- Concept 02: Beyond the Crash. Full-bleed night rain plate, heavy sans type, frosted panel. -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="_shared/base.css">
+<style>
+  body { background: #050b16; }
+  .plate { position: absolute; inset: 0; background: url("../assets/plates/rain-night.jpg") no-repeat; background-size: 1080px auto; }
+  .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,11,22,0.78) 0%, rgba(5,11,22,0.15) 42%, rgba(5,11,22,0.1) 58%, rgba(5,11,22,0.85) 100%); }
+  .head { position: absolute; left: 68px; right: 68px; }
+  .kicker { display: flex; align-items: center; gap: 16px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255,255,255,0.82); }
+  .kicker .wordmark { letter-spacing: -0.02em; text-transform: none; color: #fff; }
+  .kicker i { width: 2px; align-self: stretch; background: rgba(255,255,255,0.35); }
+  h1 { font-weight: 900; text-transform: uppercase; letter-spacing: -0.035em; line-height: 0.9; color: #fff; text-shadow: 0 6px 40px rgba(0,0,0,0.35); }
+  h1 .accent { display: inline-block; }
+  .panel { position: absolute; left: 48px; right: 48px; border-radius: 30px; background: rgba(10,22,40,0.52); border: 1.5px solid rgba(255,255,255,0.14); backdrop-filter: blur(22px) saturate(1.2); -webkit-backdrop-filter: blur(22px) saturate(1.2); }
+  .sub { font-weight: 500; color: #fff; line-height: 1.3; letter-spacing: -0.01em; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .cta { background: #fff; color: var(--navy); }
+  .cta svg { color: var(--orange); }
+  .disclaimer { color: rgba(213,223,234,0.72); }
+
+  .s-1x1 .plate { background-position: 0 -560px; }
+  .s-1x1 .head { top: 64px; }
+  .s-1x1 .kicker { font-size: 20px; } .s-1x1 .kicker .wordmark { font-size: 34px; }
+  .s-1x1 h1 { font-size: 112px; margin-top: 40px; }
+  .s-1x1 .panel { bottom: 44px; padding: 36px 40px 30px; }
+  .s-1x1 .sub { font-size: 31px; max-width: 560px; }
+  .s-1x1 .cta { font-size: 30px; padding: 26px 36px; }
+  .s-1x1 .disclaimer { font-size: 19px; margin-top: 24px; }
+
+  .s-4x5 .plate { background-position: 0 -420px; }
+  .s-4x5 .head { top: 70px; }
+  .s-4x5 .kicker { font-size: 21px; } .s-4x5 .kicker .wordmark { font-size: 36px; }
+  .s-4x5 h1 { font-size: 128px; margin-top: 48px; }
+  .s-4x5 .panel { bottom: 48px; padding: 44px 44px 36px; }
+  .s-4x5 .sub { font-size: 36px; }
+  .s-4x5 .row { flex-direction: column; align-items: flex-start; gap: 30px; }
+  .s-4x5 .cta { font-size: 33px; padding: 28px 42px; }
+  .s-4x5 .disclaimer { font-size: 20px; margin-top: 28px; }
+
+  .s-9x16 .plate { background-position: 0 -90px; }
+  .s-9x16 .head { top: 300px; }
+  .s-9x16 .kicker { font-size: 23px; } .s-9x16 .kicker .wordmark { font-size: 40px; }
+  .s-9x16 h1 { font-size: 134px; margin-top: 54px; }
+  .s-9x16 .panel { bottom: 344px; padding: 46px 46px 40px; }
+  .s-9x16 .sub { font-size: 38px; }
+  .s-9x16 .row { flex-direction: column; align-items: flex-start; gap: 34px; }
+  .s-9x16 .cta { font-size: 36px; padding: 30px 46px; }
+  .s-9x16 .disclaimer { font-size: 22px; margin-top: 30px; }
+</style>
+</head><body>
+<div class="ad grain">
+  <div class="plate"></div>
+  <div class="shade"></div>
+  <div class="head">
+    <div class="kicker"><span class="wordmark" data-fit="wordmark">Crash<b>2</b>Claim</span><i data-if="eyebrow"></i><span data-if="eyebrow" data-copy="eyebrow"></span></div>
+    <h1 data-copy="headline" data-fit="headline"></h1>
+  </div>
+  <div class="panel" data-fit="panel">
+    <div class="row">
+      <p class="sub" data-copy="sub"></p>
+      <span class="cta"><span data-copy="cta"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </div>
+    <p class="disclaimer" data-disclaimer></p>
+  </div>
+</div>
+<script src="_shared/ad.js"></script>
+</body></html>

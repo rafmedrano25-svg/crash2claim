@@ -1,0 +1,20 @@
+{
+  "id": "c2c-static-02-beyond-the-crash",
+  "concept": "02 — Beyond the Crash",
+  "template": "02-beyond-the-crash.html",
+  "format": "Full-bleed cinematic night plate, heavy condensed-feel sans, frosted-glass panel",
+  "image_note": "Illustrative image.",
+  "copy": {
+    "headline": "The impact\ngoes beyond\n[[the crash.]]",
+    "sub": "Connect with an attorney to explore your legal options following a motor vehicle accident.",
+    "cta": "Get a Case Review"
+  },
+  "state_copy": { "eyebrow": "{State}" },
+  "meta": {
+    "primary_text": "A car can be repaired. The days and weeks after an accident are often harder to sort out.\n\nMissed work, appointments, phone calls with insurance companies: the impact can go well beyond the crash. Crash2Claim connects people with attorneys who can review a motor vehicle accident and explain the legal options.\n\nCrash2Claim is an independent media and consumer resource platform, not a law firm.",
+    "headline": "The Impact Goes Beyond the Crash",
+    "description": "Connect with an attorney",
+    "cta_button": "Learn More"
+  },
+  "angle": "Problem awareness. Most people think of an accident as vehicle damage. This reframes it around everything that follows, which is where the need for legal guidance actually comes from. The rain-and-hazard-lights night scene is instantly recognisable as \"the moment after\" without showing a wreck, an injury or a specific crash. The dark, cinematic frame is built to stop the scroll in a feed of bright lifestyle content."
+}

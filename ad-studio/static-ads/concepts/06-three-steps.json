@@ -1,0 +1,25 @@
+{
+  "id": "c2c-static-06-three-steps",
+  "concept": "06 — The Crash2Claim Connection",
+  "template": "06-three-steps.html",
+  "format": "Clean navy information graphic: three connected steps with line icons",
+  "image_note": "",
+  "copy": {
+    "label": "How it works",
+    "headline": "From accident\nto [[answers.]]",
+    "steps": [
+      { "icon": "form", "text": "Provide accident details." },
+      { "icon": "connect", "text": "Request an attorney connection." },
+      { "icon": "talk", "text": "Discuss available legal options." }
+    ],
+    "cta": "Request a Case Evaluation"
+  },
+  "state_copy": { "label": "How it works in {State}" },
+  "meta": {
+    "primary_text": "From accident to answers, in three steps:\n\n1. Provide a few details about the accident.\n2. Request a connection with an attorney.\n3. Discuss the legal options that may be available.\n\nCrash2Claim is an independent media and consumer resource platform, not a law firm, and does not provide legal advice.",
+    "headline": "From Accident to Answers",
+    "description": "Three simple steps",
+    "cta_button": "Learn More"
+  },
+  "angle": "Friction removal. The biggest unspoken objection to contacting anyone after an accident is \"I don't know what happens if I click.\" This answers it before it's asked: three plain steps, each one small, with the viewer in control at every stage. It pairs well with audiences who have engaged with other concepts but not converted, and it sets accurate expectations, which tends to improve lead quality as well as volume."
+}

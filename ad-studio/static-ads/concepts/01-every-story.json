@@ -1,0 +1,20 @@
+{
+  "id": "c2c-static-01-every-story",
+  "concept": "01 — Every Story Deserves to Be Heard",
+  "template": "01-every-story.html",
+  "format": "Premium human-centred photography, cinematic grade, editorial serif",
+  "image_note": "Illustrative image.",
+  "copy": {
+    "headline": "Every accident\nhas a [[story.]]",
+    "sub": "Every story deserves to be heard.",
+    "cta": "Request a Case Evaluation"
+  },
+  "state_copy": { "eyebrow": "{State} drivers" },
+  "meta": {
+    "primary_text": "Every accident has a story, and every story deserves to be heard.\n\nAfter a motor vehicle accident, it can help to talk through what happened with someone who knows the law. Crash2Claim connects people with attorneys who can review their accident and explain their legal options.\n\nCrash2Claim is an independent media and consumer resource platform, not a law firm.",
+    "headline": "Every Story Deserves to Be Heard",
+    "description": "Request a case evaluation",
+    "cta_button": "Learn More"
+  },
+  "angle": "Brand-led empathy. It carries the line from the video campaign (\"Every accident has a story\" / \"Every story deserves to be heard\") so the static and video placements reinforce each other in the same auction. The person in the frame is calm and reflective, not hurt, so the viewer recognises the moment after an accident without being told they were in one. Best as the warm, top-of-funnel control and for retargeting video viewers."
+}

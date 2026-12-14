@@ -1,0 +1,23 @@
+{
+  "id": "c2c-static-03-know-your-options",
+  "concept": "03 — Know Your Options",
+  "template": "03-know-your-options.html",
+  "format": "Light consumer-resource layout, original vector illustration, checklist card",
+  "image_note": "",
+  "copy": {
+    "badge": "Consumer resource",
+    "badge@1x1": "Consumer resource",
+    "headline": "After an accident, know your [[options.]]",
+    "sub": "Crash2Claim helps connect accident victims with attorneys.",
+    "points": ["An independent consumer platform", "Connections with accident attorneys", "You decide what happens next"],
+    "cta": "Request an Evaluation"
+  },
+  "state_copy": { "badge": "{State} consumer resource" },
+  "meta": {
+    "primary_text": "After a motor vehicle accident, it's not always clear what your options are, or who to ask.\n\nCrash2Claim is an independent consumer resource that helps connect accident victims with attorneys. Share a few details, request an evaluation, and decide what's right for you from there.\n\nCrash2Claim is not a law firm and does not provide legal advice.",
+    "headline": "After an Accident, Know Your Options",
+    "description": "An independent consumer resource",
+    "cta_button": "Learn More"
+  },
+  "angle": "Trust and clarity. This one deliberately looks like a consumer guide, not a law-firm ad: light background, a friendly illustration of a fork in the road, plain-language checklist and a visible \"Consumer resource\" label. It speaks to the cautious researcher who is wary of legal advertising and wants to understand the landscape before acting. The checklist itself carries the transparency message (independent platform, you stay in control)."
+}

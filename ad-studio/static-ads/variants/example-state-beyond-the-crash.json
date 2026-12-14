@@ -1,0 +1,5 @@
+{
+  "_about": "Example of a saved state variation. It inherits concept 02 and only switches on the state copy. Render: node tools/render.js variants/example-state-beyond-the-crash.json --out exports-variants",
+  "extends": "../concepts/02-beyond-the-crash.json",
+  "state": "Arizona"
+}

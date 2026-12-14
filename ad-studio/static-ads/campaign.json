@@ -1,0 +1,10 @@
+{
+  "_about": "Shared settings for every static ad. Concept files (concepts/*.json) and variants (variants/*.json) inherit these and override only what changes.",
+  "campaign": "Motor vehicle accident attorney connection (static, Meta)",
+  "url": "Crash2Claim.com",
+  "state": "",
+  "disclaimer": "Crash2Claim is an independent media and consumer resource platform, not a law firm, and does not provide legal advice. Submitting a request does not guarantee attorney representation or any outcome.",
+  "image_note": "",
+  "sizes": ["1x1", "4x5", "9x16"],
+  "dimensions": { "1x1": [1080, 1080], "4x5": [1080, 1350], "9x16": [1080, 1920] }
+}

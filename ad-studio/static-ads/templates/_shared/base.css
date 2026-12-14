@@ -1,0 +1,54 @@
+/* Crash2Claim static ads: shared tokens, fonts and components.
+   Every template links this file. Sizes: body.s-1x1 (1080x1080),
+   body.s-4x5 (1080x1350), body.s-9x16 (1080x1920). */
+@font-face { font-family: "Inter"; font-weight: 100 900; src: url("../../assets/fonts/inter-var.woff2") format("woff2"); }
+@font-face { font-family: "Fraunces"; font-weight: 100 900; src: url("../../assets/fonts/fraunces-var.woff2") format("woff2"); }
+@font-face { font-family: "Fraunces"; font-style: italic; font-weight: 100 900; src: url("../../assets/fonts/fraunces-var-italic.woff2") format("woff2"); }
+@font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; src: url("../../assets/fonts/archivo-var.woff2") format("woff2"); }
+@font-face { font-family: "Anton"; font-weight: 400; src: url("../../assets/fonts/anton.woff2") format("woff2"); }
+
+:root {
+  --navy: #0f2540;
+  --navy-2: #16324f;
+  --navy-deep: #081628;
+  --orange: #ff5a36;
+  --orange-dark: #e8482a;
+  --white: #ffffff;
+  --mist: #d5dfea;
+  --paper: #f3eee5;
+  --ink: #0f2540;
+  --sans: "Inter", system-ui, sans-serif;
+  --serif: "Fraunces", Georgia, serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; overflow: hidden; -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+body { position: relative; font-family: var(--sans); color: var(--white); background: var(--navy); }
+body.s-1x1 { height: 1080px; }
+body.s-4x5 { height: 1350px; }
+body.s-9x16 { height: 1920px; }
+.ad { position: absolute; inset: 0; overflow: hidden; }
+
+/* only render the block for the current size */
+.s-1x1 [data-size]:not([data-size~="1x1"]),
+.s-4x5 [data-size]:not([data-size~="4x5"]),
+.s-9x16 [data-size]:not([data-size~="9x16"]) { display: none !important; }
+
+/* wordmark: Crash2Claim with the orange 2 */
+.wordmark { font-family: var(--sans); font-weight: 800; letter-spacing: -0.025em; line-height: 1; white-space: nowrap; }
+.wordmark b { color: var(--orange); font-weight: 800; }
+
+.accent { color: var(--orange); font-style: inherit; }
+
+/* call to action */
+.cta { display: inline-flex; align-items: center; gap: 0.55em; font-family: var(--sans); font-weight: 700; line-height: 1; white-space: nowrap; border-radius: 999px; }
+.cta svg { width: 0.95em; height: 0.95em; flex: none; }
+
+/* disclosure */
+.disclaimer { font-family: var(--sans); font-weight: 450; line-height: 1.38; letter-spacing: 0; }
+
+/* film grain for photographic concepts */
+.grain::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.11; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 1.2 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+[hidden] { display: none !important; }

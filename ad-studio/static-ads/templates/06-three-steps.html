@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<!-- Concept 06: The Crash2Claim Connection. Navy informational graphic, three connected steps. -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="_shared/base.css">
+<style>
+  body { background: var(--navy); }
+  .bg { position: absolute; inset: 0; background:
+      radial-gradient(800px 600px at 100% 0%, rgba(255,90,54,0.22), rgba(255,90,54,0) 70%),
+      radial-gradient(900px 900px at 0% 100%, rgba(40,90,150,0.35), rgba(40,90,150,0) 70%),
+      linear-gradient(180deg, #102a48, #0b1d33); }
+  .bg::after { content: ""; position: absolute; inset: 0; opacity: 0.5;
+    background-image: radial-gradient(rgba(255,255,255,0.10) 1.6px, transparent 1.7px); background-size: 36px 36px;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 75%); mask-image: linear-gradient(180deg, #000 0%, transparent 75%); }
+  .wrap { position: absolute; display: flex; flex-direction: column; }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .wordmark { color: #fff; }
+  .label { display: inline-flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mist); }
+  .label i { width: 10px; height: 10px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 6px rgba(255,90,54,0.2); }
+  h1 { font-family: "Archivo", var(--sans); font-weight: 800; font-stretch: 112%; text-transform: uppercase; letter-spacing: -0.01em; line-height: 0.95; color: #fff; }
+  .steps { list-style: none; display: grid; position: relative; }
+  .step { position: relative; display: flex; background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.12); border-radius: 24px; }
+  .badge { position: relative; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--orange); color: #fff; box-shadow: 0 10px 26px rgba(255,90,54,0.35); }
+  .badge svg { width: 48%; height: 48%; }
+  .num { font-family: "Archivo", var(--sans); font-weight: 700; font-stretch: 110%; letter-spacing: 0.16em; text-transform: uppercase; color: var(--orange); }
+  .txt { font-weight: 650; color: #fff; line-height: 1.2; letter-spacing: -0.012em; }
+  .icon { display: none; }
+  .cta { justify-content: center; background: var(--orange); color: #fff; box-shadow: 0 16px 36px rgba(255,90,54,0.3); }
+  .disclaimer { color: rgba(213,223,234,0.72); }
+
+  /* 1x1: three columns joined by a dashed line */
+  .s-1x1 .wrap { left: 64px; right: 64px; top: 60px; bottom: 40px; }
+  .s-1x1 .wordmark { font-size: 38px; } .s-1x1 .label { font-size: 19px; }
+  .s-1x1 h1 { font-size: 104px; margin-top: 56px; }
+  .s-1x1 .steps { grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 60px; }
+  .s-1x1 .steps::before { content: ""; position: absolute; left: 60px; right: 60px; top: 84px; border-top: 3px dashed rgba(255,90,54,0.7); }
+  .s-1x1 .step { flex-direction: column; align-items: flex-start; padding: 40px 28px 40px; gap: 22px; background: #12304f; }
+  .s-1x1 .badge { width: 84px; height: 84px; }
+  .s-1x1 .num { font-size: 17px; } .s-1x1 .txt { font-size: 31px; margin-top: 6px; }
+  .s-1x1 .cta { font-size: 32px; padding: 28px 0; margin-top: auto; }
+  .s-1x1 .disclaimer { font-size: 18px; margin-top: 20px; }
+
+  /* 4x5 and 9x16: vertical timeline */
+  .s-4x5 .steps, .s-9x16 .steps { grid-template-columns: 1fr; }
+  .s-4x5 .steps::before, .s-9x16 .steps::before { content: ""; position: absolute; top: 60px; bottom: 60px; border-left: 3px dashed rgba(255,90,54,0.7); }
+  .s-4x5 .step, .s-9x16 .step { align-items: center; }
+
+  .s-4x5 .wrap { left: 68px; right: 68px; top: 66px; bottom: 46px; }
+  .s-4x5 .wordmark { font-size: 40px; } .s-4x5 .label { font-size: 20px; }
+  .s-4x5 h1 { font-size: 104px; margin-top: 58px; }
+  .s-4x5 .steps { gap: 20px; margin-top: 54px; } .s-4x5 .steps::before { left: 76px; }
+  .s-4x5 .step { padding: 26px 30px; gap: 30px; }
+  .s-4x5 .badge { width: 92px; height: 92px; }
+  .s-4x5 .num { font-size: 18px; } .s-4x5 .txt { font-size: 36px; margin-top: 6px; }
+  .s-4x5 .cta { font-size: 34px; padding: 30px 0; margin-top: auto; }
+  .s-4x5 .disclaimer { font-size: 20px; margin-top: 24px; }
+
+  .s-9x16 .wrap { left: 68px; right: 68px; top: 270px; bottom: 340px; }
+  .s-9x16 .wordmark { font-size: 42px; } .s-9x16 .label { font-size: 21px; }
+  .s-9x16 h1 { font-size: 112px; margin-top: 60px; }
+  .s-9x16 .steps { gap: 22px; margin-top: 60px; } .s-9x16 .steps::before { left: 80px; }
+  .s-9x16 .step { padding: 30px 32px; gap: 32px; }
+  .s-9x16 .badge { width: 96px; height: 96px; }
+  .s-9x16 .num { font-size: 19px; } .s-9x16 .txt { font-size: 38px; margin-top: 6px; }
+  .s-9x16 .cta { font-size: 36px; padding: 32px 0; margin-top: auto; }
+  .s-9x16 .disclaimer { font-size: 21px; margin-top: 26px; }
+</style>
+</head><body>
+<div class="ad">
+  <div class="bg"></div>
+  <div class="wrap">
+    <div class="top">
+      <span class="wordmark" data-fit="wordmark">Crash<b>2</b>Claim</span>
+      <span class="label"><i></i><span data-copy="label"></span></span>
+    </div>
+    <h1 data-copy="headline" data-fit="headline"></h1>
+    <ol class="steps" data-copy="steps" data-fit="steps">
+      <template><li class="step"><span class="badge" data-item="icon"></span><span><span class="num">Step <span data-item="i"></span></span><span class="txt" style="display:block" data-item="text"></span></span></li></template>
+    </ol>
+    <span class="cta" data-fit="cta"><span data-copy="cta"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    <p class="disclaimer" data-disclaimer data-fit="disclaimer"></p>
+  </div>
+</div>
+<!-- step icons: referenced by name from the config ("icon": "form" | "connect" | "talk") -->
+<script>
+  window.C2C_ICONS = {
+    form: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 3.5h6v2.5H9zM8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg>',
+    connect: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.6-3.3 2.8-5.3 5.5-5.3s4.9 2 5.5 5.3"/><path d="M18 8v6M15 11h6"/></svg>',
+    talk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h11a2 2 0 0 1 2 2V13a2 2 0 0 1-2 2H9l-4 3.5V15H4a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2z"/><path d="M19.5 9.5H20a2 2 0 0 1 2 2V16a2 2 0 0 1-2 2h-.5v2.5L16.5 18H13"/></svg>'
+  };
+</script>
+<script src="_shared/ad.js"></script>
+<script>
+  document.querySelectorAll(".step .badge").forEach((b, i) => {
+    const steps = ((window.AD || {}).copy || {}).steps || [];
+    const key = (steps[i] && steps[i].icon) || ["form", "connect", "talk"][i] || "form";
+    b.innerHTML = window.C2C_ICONS[key] || "";
+  });
+</script>
+</body></html>
