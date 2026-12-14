@@ -159,20 +159,20 @@
       "note": "Short form of 'courier' for fast edits."
     },
     "mangled": {
-      "in": 65.84,
+      "in": 66.0,
       "out": 70.62,
       "exact_in": true,
       "remove": [
         [
-          68.06,
-          68.76
+          68.52,
+          68.94
         ]
       ],
       "text": "I got out to inspect my vehicle, which I realized was mangled,",
       "emphasis": [
         "mangled,"
       ],
-      "note": "Vehicle damage, not injury. Pause after 'vehicle,' tightened."
+      "note": "Vehicle damage, not injury. Starts after a short 'and'; pause after 'vehicle,' tightened (verified by ear-check transcription)."
     },
     "no_injuries": {
       "in": 99.06,

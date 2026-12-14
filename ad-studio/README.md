@@ -36,6 +36,23 @@ Each render writes to `output/`:
 
 A 29 s ad renders in about 2.5 minutes on 4 CPU cores.
 
+## V2 engine (`"engine": 2`)
+
+V2 ads (`ads/v2/`) use a separate picture track and voice track. This allows J-cuts, L-cuts and silent beats. These are all set independently per ad:
+- captions and geo overlay
+- music style and start time
+- framing and punches per shot
+- transitions per cut
+- layout and grade
+- end-card design
+
+The full option table is in `CAMPAIGN-V2.md`. Code: `studio/timeline.py`, `studio/compose.py`,
+`studio/endcards.py`, `studio/music.py`.
+
+```bash
+python3 -m studio.render ads/v2/b-fast.json --out output/v2
+```
+
 ## How it's organised
 
 ```
