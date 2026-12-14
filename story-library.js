@@ -16,8 +16,14 @@
  *   3. Commit and push. Netlify runs `node tools/build.js` on deploy.
  *
  * FIELDS
- *   slug         URL: /stories/<slug>. Lowercase + hyphens. Never change
- *                it once published (it is the permanent page address).
+ *   slug         The story's permanent ID AND its URL: /stories/<slug>.
+ *                Also used for tracking, status and image file names.
+ *                Lowercase + hyphens, describing the accident, NEVER
+ *                the participant's name (e.g. "rear-ended-at-a-
+ *                crosswalk"). tools/build.js refuses to build if a slug
+ *                contains the participant's name. Never change it once
+ *                published; if you ever must, add 301 redirects for the
+ *                old page and image addresses in netlify.toml.
  *   name         Participant's first name, as they agreed to be shown.
  *   state        U.S. state.
  *   title        Headline (card, page <h1>).
@@ -32,6 +38,15 @@
  *   duration     Real video length "m:ss".
  *   summary      Factual description. Only include what the interview
  *                actually says.
+ *   useYouTubeTitle  Optional. false = the site always uses its own
+ *                title and never imports or stores the YouTube video
+ *                title (privacy: e.g. a display name differs).
+ *   thumbTitle   Optional. Short headline for the branded thumbnail
+ *                (shown in uppercase). Use the exact headline printed
+ *                on the video's YouTube thumbnail. Defaults to title.
+ *   thumbnailPhoto  Optional. Set to false if the YouTube thumbnail
+ *                does not follow the branded template (photo on the
+ *                right 45%); the card then shows the navy panel only.
  *
  * Filled in automatically by tools/build.js (story-status.json), never
  * typed by hand:
@@ -61,7 +76,7 @@
 
   var STORIES = [
     {
-      slug: "auriel-car-totaled-after-minor-damage",
+      slug: "car-totaled-after-minor-damage",
       name: "Auriel",
       state: "Illinois",
       title: "Car Totaled After Minor Damage",
@@ -73,8 +88,9 @@
       summary: "Auriel, from Illinois, had a car declared a total loss after what looked like minor damage. In this full-length interview, Auriel tells the story in their own words.",
     },
     {
-      slug: "max-rear-ended-at-a-crosswalk",
-      name: "Max",
+      slug: "rear-ended-at-a-crosswalk",
+      name: "Mathew",
+      useYouTubeTitle: false,
       state: "Massachusetts",
       title: "Rear-Ended at a Crosswalk",
       accidentType: "Rear-end collision",
@@ -82,10 +98,10 @@
       youtubeId: "wDv6n8mVzOA",
       publishDate: "2026-12-14",
       duration: "2:27",
-      summary: "Max, from Massachusetts, was rear-ended at a crosswalk. In this full-length interview, Max tells the story in their own words.",
+      summary: "Mathew, from Massachusetts, was rear-ended at a crosswalk. In this full-length interview, Mathew tells the story in their own words.",
     },
     {
-      slug: "taylor-hydroplaned-into-a-telephone-pole",
+      slug: "hydroplaned-into-a-telephone-pole",
       name: "Taylor",
       state: "Wisconsin",
       title: "I Hydroplaned Into a Telephone Pole",
@@ -94,6 +110,7 @@
       youtubeId: "goRcD27cXiE",
       publishDate: null,
       duration: "4:43",
+      thumbTitle: "Hydroplaned on Ice",
       summary: "Taylor, from Wisconsin, hydroplaned on ice and crashed into a telephone pole. In this full-length interview, Taylor tells the story in their own words.",
     },
   ];

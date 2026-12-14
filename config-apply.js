@@ -90,12 +90,10 @@ var APPLY_CONFIG = {
   // "Real Stories" / participant testimonial section — INTENTIONALLY
   // EMPTY as of this revision. The section markup and its population
   // script were removed from apply.html entirely (per explicit user
-  // request to pull the single Max placeholder testimonial while the
+  // request to pull the single placeholder testimonial while the
   // desktop layout is being refined); this array is left in place,
   // empty, so the data shape and these notes survive for whenever a
   // proper multi-participant Real Stories section is built later.
-  // images/interviews/max-story.jpg was intentionally left on disk,
-  // unused, for that future round — do not delete it.
   //
   // When restoring: `paid` must ONLY ever be set to true when
   // factually confirmed — it renders the "Paid Participant" badge.

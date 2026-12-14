@@ -8,7 +8,12 @@
  *
  * For live stories it also:
  *   - saves the video's OWN YouTube thumbnail to images/stories/
- *     (never any other image), and
+ *     (never any other image),
+ *   - crops the participant photo out of that same thumbnail (the
+ *     right-hand 45% of the branded 1280x720 template) to
+ *     images/stories/<slug>-photo.jpg, so the website can rebuild the
+ *     branding in HTML (story-cards.js thumbMedia) without showing the
+ *     baked-in logo twice, and
  *   - reads the verified YouTube title, and, when the YOUTUBE_API_KEY
  *     environment variable is set, the verified publication date and
  *     duration (YouTube Data API v3, free quota).
@@ -51,13 +56,17 @@ function fromIsoDuration(iso) {
   return h ? `${h}:${String(min).padStart(2, "0")}:${ss}` : `${min}:${ss}`;
 }
 
+// Image files are named after the story's slug (its name-free ID and
+// URL), because image URLs are public too (og:image, structured data).
+function imgName(story) { return story.slug; }
+
 function haveConvert() {
   try { execFileSync("convert", ["-version"], { stdio: "ignore" }); return true; } catch (e) { return false; }
 }
 
 async function saveThumbnail(story, log) {
-  const big = path.join(IMG_DIR, `${story.slug}.jpg`);
-  const small = path.join(IMG_DIR, `${story.slug}-640.jpg`);
+  const big = path.join(IMG_DIR, `${imgName(story)}.jpg`);
+  const small = path.join(IMG_DIR, `${imgName(story)}-640.jpg`);
   if (fs.existsSync(big) && fs.existsSync(small)) return true;
   fs.mkdirSync(IMG_DIR, { recursive: true });
   let res = await get(`https://i.ytimg.com/vi/${story.youtubeId}/maxresdefault.jpg`);
@@ -78,6 +87,24 @@ async function saveThumbnail(story, log) {
   return true;
 }
 
+// The participant photo is the right-hand 45% of the branded YouTube
+// thumbnail (Taylor's thumbnail is the master template: navy panel
+// 0-704px, photo 704-1280px). Set thumbnailPhoto: false on a story in
+// story-library.js if its thumbnail doesn't follow that template.
+const PHOTO_CROP = "576x720+704+0";
+
+function savePhoto(story, log) {
+  const big = path.join(IMG_DIR, `${imgName(story)}.jpg`);
+  const photo = path.join(IMG_DIR, `${imgName(story)}-photo.jpg`);
+  const small = path.join(IMG_DIR, `${imgName(story)}-photo-320.jpg`);
+  if (fs.existsSync(photo) && fs.existsSync(small)) return true;
+  if (!fs.existsSync(big) || !haveConvert()) return false;
+  execFileSync("convert", [big, "-crop", PHOTO_CROP, "+repage", "-strip", "-quality", "82", photo]);
+  execFileSync("convert", [photo, "-resize", "320x400", "-strip", "-quality", "80", small]);
+  log(`  ${story.slug}: cropped participant photo from its own thumbnail`);
+  return true;
+}
+
 async function resolveStatus(lib, site, prev, log) {
   log = log || console.log;
   const today = todayIn(site.timeZone);
@@ -93,6 +120,7 @@ async function resolveStatus(lib, site, prev, log) {
       uploadDate: before.uploadDate || null,
       duration: before.duration || null,
       thumbnail: null,
+      photo: null,
     };
     const dateReached = !s.publishDate || s.publishDate <= today;
 
@@ -102,7 +130,7 @@ async function resolveStatus(lib, site, prev, log) {
         if (res.ok) {
           const j = await res.json();
           st.videoPublic = true;
-          st.videoTitle = j.title || st.videoTitle;
+          if (s.useYouTubeTitle !== false) st.videoTitle = j.title || st.videoTitle;
         } else if ([401, 403, 404].includes(res.status)) {
           st.videoPublic = false; // private, scheduled or removed
         } else {
@@ -120,7 +148,7 @@ async function resolveStatus(lib, site, prev, log) {
           if (item) {
             st.uploadDate = item.snippet && item.snippet.publishedAt ? item.snippet.publishedAt : st.uploadDate;
             st.duration = fromIsoDuration(item.contentDetails && item.contentDetails.duration) || st.duration;
-            st.videoTitle = (item.snippet && item.snippet.title) || st.videoTitle;
+            if (s.useYouTubeTitle !== false) st.videoTitle = (item.snippet && item.snippet.title) || st.videoTitle;
           } else if (!res.ok) {
             log(`  ${s.slug}: YouTube Data API answered ${res.status}`);
           }
@@ -132,13 +160,22 @@ async function resolveStatus(lib, site, prev, log) {
       st.videoPublic = false;
     }
 
+    // Website-only metadata: never keep a YouTube title for this story
+    // (story-status.json is public).
+    if (s.useYouTubeTitle === false) st.videoTitle = null;
+
     st.live = dateReached && st.videoPublic;
     if (st.live) {
-      let has = fs.existsSync(path.join(IMG_DIR, `${s.slug}.jpg`));
+      let has = fs.existsSync(path.join(IMG_DIR, `${imgName(s)}.jpg`));
       if (!has) {
         try { has = await saveThumbnail(s, log); } catch (e) { log(`  ${s.slug}: thumbnail error ${e.message}`); }
       }
-      if (has) st.thumbnail = `/images/stories/${s.slug}.jpg`;
+      if (has) st.thumbnail = `/images/stories/${imgName(s)}.jpg`;
+      if (has && s.thumbnailPhoto !== false) {
+        let photo = false;
+        try { photo = savePhoto(s, log); } catch (e) { log(`  ${s.slug}: photo crop error ${e.message}`); }
+        if (photo) st.photo = `/images/stories/${imgName(s)}-photo.jpg`;
+      }
     }
     log(`  ${s.slug}: ${st.live ? "LIVE" : "upcoming"}${s.publishDate ? " (date " + s.publishDate + ")" : ""}${st.uploadDate ? ", published " + st.uploadDate : ""}`);
     out.stories[s.slug] = st;
@@ -146,4 +183,4 @@ async function resolveStatus(lib, site, prev, log) {
   return out;
 }
 
-module.exports = { resolveStatus, todayIn, fromIsoDuration };
+module.exports = { resolveStatus, savePhoto, todayIn, fromIsoDuration };
