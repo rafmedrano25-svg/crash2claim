@@ -1,12 +1,12 @@
 /**
- * Damage Repair Estimator — pricing engine
+ * Damage Repair Estimator — pricing engine (Phase 1)
  * -----------------------------------------------------------------
  * Pure function, no DOM and no network. Reads only the pricing
- * config (estimator/pricing.config.js), so rates can change without
- * touching the interface. Works in the browser (window.C2C_ESTIMATE)
- * and in Node (require), for tests.
+ * config (estimator/pricing.config.js), where every range carries
+ * its source. Works in the browser (window.C2C_ESTIMATE) and in Node
+ * (require), for tests.
  *
- * estimate(input, config) -> result
+ * estimate(input, config, opts) -> result
  *   input = {
  *     zones: ["front_bumper", ...],
  *     damage: "scratch" | "dent" | "crack" | "unsure",
@@ -14,14 +14,30 @@
  *     vehicle: { year: 2021, make: "Honda", model: "Civic" },
  *     zip: "33432"
  *   }
+ *   opts.stateForZip: function(zip) -> "FL" (estimator/zip-states.js)
+ *
+ * Method, per damaged area:
+ *   1. Pick the sourced range for the part and damage type
+ *      (parts / labor / paint, or one combined figure when the
+ *      source gives no split). "Not sure" spans the cheapest repair
+ *      to the replacement.
+ *   2. Apply the regional labor index to the labor share (labor,
+ *      paint labor, half of a combined figure). 1.00 until the
+ *      official BLS state wage data is loaded.
+ *   3. Sum the areas. Areas with no verified price are listed for an
+ *      in-person inspection, never guessed.
+ *   4. Repair time comes from the same sources (in-shop working
+ *      days; parts delivery and approvals come on top).
  * -----------------------------------------------------------------
  */
 (function (root) {
   "use strict";
 
+  var COMPONENTS = ["parts", "labor", "paint", "combined"];
+  // Share of each component that is shop labor (regional index applies).
+  var LABOR_SHARE = { parts: 0, labor: 1, paint: 0.5 };
+
   function add(a, b) { return [a[0] + b[0], a[1] + b[1]]; }
-  function mul(a, k) { return [a[0] * k, a[1] * k]; }
-  function mulR(a, r) { return [a[0] * r[0], a[1] * r[1]]; }
   function round(v, to) { return Math.max(0, Math.round(v / to) * to); }
   function roundR(r, to) {
     var lo = round(r[0], to), hi = round(r[1], to);
@@ -29,6 +45,7 @@
     if (hi === lo && hi > 0) hi = lo + to;
     return [lo, hi];
   }
+  function halfUp(v) { return Math.ceil(v * 2) / 2; }
 
   function tierFor(make, cfg) {
     var m = String(make || "").toLowerCase();
@@ -39,96 +56,154 @@
     return "mainstream";
   }
 
-  // Labor hours, part cost and paint hours for one area and damage type.
-  function zoneCost(z, damage) {
-    var zero = [0, 0];
-    if (damage === "crack") return { parts: z.part, hours: z.replaceHours, paint: z.paint ? z.paintHours : zero, replaced: true };
-    var hours = z.repairHours[damage] || z.repairHours.dent;
-    var paintFactor = damage === "scratch" ? 0.75 : 1;
-    return { parts: zero, hours: hours, paint: z.paint ? mul(z.paintHours, paintFactor) : zero, replaced: false };
+  function regionFor(zip, cfg, opts) {
+    var li = cfg.laborIndex || {};
+    var state = opts && opts.stateForZip ? opts.stateForZip(zip) : null;
+    var k = state && li.byState ? li.byState[state] : null;
+    if (typeof k === "number" && k > 0) return { state: state, factor: k, source: li.source, regional: true };
+    return { state: state, factor: 1, source: null, regional: false };
   }
 
-  function estimate(input, cfg) {
+  // The sourced entry for one kind of part and damage type, as
+  // { parts, labor, paint, combined, days, src, ... }.
+  function entryFor(kind, damage, cfg) {
+    var e = kind.all || kind[damage];
+    if (!e) return null;
+    var out = { src: e.src || [], days: e.days, replace: !!e.replace, unpriced: !!e.unpriced, note: e.note, proxy: e.proxy, derived: e.derived };
+    if (e.unpriced) return out;
+    COMPONENTS.forEach(function (c) { if (e[c]) out[c] = e[c].slice(); });
+    if (e.laborHours) {
+      var rate = cfg.laborRate.range;
+      out.labor = add(out.labor || [0, 0], [e.laborHours[0] * rate[0], e.laborHours[1] * rate[1]]);
+      out.src = out.src.concat(cfg.laborRate.src);
+    }
+    return out;
+  }
+  function entryTotal(e) {
+    return COMPONENTS.reduce(function (s, c) { return e[c] ? add(s, e[c]) : s; }, [0, 0]);
+  }
+
+  // "Not sure": from the cheapest priced repair to the replacement.
+  function unsureEntry(kind, cfg) {
+    if (kind.all) return entryFor(kind, "all", cfg);
+    var opts = ["scratch", "dent", "crack"].map(function (d) { return entryFor(kind, d, cfg); }).filter(Boolean);
+    var priced = opts.filter(function (e) { return !e.unpriced; });
+    if (!priced.length) return opts[0] || null;
+    var lo = Infinity, hi = 0, dLo = Infinity, dHi = 0, src = [], proxy = null;
+    priced.forEach(function (e) {
+      var t = entryTotal(e);
+      lo = Math.min(lo, t[0]); hi = Math.max(hi, t[1]);
+      if (e.days) { dLo = Math.min(dLo, e.days[0]); dHi = Math.max(dHi, e.days[1]); }
+      src = src.concat(e.src);
+      if (e.proxy) proxy = e.proxy;
+    });
+    return {
+      combined: [lo, hi], days: [dLo, dHi], src: src, proxy: proxy, spansReplacement: true,
+      replacementUnpriced: opts.some(function (e) { return e.unpriced; }),
+    };
+  }
+
+  function estimate(input, cfg, opts) {
     if (!cfg) throw new Error("pricing config required");
-    var zones = (input.zones || []).filter(function (id) { return cfg.zones[id]; });
+    var zones = (input.zones || []).filter(function (id) { return cfg.zones[id] && cfg.kinds[cfg.zones[id]]; });
     if (!zones.length) throw new Error("select at least one damaged area");
-    var damage = input.damage || "unsure";
+    var damage = ["scratch", "dent", "crack", "unsure"].indexOf(input.damage) !== -1 ? input.damage : "unsure";
     var major = !!input.airbags || input.drivable === false;
     var year = Number(input.vehicle && input.vehicle.year) || null;
     var make = input.vehicle && input.vehicle.make;
     var tier = tierFor(make, cfg);
-    var zipDigit = /^\d{5}$/.test(String(input.zip || "")) ? String(input.zip)[0] : null;
-    var region = zipDigit != null ? cfg.regionByZipFirstDigit[zipDigit] || 1 : 1;
-    var rate = mul(cfg.laborRate, region);
-    var partsK = cfg.tierPartsMultiplier[tier] || 1;
+    var region = regionFor(input.zip, cfg, opts);
+    var combinedShare = cfg.combinedLaborShare == null ? 0.5 : cfg.combinedLaborShare;
 
-    var parts = [0, 0], hours = [0, 0], paintHours = [0, 0];
+    var sums = { parts: [0, 0], labor: [0, 0], paint: [0, 0], combined: [0, 0] };
+    var days = [0, 0], priced = 0;
+    var unpriced = [], proxies = [], sourceIds = {}, notes = [];
+    var anyReplace = false, spansReplacement = false, replacementUnpriced = [];
+    var sensorZones = [];
+
     var perZone = zones.map(function (id) {
-      var z = cfg.zones[id];
-      var c;
-      if (damage === "unsure") {
-        // Not sure: from a repair (dent) to a replacement (crack).
-        var lo = zoneCost(z, "dent"), hi = zoneCost(z, "crack");
-        c = { parts: [lo.parts[0], hi.parts[1]], hours: [Math.min(lo.hours[0], hi.hours[0]), Math.max(lo.hours[1], hi.hours[1])], paint: [lo.paint[0], Math.max(lo.paint[1], hi.paint[1])] };
-      } else {
-        c = zoneCost(z, damage);
+      var kind = cfg.kinds[cfg.zones[id]];
+      var e = damage === "unsure" ? unsureEntry(kind, cfg) : entryFor(kind, damage, cfg);
+      if (kind.sensors) sensorZones.push(id);
+      if (!e || e.unpriced) {
+        unpriced.push({ zone: id, note: e && e.note });
+        return { zone: id, unpriced: true };
       }
-      var p = mul(c.parts, partsK);
-      parts = add(parts, p);
-      hours = add(hours, c.hours);
-      paintHours = add(paintHours, c.paint);
-      return { zone: id, parts: p, hours: c.hours, paintHours: c.paint };
+      e.src.forEach(function (s) { sourceIds[s] = true; });
+      if (e.proxy) proxies.push({ zone: id, note: e.proxy });
+      if (e.replace) anyReplace = true;
+      if (e.spansReplacement) spansReplacement = true;
+      if (e.replacementUnpriced) replacementUnpriced.push(id);
+      if (e.note && notes.indexOf(e.note) === -1) notes.push(e.note);
+      var row = { zone: id, src: e.src };
+      COMPONENTS.forEach(function (c) {
+        if (!e[c]) return;
+        var share = c === "combined" ? combinedShare : LABOR_SHARE[c];
+        var k = 1 + share * (region.factor - 1);
+        var v = [e[c][0] * k, e[c][1] * k];
+        sums[c] = add(sums[c], v);
+        row[c] = v;
+      });
+      if (e.days) {
+        // Areas are worked on together: the longest job sets the pace,
+        // each extra area adds up to half a day at the top of the range.
+        days = [Math.max(days[0], e.days[0]), Math.max(days[1], e.days[1])];
+      }
+      priced++;
+      return row;
     });
+    if (priced > 1) days[1] += 0.5 * (priced - 1);
 
-    if (major) hours = mulR(hours, cfg.majorLaborMultiplier);
-
-    var labor = mulR(hours, rate);
-    var paint = add(mulR(paintHours, rate), mulR(paintHours, cfg.paintMaterialsPerHour));
     var to = cfg.roundTo || 50;
-    parts = roundR(parts, to);
-    labor = roundR(labor, to);
-    paint = roundR(paint, to);
+    var lines = {};
+    COMPONENTS.forEach(function (c) { if (sums[c][1] > 0) lines[c] = roundR(sums[c], to); });
     // The headline range is the sum of the displayed lines.
-    var total = add(add(parts, labor), paint);
+    var total = COMPONENTS.reduce(function (s, c) { return lines[c] ? add(s, lines[c]) : s; }, [0, 0]);
 
-    // Confidence: 3 = high, 2 = medium, 1 = low.
-    var score = 3;
+    // Confidence: 3 = high, 2 = medium, 1 = low. Sourced national
+    // ranges start at medium until real quotes calibrate them.
+    var score = cfg.status === "calibrated" ? 3 : 2;
     var factors = [];
     if (damage === "unsure") { score--; factors.push("unsure_damage"); }
     if (zones.length >= 4) { score--; factors.push("many_areas"); }
     if (major) { score -= 2; factors.push("major_damage"); }
     if (!year || !make) { score--; factors.push("vehicle_unknown"); }
-    if (tier !== "mainstream") factors.push("tier_" + tier);
-    if (damage === "crack") factors.push("replacement_parts");
+    if (tier !== "mainstream") { score--; factors.push("tier_" + tier); }
+    if (unpriced.length) { score--; factors.push("unpriced_areas"); }
+    if (proxies.length) factors.push("proxy_prices");
+    if (replacementUnpriced.length) factors.push("replacement_unpriced");
+    if (damage === "crack" || anyReplace) factors.push("replacement_parts");
+    factors.push(region.regional ? "regional_labor" : "national_rates");
     score = Math.max(1, score);
-    // Lower confidence widens the top of the range.
-    var widen = 1 + (3 - score) * 0.15;
-    total = [total[0], total[1] * widen];
 
     var extras = [];
-    var adas = cfg.extras.adasCalibration;
-    if (year && year >= adas.fromModelYear && zones.some(function (z) { return adas.zones.indexOf(z) !== -1; })) {
-      extras.push({ id: "adas", range: adas.range });
-    }
-    if (input.airbags) extras.push({ id: "airbags", range: cfg.extras.airbags.range });
-    if (input.drivable === false) extras.push({ id: "towing", range: cfg.extras.towing.range });
-    extras.push({ id: "rental", range: cfg.extras.rentalPerDay.range, perDay: true });
+    if (sensorZones.length) extras.push({ id: "calibration", range: cfg.extras.calibration.range, src: cfg.extras.calibration.src });
+    if (input.airbags) extras.push({ id: "airbags", range: null });
+    if (input.drivable === false) extras.push({ id: "towing", range: null });
+    extras.push({ id: "rental", range: null });
     extras.push({ id: "hidden", range: null });
+    if (sensorZones.length) cfg.extras.calibration.src.forEach(function (s) { sourceIds[s] = true; });
+
+    var sources = Object.keys(sourceIds).filter(function (s) { return cfg.sources[s]; })
+      .map(function (s) { var o = cfg.sources[s]; return { id: s, publisher: o.publisher, title: o.title, url: o.url, date: o.date, quality: o.quality }; });
 
     return {
       status: cfg.status,
       configVersion: cfg.version,
-      total: roundR(total, to),
-      parts: parts,
-      labor: labor,
-      paint: paint,
-      laborHours: [Math.round(hours[0] * 10) / 10, Math.round(hours[1] * 10) / 10],
+      total: total,
+      lines: lines,
+      days: priced ? [halfUp(days[0]), halfUp(days[1])] : null,
       confidence: score === 3 ? "high" : score === 2 ? "medium" : "low",
       tier: tier,
       major: major,
+      region: region,
       zones: perZone,
+      unpriced: unpriced,
+      proxies: proxies,
+      notes: notes,
       factors: factors,
       extras: extras,
+      sources: sources,
     };
   }
 

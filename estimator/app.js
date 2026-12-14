@@ -59,24 +59,16 @@
     info: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>',
     shield: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="#2fc98a"/><path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     pin: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     share: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
   };
 
-  // Damage-type illustrations: a painted panel with a tire corner.
-  function panel(inner) {
-    return '<svg class="est-dmg-art" viewBox="0 0 160 100" aria-hidden="true" focusable="false"><defs>' +
-      '<linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9f0f8"/><stop offset="1" stop-color="#b9c9dc"/></linearGradient>' +
-      '<radialGradient id="dg" cx="0.5" cy="0.45" r="0.5"><stop offset="0" stop-color="#8fa4bd"/><stop offset="0.6" stop-color="#c3d1e1"/><stop offset="1" stop-color="#dce6f1" stop-opacity="0"/></radialGradient>' +
-      '</defs><rect width="160" height="100" fill="url(#pg)"/>' +
-      '<path d="M0 30 Q80 18 160 26" stroke="#ffffff" stroke-opacity=".7" stroke-width="3" fill="none"/>' +
-      inner + '<circle cx="168" cy="112" r="44" fill="#1b2533"/><circle cx="168" cy="112" r="26" fill="#3a475a"/></svg>';
+  // Damage-type example images: rendered close-ups of a painted panel
+  // (images/estimator/damage-*.jpg, generated for Crash2Claim; no stock photos).
+  function art(id) {
+    return '<img class="est-dmg-art" src="/images/estimator/damage-' + id + '.jpg?v=20261214-2" alt="" width="600" height="450" decoding="async">';
   }
-  var ART = {
-    scratch: panel('<g stroke-linecap="round" fill="none"><path d="M30 70 L104 36" stroke="#ffffff" stroke-width="2.2"/><path d="M36 76 L112 42" stroke="#7d90a8" stroke-width="1.4"/><path d="M44 78 L118 46" stroke="#ffffff" stroke-width="1.6"/><path d="M52 82 L110 56" stroke="#7d90a8" stroke-width="1"/></g>'),
-    dent: panel('<ellipse cx="80" cy="52" rx="38" ry="26" fill="url(#dg)"/><path d="M50 50 Q80 30 110 48" stroke="#ffffff" stroke-opacity=".8" stroke-width="2" fill="none"/>'),
-    crack: panel('<path d="M18 86 L46 72 L58 76 L78 58 L92 60 L108 40 L124 34 L138 14" stroke="#141d2b" stroke-width="2.6" fill="none" stroke-linejoin="round"/><path d="M78 58 L84 70 M108 40 L100 30" stroke="#141d2b" stroke-width="1.6" fill="none"/>'),
-    unsure: panel('<text x="76" y="72" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="58" fill="#0f2540">?</text>'),
-  };
+  var ART = { scratch: art("scratch"), dent: art("dent"), crack: art("crack"), unsure: art("unsure") };
 
   // ---------- shell ----------
   function progress(n, back) {
@@ -114,7 +106,7 @@
     var hs = view.art.hotspots;
     var spots = Object.keys(hs).map(function (id) {
       var on = S.zones.indexOf(id) !== -1;
-      return '<button type="button" class="est-hot' + (on ? " is-on" : "") + '" data-zone="' + id + '" aria-pressed="' + on + '" aria-label="' + esc(CAR.ZONES[id]) + '" style="left:' + (hs[id][0] / 360 * 100) + "%;top:" + (hs[id][1] / 170 * 100) + '%">' + (on ? ICON.check : ICON.plus) + "</button>";
+      return '<button type="button" class="est-hot' + (on ? " is-on" : "") + '" data-zone="' + id + '" aria-pressed="' + on + '" aria-label="' + esc(CAR.ZONES[id]) + '" style="left:' + (hs[id][0] / CAR.W * 100) + "%;top:" + (hs[id][1] / CAR.H * 100) + '%">' + (on ? ICON.check : ICON.plus) + "</button>";
     }).join("");
     var chips = S.zones.map(function (id) {
       return '<button type="button" class="est-chip" data-zone="' + id + '" aria-label="Remove ' + esc(CAR.ZONES[id]) + '">' + esc(CAR.ZONES[id]) + ICON.x + "</button>";
@@ -169,7 +161,7 @@
         combo("model", "Model", S.model, modelHint, !S.make) +
         '<div class="est-field"><label for="c-zip">ZIP code</label><input id="c-zip" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="postal-code" placeholder="e.g. 33432" value="' + esc(S.zip) + '" data-act="zip"></div>' +
       "</div>" +
-      '<p class="est-note">We use your ZIP code to apply local labor rates. It isn’t shared.</p>' +
+      '<p class="est-note">We use your ZIP code for regional pricing. It isn’t shared.</p>' +
       '<button type="button" class="est-cta" data-act="calc"' + (vehicleReady() ? "" : " disabled") + ">See my estimate</button>";
   }
 
@@ -270,8 +262,8 @@
       "Matched " + S.zones.length + " damaged area" + (S.zones.length === 1 ? "" : "s"),
       "Damage type: " + (dmg ? dmg.label.toLowerCase() : "not sure"),
       "Priced parts for a " + esc(vehicleName()),
-      "Applied labor rates for " + esc(S.zip),
-      "Added paint and materials",
+      "Applied published repair costs",
+      "Added labor, paint and repair time",
     ];
     return progress(4) +
       '<div class="est-calc" role="status" aria-live="polite"><div class="est-spinner" aria-hidden="true"></div>' +
@@ -282,64 +274,152 @@
 
   // ---------- 5. results ----------
   var EXTRA_TEXT = {
-    adas: "Sensor calibration for driver-assist cameras or radar",
-    airbags: "Airbag system replacement",
-    towing: "Towing",
-    rental: "Rental car, per day",
-    hidden: "Hidden damage found once the car is taken apart",
+    calibration: ["Sensor or camera recalibration, if your car has them in this area", null],
+    airbags: ["Airbag replacement", "Priced by a shop"],
+    towing: ["Towing", "Varies"],
+    rental: ["Rental car while it’s repaired", "Check your policy"],
+    hidden: ["Hidden damage found once the car is taken apart", "Varies"],
   };
+  function zoneName(id) { return esc(CAR.ZONES[id] || id); }
   function factorText(f) {
     var make = esc(S.make);
     return {
-      unsure_damage: "You weren’t sure about the damage, so the range covers both a repair and a replacement.",
+      unsure_damage: "You weren’t sure about the damage, so the range runs from a simple repair to a replacement.",
       many_areas: "Several areas are damaged, which widens the range.",
-      major_damage: "Deployed airbags or a car that can’t be driven can mean structural damage. Insurers sometimes decide a car like this is a total loss.",
+      major_damage: "Deployed airbags or a car that can’t be driven can mean structural damage that this range doesn’t include. Insurers sometimes decide a car like this is a total loss.",
       vehicle_unknown: "Without the exact vehicle, parts prices are less certain.",
-      tier_premium: "Parts for " + make + " vehicles usually cost more than average.",
-      tier_luxury: "Parts for " + make + " vehicles usually cost well above average.",
-      tier_economy: "Parts for " + make + " vehicles usually cost less than average.",
+      tier_premium: "These figures are for mainstream cars. Parts and repairs for " + make + " vehicles usually cost more.",
+      tier_luxury: "These figures are for mainstream cars. Parts and repairs for " + make + " vehicles usually cost well above them.",
+      unpriced_areas: "Some areas need an in-person inspection and aren’t included in the total.",
+      proxy_prices: "One area is priced from a similar part because we haven’t verified a source for it yet.",
+      replacement_unpriced: "If a damaged panel has to be replaced rather than repaired, that cost isn’t included.",
       replacement_parts: "Cracked or broken parts are usually replaced rather than repaired.",
+      national_rates: "Labor is based on national averages. Shop rates in your area may be higher or lower.",
+      regional_labor: "Labor is adjusted for typical wages in your state.",
     }[f] || "";
   }
+  function days(d) {
+    if (!d) return "";
+    var f = function (x) { return x === 0.5 ? "½" : String(x).replace(".5", "½"); };
+    if (d[1] <= 0.5) return "Same day";
+    if (d[1] <= 1) return "About a day";
+    return f(d[0]) + "–" + f(d[1]) + " days";
+  }
+
+  var LINES = [
+    ["parts", "Parts", "g", "gear", "#3ccf91"],
+    ["labor", "Labor", "b", "wrench", "#7cc4f2"],
+    ["paint", "Paint &amp; materials", "p", "spray", "#b79cf2"],
+    ["combined", "Repair, all in", "t", "wrench", "#7fd3cf"],
+  ];
 
   function screenResults() {
     var r = result;
     var mid = function (x) { return (x[0] + x[1]) / 2; };
-    var segs = [["parts", "#3ccf91"], ["labor", "#7cc4f2"], ["paint", "#b79cf2"]];
-    var sum = segs.reduce(function (a, s) { return a + mid(r[s[0]]); }, 0) || 1;
-    var bar = segs.map(function (s) { var w = mid(r[s[0]]) / sum * 100; return w > 0 ? '<span style="width:' + w + "%;background:" + s[1] + '"></span>' : ""; }).join("");
+    var present = LINES.filter(function (l) { return r.lines[l[0]]; });
+    var sum = present.reduce(function (a, l) { return a + mid(r.lines[l[0]]); }, 0) || 1;
+    var bar = present.map(function (l) { return '<span style="width:' + (mid(r.lines[l[0]]) / sum * 100) + "%;background:" + l[4] + '"></span>'; }).join("");
     var conf = { high: 3, medium: 2, low: 1 }[r.confidence];
-    var sample = r.status !== "sourced";
+    var beta = r.status !== "calibrated";
+    var hasTotal = r.total[1] > 0;
     var leadsOn = window.C2C_LEADS && (window.C2C_LEADS.available("body_shop").length || window.C2C_LEADS.preview);
     var tradeOn = window.C2C_LEADS && (window.C2C_LEADS.available("trade_in").length || window.C2C_LEADS.preview);
     var mapsUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("auto body shop near " + S.zip);
     var factors = r.factors.map(factorText).filter(Boolean);
-    factors.push("Hidden damage behind panels is common and is only found once a shop takes the car apart.");
+    r.notes.forEach(function (n) { factors.push(esc(n)); });
+    r.proxies.forEach(function (p) { factors.push(zoneName(p.zone) + ": " + esc(p.note)); });
     var extras = r.extras.map(function (x) {
-      return "<li><span>" + EXTRA_TEXT[x.id] + "</span><b>" + (x.range ? range(x.range) : "Varies") + "</b></li>";
+      var t = EXTRA_TEXT[x.id];
+      return "<li><span>" + t[0] + "</span><b>" + (x.range ? range(x.range) : t[1]) + "</b></li>";
+    }).join("");
+    var rows = present.map(function (l) {
+      var sub = l[0] === "combined" ? "<small>Sources give one figure</small>" : "";
+      return '<li><span class="est-ic est-ic--' + l[2] + '">' + ICON[l[3]] + "</span><span>" + l[1] + sub + "</span><b>" + range(r.lines[l[0]]) + "</b></li>";
+    });
+    if (!r.lines.parts && !r.lines.combined && hasTotal) rows.unshift('<li><span class="est-ic est-ic--g">' + ICON.gear + "</span><span>Parts<small>Repaired, not replaced</small></span><b>Usually none</b></li>");
+    if (r.days) rows.push('<li><span class="est-ic est-ic--o">' + ICON.clock + "</span><span>Time in the shop<small>Parts delivery and insurance approval can add time</small></span><b>" + days(r.days) + "</b></li>");
+    var unpriced = r.unpriced.length ? '<p class="est-unpriced">' + ICON.info + "<span><b>Not included:</b> " + r.unpriced.map(function (u) { return zoneName(u.zone); }).join(", ") + ". " + (r.unpriced[0].note ? esc(r.unpriced[0].note) : "Needs an in-person inspection.") + "</span></p>" : "";
+    var sources = r.sources.map(function (s) {
+      return '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + "</a> <span>" + esc(s.publisher) + " · " + esc(s.date) + "</span></li>";
     }).join("");
     return progress(4) +
       '<h1 class="est-h1">Your repair estimate</h1><p class="est-sub">' + esc(vehicleName()) + " • " + esc(S.zip) + "</p>" +
-      '<div class="est-hero"><div class="est-range">' + range(r.total) + "</div>" +
-        '<div class="est-range-label">Illustrative range' + (sample ? ' <span class="est-sample">Sample data</span>' : "") + "</div>" +
-        '<div class="est-tri" aria-hidden="true">' + bar + "</div></div>" +
-      '<ul class="est-break">' +
-        '<li><span class="est-ic est-ic--g">' + ICON.gear + "</span><span>Parts" + (r.parts[1] === 0 ? "<small>Repaired, not replaced</small>" : "") + "</span><b>" + (r.parts[1] === 0 ? "Usually none" : range(r.parts)) + "</b></li>" +
-        '<li><span class="est-ic est-ic--b">' + ICON.wrench + "</span><span>Labor <small>" + r.laborHours[0] + "–" + r.laborHours[1] + " hrs</small></span><b>" + range(r.labor) + "</b></li>" +
-        '<li><span class="est-ic est-ic--p">' + ICON.spray + "</span><span>Paint &amp; materials</span><b>" + range(r.paint) + "</b></li>" +
-      "</ul>" +
+      '<div class="est-hero"><div class="est-range">' + (hasTotal ? range(r.total) : "Inspection needed") + "</div>" +
+        '<div class="est-range-label">' + (r.region.regional ? "Estimated range for your area" : "Estimated range · national averages") + (beta ? ' <span class="est-sample">Beta</span>' : "") + "</div>" +
+        (hasTotal ? '<div class="est-tri" aria-hidden="true">' + bar + "</div>" : "") + "</div>" +
+      (rows.length ? '<ul class="est-break">' + rows.join("") + "</ul>" : "") +
+      unpriced +
       '<p class="est-hint">' + ICON.info + "Hidden damage may change the price.</p>" +
       '<div class="est-conf"><span>Estimate confidence</span><span class="est-meter" aria-hidden="true"><i class="' + (conf >= 1 ? "on" : "") + '"></i><i class="' + (conf >= 2 ? "on" : "") + '"></i><i class="' + (conf >= 3 ? "on" : "") + '"></i></span><b>' + r.confidence.charAt(0).toUpperCase() + r.confidence.slice(1) + "</b></div>" +
       '<a class="est-cta est-cta--link" href="' + mapsUrl + '" target="_blank" rel="noopener" data-act="shops">' + ICON.pin + "Find nearby body shops</a>" +
       (leadsOn ? '<button type="button" class="est-cta est-cta--ghost" data-act="lead" data-cat="body_shop">Get quotes from local shops</button>' : "") +
       (tradeOn ? '<button type="button" class="est-cta est-cta--ghost" data-act="lead" data-cat="trade_in">Explore trade-in options</button>' : "") +
       (leadsOn || tradeOn ? '<p class="est-trust">' + ICON.shield + "You choose who contacts you.</p>" : "") +
+      feedbackCard() +
       '<details class="est-more"><summary>What could add to the cost</summary><ul class="est-extras">' + extras + "</ul></details>" +
       '<details class="est-more"><summary>What affects this estimate</summary><ul class="est-factors">' + factors.map(function (f) { return "<li>" + f + "</li>"; }).join("") + "</ul></details>" +
+      '<details class="est-more est-method"><summary>How we calculate this</summary>' +
+        "<p>Each damaged area uses published repair-cost ranges for that part and type of damage. Labor rates come from national industry surveys of body-shop rates" + (r.region.regional ? ", adjusted with state wage data" : "") + ". We add the areas together and round to the nearest $50. These ranges aren’t yet checked against real repair invoices; quotes people share with us will be used to do that.</p>" +
+        "<p><b>Sources used for this estimate</b></p><ul class=\"est-sources\">" + sources + "</ul>" +
+        '<p class="est-ver">Pricing data version ' + esc(r.configVersion) + "</p></details>" +
       '<div class="est-actions"><button type="button" class="est-link" data-act="share">' + ICON.share + 'Save or share</button><button type="button" class="est-link" data-act="restart">Start over</button></div>' +
       '<p class="est-toast" role="status" aria-live="polite"></p>' +
       '<p class="est-disclaimer">This is an estimate, not a repair quote or an insurance appraisal. Actual costs depend on an in-person inspection.' +
-      (sample ? " <strong>Preview: these figures use sample rates, not real repair-cost data.</strong>" : "") + "</p>";
+      (beta ? " <strong>Beta: ranges come from published cost guides and industry surveys and haven’t yet been checked against real invoices.</strong>" : "") + "</p>";
+  }
+
+  // ---------- optional: share a real repair quote ----------
+  var FB = { endpoint: "/.netlify/functions/estimate-feedback", version: "fb-2026-12-14", state: "closed", opened: 0,
+    consent: "Crash2Claim may store this quote amount and my answers, without my name or contact details, to improve repair estimates." };
+  function feedbackCard() {
+    if (FB.state === "sent") return '<div class="est-fb est-fb--done" role="status">' + ICON.check + "<span>Thanks. Your quote will help make these estimates more accurate.</span></div>";
+    var head = '<div class="est-fb"><p class="est-fb-title">Already have a repair quote?</p><p class="est-fb-text">Share the total to help make these estimates more accurate. No name or contact details needed.</p>';
+    if (FB.state !== "open") return head + '<button type="button" class="est-link est-fb-open" data-act="fb-open">Share my quote</button></div>';
+    var money = function (id, label, req) {
+      return '<div class="est-field"><label for="' + id + '">' + label + '</label><div class="est-money"><span aria-hidden="true">$</span><input id="' + id + '" name="' + id + '" inputmode="numeric" autocomplete="off"' + (req ? " required" : "") + "></div></div>";
+    };
+    return head + '<form class="est-fb-form" data-act="fb-form" novalidate>' +
+      money("fb-total", "Quote total", true) +
+      '<div class="est-field"><label for="fb-source">Who gave you the quote?</label><select id="fb-source" name="fb-source" required><option value="">Select one</option><option value="independent_shop">Independent body shop</option><option value="dealer">Dealership</option><option value="insurance">Insurance appraiser</option><option value="other">Other</option></select></div>' +
+      '<div class="est-field"><label for="fb-replaced">Does it replace any parts?</label><select id="fb-replaced" name="fb-replaced"><option value="unsure">Not sure</option><option value="yes">Yes</option><option value="no">No, repair only</option></select></div>' +
+      '<details class="est-fb-split"><summary>Add the breakdown (optional)</summary><div class="est-fields">' + money("fb-parts", "Parts") + money("fb-labor", "Labor") + money("fb-paint", "Paint &amp; materials") + "</div></details>" +
+      '<div class="lead-hp" aria-hidden="true"><label>Company <input name="company" tabindex="-1" autocomplete="off"></label></div>' +
+      '<label class="est-fb-consent"><input type="checkbox" name="fb-consent" required> <span>' + FB.consent + "</span></label>" +
+      '<p class="est-fb-err" role="alert"></p>' +
+      '<button type="submit" class="est-cta est-cta--ghost">Send quote</button></form></div>';
+  }
+  function feedbackSubmit(form) {
+    var err = form.querySelector(".est-fb-err");
+    var val = function (n) { var el = form.elements[n]; return el ? String(el.value || "").trim() : ""; };
+    var num = function (v) { return v === "" ? "" : Number(v.replace(/[$,\s]/g, "")); };
+    var total = num(val("fb-total"));
+    var fail = function (m) { err.textContent = m; };
+    if (!(total >= 50 && total <= 100000)) return fail("Enter the quote total in dollars, between $50 and $100,000.");
+    if (!val("fb-source")) return fail("Choose who gave you the quote.");
+    if (!form.elements["fb-consent"].checked) return fail("Please tick the box to agree before sending.");
+    var split = ["parts", "labor", "paint"].map(function (k) { return num(val("fb-" + k)); });
+    if (split.some(function (x) { return x !== "" && !(x >= 0); })) return fail("Breakdown amounts must be numbers.");
+    if (split.reduce(function (s, x) { return s + (x || 0); }, 0) > total * 1.05) return fail("The breakdown adds up to more than the total.");
+    var attr = typeof getAttribution === "function" ? (getAttribution() || {}) : {};
+    var payload = {
+      quoteTotal: total, parts: split[0], labor: split[1], paint: split[2],
+      quoteSource: val("fb-source"), replaced: val("fb-replaced") || "unsure",
+      consent: true, consentVersion: FB.version, company: val("company"), elapsedMs: Date.now() - FB.opened,
+      estimate: { zones: S.zones, damage: S.damage, airbags: S.airbags, drivable: S.drivable, year: S.year, make: S.make, model: S.model,
+        zip3: String(S.zip).slice(0, 3), predictedLow: result.total[0], predictedHigh: result.total[1], confidence: result.confidence, configVersion: result.configVersion },
+      attribution: { utm_source: attr.utm_source, utm_medium: attr.utm_medium, utm_campaign: attr.utm_campaign },
+    };
+    var btn = form.querySelector('[type="submit"]');
+    btn.disabled = true; fail("");
+    fetch(FB.endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+      .then(function (res) { return res.json().catch(function () { return {}; }).then(function (b) { return { ok: res.ok, status: res.status, body: b }; }); })
+      .then(function (r) {
+        track("estimator_feedback_submit", { result: r.ok ? "ok" : String(r.status), quote_source: payload.quoteSource, has_split: split.some(function (x) { return x !== ""; }) });
+        if (r.ok) { FB.state = "sent"; var card = form.closest(".est-fb"); if (card) card.outerHTML = feedbackCard(); return; }
+        btn.disabled = false;
+        fail(r.status === 503 ? "Quote sharing isn’t switched on yet in this preview. Nothing was sent." : r.status === 429 ? "Too many tries. Please wait a few minutes." : "Something went wrong. Please check the amounts and try again.");
+      })
+      .catch(function () { btn.disabled = false; fail("We couldn’t connect. Please try again."); });
   }
 
   // ---------- state in the URL (save / share) ----------
@@ -361,7 +441,7 @@
   }
 
   function compute() {
-    result = ENGINE.estimate({ zones: S.zones, damage: S.damage, airbags: S.airbags, drivable: S.drivable, vehicle: { year: S.year, make: S.make, model: S.model }, zip: S.zip }, PRICING);
+    result = ENGINE.estimate({ zones: S.zones, damage: S.damage, airbags: S.airbags, drivable: S.drivable, vehicle: { year: S.year, make: S.make, model: S.model }, zip: S.zip }, PRICING, { stateForZip: window.C2C_ZIPSTATE && window.C2C_ZIPSTATE.stateForZip });
     return result;
   }
 
@@ -425,14 +505,25 @@
         });
         break;
       case "share": share(); break;
+      case "fb-open":
+        FB.state = "open"; FB.opened = Date.now();
+        var card = t.closest(".est-fb");
+        if (card) { card.outerHTML = feedbackCard(); var tot = document.getElementById("fb-total"); if (tot) tot.focus(); }
+        track("estimator_feedback_open", {});
+        break;
       case "restart":
         track("estimator_restart", {});
+        FB.state = "closed";
         S.zones = []; S.damage = null; S.airbags = false; S.drivable = true; S.view = 0;
         S.photos.forEach(function (ph) { URL.revokeObjectURL(ph.url); }); S.photos = [];
         try { history.replaceState(null, "", location.pathname + location.search); } catch (e2) {}
         go(0);
         break;
     }
+  });
+
+  root.addEventListener("submit", function (e) {
+    if (e.target.getAttribute("data-act") === "fb-form") { e.preventDefault(); feedbackSubmit(e.target); }
   });
 
   root.addEventListener("change", function (e) {
@@ -452,6 +543,8 @@
     }
   });
   root.addEventListener("input", function (e) {
+    var fbErr = e.target.closest && e.target.closest(".est-fb-form") && root.querySelector(".est-fb-err");
+    if (fbErr) fbErr.textContent = "";
     if (e.target.getAttribute("data-act") === "zip") {
       e.target.value = e.target.value.replace(/\D/g, "").slice(0, 5);
       S.zip = e.target.value;
