@@ -17,6 +17,12 @@
     "Porsche", "Ram", "Rivian", "Subaru", "Tesla", "Toyota", "Volkswagen", "Volvo",
   ];
 
+  var MOTO_MAKES = [
+    "Aprilia", "BMW", "Can-Am", "Ducati", "Harley-Davidson", "Honda", "Husqvarna", "Indian", "Kawasaki", "KTM",
+    "Moto Guzzi", "Royal Enfield", "Suzuki", "Triumph", "Yamaha", "Zero",
+  ];
+  function makesFor(type) { return type === "motorcycle" ? MOTO_MAKES : MAKES; }
+
   var FIRST_YEAR = 1995;
   function years() {
     var out = [];
@@ -25,11 +31,12 @@
   }
 
   var cache = {};
-  function fetchModels(make, year) {
-    var key = make + "|" + year;
+  function fetchModels(make, year, type) {
+    var moto = type === "motorcycle";
+    var key = make + "|" + year + "|" + (moto ? "m" : "");
     if (cache[key]) return Promise.resolve(cache[key]);
     var url = "https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMakeYear/make/" +
-      encodeURIComponent(make) + "/modelyear/" + encodeURIComponent(year) + "?format=json";
+      encodeURIComponent(make) + "/modelyear/" + encodeURIComponent(year) + (moto ? "/vehicletype/motorcycle" : "") + "?format=json";
     var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 5000);
     return fetch(url, ctrl ? { signal: ctrl.signal } : {})
@@ -46,7 +53,7 @@
       .catch(function () { clearTimeout(timer); return null; });
   }
 
-  var api = { MAKES: MAKES, years: years, fetchModels: fetchModels };
+  var api = { MAKES: MAKES, MOTO_MAKES: MOTO_MAKES, makesFor: makesFor, years: years, fetchModels: fetchModels };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.C2C_VEHICLES = api;
 })(this);

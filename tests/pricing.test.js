@@ -108,4 +108,19 @@ t("labor index: writes between the config markers and the config still loads", (
   const c = require(tmp); assert.strictEqual(c.laborIndex.byState.FL, 0.95); assert.strictEqual(c.laborIndex.source, "test source");
   assert.strictEqual(estimate(base, c, { stateForZip }).region.regional, true);
 });
+
+// Vehicle types
+const CAR = require("../estimator/vehicle-art.js");
+t("every vehicle type's areas are in the pricing config", () => {
+  CAR.TYPE_IDS.forEach((type) => CAR.TYPES[type].zones.forEach((z) => assert(cfg.zones[z], type + ": " + z)));
+});
+t("motorcycle areas are never priced", () => {
+  const r = e({ zones: ["moto_tank", "moto_fairing"], vehicle: { type: "motorcycle", year: 2021, make: "Honda", model: "CBR500R" } });
+  assert.deepStrictEqual(r.total, [0, 0]); assert.strictEqual(r.unpriced.length, 2); assert.strictEqual(r.vehicleType, "motorcycle");
+});
+t("SUV and pickup: same sourced ranges, lower confidence with a note", () => {
+  const suv = e({ zones: ["liftgate"], damage: "dent", vehicle: { type: "suv", year: 2021, make: "Honda", model: "CR-V" } });
+  assert.deepStrictEqual(suv.total, [150, 1000]); assert(suv.factors.includes("large_vehicle")); assert.strictEqual(suv.confidence, "low");
+  assert.strictEqual(e({ zones: ["tailgate"], damage: "crack", vehicle: { type: "pickup" } }).unpriced.length, 1);
+});
 console.log(n + " passed");

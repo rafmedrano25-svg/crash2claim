@@ -10,22 +10,27 @@
  * uploaded or analysed.
  *
  * Tracking (no personal data, ZIP never sent): estimator_view,
- * estimator_start, estimator_step_complete {step},
- * estimator_result_view {...}, estimator_shops_click,
- * estimator_share {method}, estimator_restart.
+ * estimator_start, estimator_vehicle_type, estimator_step_complete,
+ * estimator_result_view, estimate_completed, estimator_edit,
+ * estimator_share, estimator_restart, estimator_feedback_open/submit.
+ * Sponsored options: monetization_section_viewed,
+ * offer_category_impression, advertiser_impression, advertiser_click,
+ * repair_shop_click / vehicle_buyout_click / auto_insurance_click,
+ * advertiser_call_clicked, with {category, advertiser_id,
+ * campaign_id, position, vehicle_type, damage_bucket, traffic_source}.
  * -----------------------------------------------------------------
  */
 (function () {
   "use strict";
 
-  var CAR = window.C2C_CAR, PRICING = window.C2C_PRICING, ENGINE = window.C2C_ESTIMATE, VEH = window.C2C_VEHICLES;
+  var CAR = window.C2C_CAR, OART = window.C2C_OFFER_ART, PRICING = window.C2C_PRICING, ENGINE = window.C2C_ESTIMATE, VEH = window.C2C_VEHICLES;
   var root = document.getElementById("est");
   if (!root || !CAR || !PRICING || !ENGINE || !VEH) return;
   var track = function (e, p) { if (window.C2C_TRACK) window.C2C_TRACK(e, p || {}); };
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var S = {
-    step: 0, view: 0, zones: [], photos: [], damage: null, airbags: false, drivable: true,
+    step: 0, vtype: "sedan", view: 0, zones: [], photos: [], damage: null, airbags: false, drivable: true,
     year: "", make: "", model: "", zip: "", models: null, modelsState: "idle", started: false,
   };
   var result = null;
@@ -60,6 +65,9 @@
     shield: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="#2fc98a"/><path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     pin: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
     clock: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+    out: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
     share: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
   };
 
@@ -81,6 +89,7 @@
 
   function render(dir) {
     var html = [screenDamage, screenSeverity, screenVehicle, screenCalculating, screenResults][S.step]();
+    root.classList.toggle("is-results", S.step === 4);
     root.innerHTML = '<div class="est-screen' + (dir ? " est-in-" + dir : "") + '">' + html + "</div>";
     // Animate the progress bar from its previous width.
     var bar = root.querySelector(".est-bar span");
@@ -101,8 +110,27 @@
   }
 
   // ---------- 1. damage areas ----------
+  function views() { return CAR.viewsFor(S.vtype); }
+  function typeSelector() {
+    return '<div class="est-types" role="radiogroup" aria-label="Vehicle type">' + CAR.TYPE_IDS.map(function (t) {
+      var on = S.vtype === t;
+      return '<button type="button" role="radio" aria-checked="' + on + '" class="est-type' + (on ? " is-on" : "") + '" data-act="vtype" data-v="' + t + '">' + CAR.ICONS[t] + "<span>" + esc(CAR.TYPES[t].label) + "</span></button>";
+    }).join("") + "</div>";
+  }
+  function setType(t) {
+    if (!CAR.TYPES[t] || t === S.vtype) return;
+    var was = S.vtype;
+    S.vtype = t; S.view = 0;
+    S.zones = S.zones.filter(function (z) { return CAR.TYPES[t].zones.indexOf(z) !== -1; });
+    if ((was === "motorcycle") !== (t === "motorcycle")) { S.make = ""; S.model = ""; S.models = null; }
+    if (t === "motorcycle") S.airbags = false;
+    track("estimator_vehicle_type", { vehicle_type: t });
+    render();
+    var b = root.querySelector('[data-act="vtype"][data-v="' + t + '"]');
+    if (b) b.focus();
+  }
   function screenDamage() {
-    var view = CAR.VIEWS[S.view];
+    var view = views()[S.view] || views()[0];
     var hs = view.art.hotspots;
     var spots = Object.keys(hs).map(function (id) {
       var on = S.zones.indexOf(id) !== -1;
@@ -115,8 +143,9 @@
       return '<div class="est-thumb"><img src="' + p.url + '" alt="Damage photo ' + (i + 1) + '"><button type="button" data-act="rm-photo" data-i="' + i + '" aria-label="Remove photo ' + (i + 1) + '">' + ICON.x + "</button></div>";
     }).join("");
     return progress(1) +
-      '<h1 class="est-h1">Where’s the damage?</h1><p class="est-sub">Tap all areas that apply.</p>' +
-      '<div class="est-stage"><div class="est-car">' + CAR.svg(view, S.zones) + spots + "</div>" +
+      '<h1 class="est-h1">Where’s the damage?</h1><p class="est-sub">Choose your vehicle, then tap all areas that apply.</p>' +
+      typeSelector() +
+      '<div class="est-stage"><div class="est-car est-car--' + S.vtype + '">' + CAR.svg(view, S.zones) + spots + "</div>" +
       '<div class="est-rotate"><button type="button" data-act="rot" data-d="-1" aria-label="Rotate left">' + ICON.rotL + '</button><span aria-live="polite">' + esc(view.label) + '</span><button type="button" data-act="rot" data-d="1" aria-label="Rotate right">' + ICON.rotR + "</button></div></div>" +
       '<div class="est-chips" aria-live="polite">' + chips + "</div>" +
       '<label class="est-photos"><input type="file" accept="image/*" multiple data-act="photos"><span class="est-photos-icon">' + ICON.camera + '</span><span><strong>Add photos</strong><small>Optional · they stay on your phone</small></span></label>' +
@@ -139,7 +168,7 @@
     return progress(2, true) +
       '<h1 class="est-h1">How bad is it?</h1>' +
       '<div class="est-dmg-grid">' + cards + "</div>" +
-      seg("airbags", "Airbags deployed?", S.airbags) + seg("drivable", "Still drivable?", S.drivable) +
+      (S.vtype === "motorcycle" ? "" : seg("airbags", "Airbags deployed?", S.airbags)) + seg("drivable", S.vtype === "motorcycle" ? "Still rideable?" : "Still drivable?", S.drivable) +
       '<button type="button" class="est-cta" data-act="next"' + (S.damage ? "" : " disabled") + ">Continue</button>";
   }
 
@@ -177,7 +206,7 @@
     var want = S.make + S.year;
     var input = document.getElementById("c-model");
     if (input) input.placeholder = "Loading models…";
-    VEH.fetchModels(S.make, S.year).then(function (list) {
+    VEH.fetchModels(S.make, S.year, S.vtype).then(function (list) {
       if (want !== S.make + S.year) return;
       S.models = list;
       S.modelsState = list ? "ready" : "failed";
@@ -187,7 +216,7 @@
   }
 
   function bindCombos() {
-    setupCombo("make", function () { return VEH.MAKES; }, function (v) {
+    setupCombo("make", function () { return VEH.makesFor(S.vtype); }, function (v) {
       if (v !== S.make) { S.make = v; S.model = ""; var m = document.getElementById("c-model"); if (m) { m.value = ""; m.disabled = !v; } loadModels(); }
       syncVehicleCta();
     }, true);
@@ -261,7 +290,7 @@
     var steps = [
       "Matched " + S.zones.length + " damaged area" + (S.zones.length === 1 ? "" : "s"),
       "Damage type: " + (dmg ? dmg.label.toLowerCase() : "not sure"),
-      "Priced parts for a " + esc(vehicleName()),
+      "Looked up repair costs for a " + esc(vehicleName()),
       "Applied published repair costs",
       "Added labor, paint and repair time",
     ];
@@ -322,9 +351,6 @@
     var conf = { high: 3, medium: 2, low: 1 }[r.confidence];
     var beta = r.status !== "calibrated";
     var hasTotal = r.total[1] > 0;
-    var leadsOn = window.C2C_LEADS && (window.C2C_LEADS.available("body_shop").length || window.C2C_LEADS.preview);
-    var tradeOn = window.C2C_LEADS && (window.C2C_LEADS.available("trade_in").length || window.C2C_LEADS.preview);
-    var mapsUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("auto body shop near " + S.zip);
     var factors = r.factors.map(factorText).filter(Boolean);
     r.notes.forEach(function (n) { factors.push(esc(n)); });
     r.proxies.forEach(function (p) { factors.push(zoneName(p.zone) + ": " + esc(p.note)); });
@@ -342,30 +368,142 @@
     var sources = r.sources.map(function (s) {
       return '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + "</a> <span>" + esc(s.publisher) + " · " + esc(s.date) + "</span></li>";
     }).join("");
-    return progress(4) +
-      '<h1 class="est-h1">Your repair estimate</h1><p class="est-sub">' + esc(vehicleName()) + " • " + esc(S.zip) + "</p>" +
-      '<div class="est-hero"><div class="est-range">' + (hasTotal ? range(r.total) : "Inspection needed") + "</div>" +
-        '<div class="est-range-label">' + (r.region.regional ? "Estimated range for your area" : "Estimated range · national averages") + (beta ? ' <span class="est-sample">Beta</span>' : "") + "</div>" +
-        (hasTotal ? '<div class="est-tri" aria-hidden="true">' + bar + "</div>" : "") + "</div>" +
-      (rows.length ? '<ul class="est-break">' + rows.join("") + "</ul>" : "") +
-      unpriced +
-      '<p class="est-hint">' + ICON.info + "Hidden damage may change the price.</p>" +
-      '<div class="est-conf"><span>Estimate confidence</span><span class="est-meter" aria-hidden="true"><i class="' + (conf >= 1 ? "on" : "") + '"></i><i class="' + (conf >= 2 ? "on" : "") + '"></i><i class="' + (conf >= 3 ? "on" : "") + '"></i></span><b>' + r.confidence.charAt(0).toUpperCase() + r.confidence.slice(1) + "</b></div>" +
-      '<a class="est-cta est-cta--link" href="' + mapsUrl + '" target="_blank" rel="noopener" data-act="shops">' + ICON.pin + "Find nearby body shops</a>" +
-      (leadsOn ? '<button type="button" class="est-cta est-cta--ghost" data-act="lead" data-cat="body_shop">Get quotes from local shops</button>' : "") +
-      (tradeOn ? '<button type="button" class="est-cta est-cta--ghost" data-act="lead" data-cat="trade_in">Explore trade-in options</button>' : "") +
-      (leadsOn || tradeOn ? '<p class="est-trust">' + ICON.shield + "You choose who contacts you.</p>" : "") +
+    var side = CAR.viewsFor(S.vtype).filter(function (v) { return v.id === "left"; })[0];
+    return '<div class="est-rtop"><span class="est-rtitle">Your estimate</span><button type="button" class="est-link est-edit" data-act="edit">Edit estimate</button></div>' +
+      '<section class="est-sum">' +
+        '<div class="est-sum-main">' +
+          '<p class="est-sum-veh"><b>' + esc(vehicleName()) + '</b><span aria-hidden="true">•</span><b>' + esc(S.zip) + "</b></p>" +
+          '<p class="est-range-label">' + (r.region.regional ? "Regional estimate" : "National estimate") + (beta ? " · Beta" : "") + "</p>" +
+          '<h1 class="est-sum-h">Estimated repair cost</h1>' +
+          '<div class="est-range">' + (hasTotal ? range(r.total) : "Inspection needed") + "</div>" +
+          '<details class="est-bd"' + (hasTotal ? "" : " open") + '><summary>View breakdown' + ICON.chev + "</summary>" +
+            (hasTotal ? '<div class="est-tri" aria-hidden="true">' + bar + "</div>" : "") +
+            (rows.length ? '<ul class="est-break">' + rows.join("") + "</ul>" : "") +
+            unpriced +
+            '<p class="est-hint">' + ICON.info + "Hidden damage may change the price.</p>" +
+            '<div class="est-conf"><span>Estimate confidence</span><span class="est-meter" aria-hidden="true"><i class="' + (conf >= 1 ? "on" : "") + '"></i><i class="' + (conf >= 2 ? "on" : "") + '"></i><i class="' + (conf >= 3 ? "on" : "") + '"></i></span><b>' + r.confidence.charAt(0).toUpperCase() + r.confidence.slice(1) + "</b></div>" +
+          "</details>" +
+        "</div>" +
+        (side ? '<div class="est-sum-art" aria-hidden="true">' + CAR.svg(side, S.zones) + "</div>" : "") +
+      "</section>" +
+      '<section class="est-offers" aria-labelledby="est-offers-h" hidden></section>' +
       feedbackCard() +
       '<details class="est-more"><summary>What could add to the cost</summary><ul class="est-extras">' + extras + "</ul></details>" +
       '<details class="est-more"><summary>What affects this estimate</summary><ul class="est-factors">' + factors.map(function (f) { return "<li>" + f + "</li>"; }).join("") + "</ul></details>" +
       '<details class="est-more est-method"><summary>How we calculate this</summary>' +
         "<p>Each damaged area uses published repair-cost ranges for that part and type of damage. Labor rates come from national industry surveys of body-shop rates" + (r.region.regional ? ", adjusted with state wage data" : "") + ". We add the areas together and round to the nearest $50. These ranges aren’t yet checked against real repair invoices; quotes people share with us will be used to do that.</p>" +
-        "<p><b>Sources used for this estimate</b></p><ul class=\"est-sources\">" + sources + "</ul>" +
+        (sources ? "<p><b>Sources used for this estimate</b></p><ul class=\"est-sources\">" + sources + "</ul>" : "") +
         '<p class="est-ver">Pricing data version ' + esc(r.configVersion) + "</p></details>" +
       '<div class="est-actions"><button type="button" class="est-link" data-act="share">' + ICON.share + 'Save or share</button><button type="button" class="est-link" data-act="restart">Start over</button></div>' +
       '<p class="est-toast" role="status" aria-live="polite"></p>' +
       '<p class="est-disclaimer">This is an estimate, not a repair quote or an insurance appraisal. Actual costs depend on an in-person inspection.' +
       (beta ? " <strong>Beta: ranges come from published cost guides and industry surveys and haven’t yet been checked against real invoices.</strong>" : "") + "</p>";
+  }
+
+  // ---------- sponsored options (advertisers come from the server) ----------
+  // Which advertisers show, and their tracked links, are decided by
+  // netlify/functions/offers.js; this only draws the cards and counts
+  // views and clicks (no personal data).
+  var OFFERS = { endpoint: "/.netlify/functions/offers", data: null, seen: {}, observer: null };
+  var OFFER_TEXT = {
+    repair: { title: "Repair your car", event: "repair_shop_click" },
+    buyout: { title: "Sell your damaged car", event: "vehicle_buyout_click" },
+    insurance: { title: "Compare auto insurance", event: "auto_insurance_click", sub: "Future coverage" },
+  };
+  function trafficSource() {
+    var a = typeof getAttribution === "function" ? (getAttribution() || {}) : {};
+    return String(a.utm_source || "direct").slice(0, 40);
+  }
+  function estimateMid() { return result && result.total[1] > 0 ? Math.round((result.total[0] + result.total[1]) / 2) : null; }
+  function offerProps(cat, ad, pos) {
+    return {
+      category: cat, advertiser_id: ad ? ad.id : undefined, campaign_id: ad ? ad.campaignId : undefined, position: pos,
+      vehicle_type: S.vtype, damage_bucket: OFFERS.data ? OFFERS.data.bucket : undefined, traffic_source: trafficSource(),
+      sample: ad && ad.demo ? true : undefined,
+    };
+  }
+  function offerCard(c, ad) {
+    var t = OFFER_TEXT[c.category];
+    var noun = S.vtype === "motorcycle" ? "motorcycle" : "car";
+    var title = c.category === "insurance" ? (S.vtype === "motorcycle" ? "Compare insurance" : t.title) : t.title.replace("car", noun);
+    var sub = [esc(ad.name)];
+    if (ad.location) sub.push(esc(ad.location));
+    if (t.sub) sub.push(t.sub);
+    var points = (ad.sellingPoints || []).slice(0, 3).map(function (p) { return "<li>" + ICON.check + esc(p) + "</li>"; }).join("");
+    var rating = ad.rating ? '<p class="est-offer-rating"><span aria-hidden="true">★</span> ' + esc(ad.rating.value) + (ad.rating.count ? " (" + esc(ad.rating.count) + " " + esc(ad.rating.source) + " reviews)" : " on " + esc(ad.rating.source)) + "</p>" : "";
+    var art = ad.logo ? '<img src="' + esc(ad.logo) + '" alt="' + esc(ad.name) + ' logo" loading="lazy">' : (OART ? OART.ART[c.category] : "");
+    var attrs = ' data-cat="' + c.category + '" data-adv="' + esc(ad.id) + '" data-pos="' + c.position + '"';
+    var href = ad.clickUrl ? ad.clickUrl + (ad.clickUrl.indexOf("?") === -1 ? "?" : "&") + "p=" + c.position + "&src=" + encodeURIComponent(trafficSource()) : "";
+    var cta = href
+      ? '<a class="est-offer-cta" href="' + esc(href) + '" target="_blank" rel="sponsored noopener" data-act="offer"' + attrs + ">" + esc(ad.ctaText) + ICON.out + "</a>"
+      : '<button type="button" class="est-offer-cta" data-act="offer"' + attrs + ">" + esc(ad.ctaText) + ICON.out + "</button>";
+    var call = ad.phone ? '<a class="est-offer-call" href="tel:' + esc(ad.phone.tel) + '" data-act="offer-call"' + attrs + ">" + ICON.phone + "Call " + esc(ad.phone.display) + "</a>" : "";
+    return '<article class="est-offer est-offer--' + c.category + '"' + attrs + ">" +
+      '<div class="est-offer-art" aria-hidden="' + (ad.logo ? "false" : "true") + '">' + art + "</div>" +
+      '<div class="est-offer-body"><h3 class="est-offer-title">' + title + '</h3><p class="est-offer-sub">' + sub.join(" · ") + "</p>" +
+        (ad.description ? '<p class="est-offer-desc">' + esc(ad.description) + "</p>" : "") +
+        (points ? '<ul class="est-offer-points">' + points + "</ul>" : "") + rating +
+        '<span class="est-offer-tag">' + (ad.demo ? "Sample advertiser" : "Sponsored") + "</span></div>" +
+      '<div class="est-offer-actions">' + cta + call + '<p class="est-offer-note" role="status"></p></div>' +
+      "</article>";
+  }
+  function renderOffers() {
+    var box = root.querySelector(".est-offers");
+    var d = OFFERS.data;
+    if (!box || !d || !d.categories || !d.categories.length) return;
+    box.innerHTML =
+      '<div class="est-offers-head"><h2 id="est-offers-h">Explore your options</h2>' +
+        '<details class="est-spons"><summary>Sponsored offers' + ICON.chev + "</summary>" +
+        "<p>Crash2Claim may be paid when you visit or call these companies. They don’t change your estimate. A new insurance policy won’t cover an accident that has already happened.</p></details></div>" +
+      '<div class="est-offer-list">' + d.categories.map(function (c) { return offerCard(c, c.advertisers[0]); }).join("") + "</div>" +
+      (d.demo ? '<p class="est-offers-foot">Preview only · Sample advertisers</p>' : "");
+    box.hidden = false;
+    observeOffers(box);
+  }
+  function observeOffers(box) {
+    var once = function (key, fn) { if (!OFFERS.seen[key]) { OFFERS.seen[key] = true; fn(); } };
+    var onView = function (el) {
+      if (el === box) {
+        once("section", function () { track("monetization_section_viewed", { categories: OFFERS.data.categories.map(function (c) { return c.category; }).join(","), vehicle_type: S.vtype, damage_bucket: OFFERS.data.bucket, traffic_source: trafficSource() }); });
+        return;
+      }
+      var cat = el.getAttribute("data-cat"), pos = +el.getAttribute("data-pos");
+      var c = OFFERS.data.categories.filter(function (x) { return x.category === cat; })[0];
+      if (!c) return;
+      once("cat:" + cat, function () { track("offer_category_impression", offerProps(cat, null, pos)); });
+      once("ad:" + c.advertisers[0].id, function () { track("advertiser_impression", offerProps(cat, c.advertisers[0], pos)); });
+    };
+    var els = [box].concat(Array.prototype.slice.call(box.querySelectorAll(".est-offer")));
+    if (!("IntersectionObserver" in window)) { els.forEach(onView); return; }
+    if (OFFERS.observer) OFFERS.observer.disconnect();
+    OFFERS.observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { onView(e.target); OFFERS.observer.unobserve(e.target); } });
+    }, { threshold: 0.5 });
+    els.forEach(function (el) { OFFERS.observer.observe(el); });
+  }
+  function loadOffers() {
+    OFFERS.data = null; OFFERS.seen = {};
+    var mid = estimateMid();
+    var url = OFFERS.endpoint + "?zip=" + encodeURIComponent(S.zip) + "&vt=" + encodeURIComponent(S.vtype) + "&mid=" + (mid == null ? "" : mid);
+    var want = encodeState();
+    fetch(url, { headers: { Accept: "application/json" } })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (d) { if (!d || S.step !== 4 || encodeState() !== want) return; OFFERS.data = d; renderOffers(); })
+      .catch(function () { /* no offers: the section stays hidden */ });
+  }
+  function offerClick(t, call) {
+    var cat = t.getAttribute("data-cat"), pos = +t.getAttribute("data-pos"), id = t.getAttribute("data-adv");
+    var c = OFFERS.data && OFFERS.data.categories.filter(function (x) { return x.category === cat; })[0];
+    var ad = c && c.advertisers.filter(function (a) { return a.id === id; })[0];
+    if (!ad) return;
+    var props = offerProps(cat, ad, pos);
+    if (call) { track("advertiser_call_clicked", props); return; }
+    track("advertiser_click", props);
+    track(OFFER_TEXT[cat].event, props);
+    if (ad.demo) {
+      var note = t.closest(".est-offer").querySelector(".est-offer-note");
+      if (note) note.textContent = "Sample advertiser: the tracked link goes here when a real advertiser is live.";
+    }
   }
 
   // ---------- optional: share a real repair quote ----------
@@ -424,7 +562,7 @@
 
   // ---------- state in the URL (save / share) ----------
   function encodeState() {
-    var o = { z: S.zones, d: S.damage, a: S.airbags ? 1 : 0, r: S.drivable ? 1 : 0, y: S.year, mk: S.make, md: S.model, zip: S.zip };
+    var o = { t: S.vtype, z: S.zones, d: S.damage, a: S.airbags ? 1 : 0, r: S.drivable ? 1 : 0, y: S.year, mk: S.make, md: S.model, zip: S.zip };
     return "e=" + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/, "");
   }
   function decodeState(h) {
@@ -432,7 +570,8 @@
     if (!m) return false;
     try {
       var o = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
-      S.zones = (o.z || []).filter(function (z) { return CAR.ZONES[z]; });
+      S.vtype = CAR.TYPES[o.t] ? o.t : "sedan";
+      S.zones = (o.z || []).filter(function (z) { return CAR.TYPES[S.vtype].zones.indexOf(z) !== -1; });
       S.damage = ["scratch", "dent", "crack", "unsure"].indexOf(o.d) !== -1 ? o.d : "unsure";
       S.airbags = !!o.a; S.drivable = !!o.r;
       S.year = String(o.y || ""); S.make = String(o.mk || "").slice(0, 40); S.model = String(o.md || "").slice(0, 60); S.zip = /^\d{5}$/.test(o.zip) ? o.zip : "";
@@ -441,16 +580,21 @@
   }
 
   function compute() {
-    result = ENGINE.estimate({ zones: S.zones, damage: S.damage, airbags: S.airbags, drivable: S.drivable, vehicle: { year: S.year, make: S.make, model: S.model }, zip: S.zip }, PRICING, { stateForZip: window.C2C_ZIPSTATE && window.C2C_ZIPSTATE.stateForZip });
+    result = ENGINE.estimate({ zones: S.zones, damage: S.damage, airbags: S.airbags, drivable: S.drivable, vehicle: { type: S.vtype, year: S.year, make: S.make, model: S.model }, zip: S.zip }, PRICING, { stateForZip: window.C2C_ZIPSTATE && window.C2C_ZIPSTATE.stateForZip });
     return result;
   }
+
+  // Same buckets as the server (netlify/functions/_offers/engine.js).
+  function bucketOf(mid) { return mid == null ? "not_priced" : mid < 2000 ? "under_2k" : mid < 5000 ? "2k_5k" : mid < 10000 ? "5k_10k" : "10k_plus"; }
 
   function showResults(shared) {
     compute();
     S.step = 4;
     render("fwd");
     try { history.replaceState(null, "", location.pathname + location.search + "#" + encodeState()); } catch (e) {}
-    track("estimator_result_view", { confidence: result.confidence, zone_count: S.zones.length, damage: S.damage, airbags: S.airbags, drivable: S.drivable, tier: result.tier, pricing_status: result.status, shared: !!shared });
+    track("estimator_result_view", { confidence: result.confidence, zone_count: S.zones.length, damage: S.damage, airbags: S.airbags, drivable: S.drivable, tier: result.tier, pricing_status: result.status, shared: !!shared, vehicle_type: S.vtype });
+    if (!shared) track("estimate_completed", { vehicle_type: S.vtype, damage_type: S.damage, zone_count: S.zones.length, damage_bucket: bucketOf(estimateMid()), confidence: result.confidence, pricing_status: result.status, traffic_source: trafficSource() });
+    loadOffers();
   }
 
   function calculate() {
@@ -477,7 +621,7 @@
     if (!act && t.hasAttribute("data-zone")) return toggleZone(t.getAttribute("data-zone"));
     switch (act) {
       case "rot":
-        S.view = (S.view + +t.getAttribute("data-d") + CAR.VIEWS.length) % CAR.VIEWS.length;
+        S.view = (S.view + +t.getAttribute("data-d") + views().length) % views().length;
         render();
         var r = root.querySelector('[data-act="rot"][data-d="' + t.getAttribute("data-d") + '"]');
         if (r) r.focus();
@@ -487,6 +631,8 @@
         go(S.step + 1);
         break;
       case "back": go(S.step - 1); break;
+      case "vtype": setType(t.getAttribute("data-v")); break;
+      case "edit": track("estimator_edit", {}); go(0); break;
       case "damage": S.damage = t.getAttribute("data-v"); render(); break;
       case "seg": S[t.getAttribute("data-k")] = t.getAttribute("data-v") === "1"; render(); break;
       case "rm-photo":
@@ -505,6 +651,8 @@
         });
         break;
       case "share": share(); break;
+      case "offer": offerClick(t, false); break;
+      case "offer-call": offerClick(t, true); break;
       case "fb-open":
         FB.state = "open"; FB.opened = Date.now();
         var card = t.closest(".est-fb");
@@ -514,7 +662,7 @@
       case "restart":
         track("estimator_restart", {});
         FB.state = "closed";
-        S.zones = []; S.damage = null; S.airbags = false; S.drivable = true; S.view = 0;
+        S.zones = []; S.damage = null; S.airbags = false; S.drivable = true; S.view = 0; S.vtype = "sedan";
         S.photos.forEach(function (ph) { URL.revokeObjectURL(ph.url); }); S.photos = [];
         try { history.replaceState(null, "", location.pathname + location.search); } catch (e2) {}
         go(0);

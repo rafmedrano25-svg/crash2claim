@@ -27,3 +27,11 @@
   from = "/stories/*"
   to = "/story-pages/:splat.html"
   status = 200
+
+# Function source and server-side configuration (advertiser payouts,
+# tracking links) are never served as static files.
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404"
+  status = 404
+  force = true

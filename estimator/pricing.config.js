@@ -196,11 +196,25 @@
       all: { combined: [500, 1000], days: [0.5, 1], src: ["pricer_windshield"], replace: true,
         proxy: "Priced with standard windshield figures; no rear-glass source verified yet." },
     },
+    // SUV liftgate and pickup tailgate: scratch and dent repairs use the
+    // generic body-panel ranges; replacement is not priced.
+    gate: {
+      scratch: PANEL_SCRATCH, dent: PANEL_DENT,
+      crack: { unpriced: true, src: [], note: "Liftgate and tailgate replacement needs an in-person inspection." },
+    },
+    bed: {
+      scratch: PANEL_SCRATCH, dent: PANEL_DENT,
+      crack: { unpriced: true, src: [], note: "Truck bed side replacement needs an in-person inspection." },
+    },
+    // No verified motorcycle repair-cost source yet: never guessed.
+    moto: {
+      all: { unpriced: true, src: [], note: "We don’t have verified motorcycle repair prices yet. A motorcycle shop can quote after an inspection." },
+    },
   };
 
   var CONFIG = {
     status: "sourced-beta",
-    version: "2026-12-14.1",
+    version: "2026-12-14.2",
     sources: SOURCES,
 
     // National reference body labor rate: CRASH Network median non-DRP
@@ -228,7 +242,15 @@
       left_front_door: "door", left_rear_door: "door", right_front_door: "door", right_rear_door: "door",
       left_rear_quarter: "quarter", right_rear_quarter: "quarter",
       left_mirror: "mirror", right_mirror: "mirror",
+      liftgate: "gate", tailgate: "gate", left_bed_side: "bed", right_bed_side: "bed",
+      moto_front_wheel: "moto", moto_front_fender: "moto", moto_fork: "moto", moto_headlight: "moto",
+      moto_fairing: "moto", moto_handlebar: "moto", moto_tank: "moto", moto_seat: "moto",
+      moto_side_cover: "moto", moto_exhaust: "moto", moto_rear_fender: "moto", moto_rear_wheel: "moto",
     },
+
+    // Published figures are mostly for passenger cars. For these vehicle
+    // types the range is shown with lower confidence and a note.
+    largeVehicleTypes: ["suv", "pickup"],
 
     // Published figures are for mainstream cars. For these makes the
     // range is shown with lower confidence and a note (no multiplier:

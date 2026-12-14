@@ -1,9 +1,10 @@
 /**
  * Damage Repair Estimator — vehicle illustration
  * -----------------------------------------------------------------
- * A generic, unbranded sedan drawn as layered inline SVG in four
- * views, with pearl-white paint gradients, tinted glass, alloy
- * wheels, lights and a soft ground shadow for a premium 3D look.
+ * Generic, unbranded vehicles (sedan, SUV, pickup truck, motorcycle)
+ * drawn as layered inline SVG, with pearl-white paint gradients,
+ * tinted glass, alloy wheels, lights and a soft ground shadow for a
+ * premium 3D look. Cars have four views; the motorcycle has two.
  *
  * Every damage area is a path tagged data-zone. Selected areas get
  * the orange paint gradient; a shared shading layer on top keeps the
@@ -37,10 +38,27 @@
     right_rear_door: "Passenger rear door",
     right_rear_quarter: "Passenger rear quarter",
     right_mirror: "Passenger mirror",
+    liftgate: "Liftgate",
+    tailgate: "Tailgate",
+    left_bed_side: "Driver-side truck bed",
+    right_bed_side: "Passenger-side truck bed",
+    moto_front_wheel: "Front wheel",
+    moto_front_fender: "Front fender",
+    moto_fork: "Front fork",
+    moto_headlight: "Headlight",
+    moto_fairing: "Fairing & windscreen",
+    moto_handlebar: "Handlebars & mirrors",
+    moto_tank: "Fuel tank",
+    moto_seat: "Seat",
+    moto_side_cover: "Side cover",
+    moto_exhaust: "Exhaust",
+    moto_rear_fender: "Rear fender & taillight",
+    moto_rear_wheel: "Rear wheel",
   };
 
   // Zones that are glass or lights use their own material when not selected.
-  var MATERIAL = { windshield: "glass", rear_window: "glass", headlights: "lamp", taillights: "tail" };
+  var MATERIAL = { windshield: "glass", rear_window: "glass", headlights: "lamp", taillights: "tail", moto_headlight: "lamp",
+    moto_front_wheel: "clear", moto_rear_wheel: "clear", moto_exhaust: "chrome", moto_seat: "seat", moto_fork: "chrome", moto_handlebar: "dark" };
 
   // Mirror an absolute M/L/Q/C/Z path left-to-right across the viewBox.
   function flip(d) {
@@ -190,28 +208,254 @@
     },
   };
 
-  function sideView(side) {
+  // Turn a side template (car facing left) into the driver or passenger view.
+  function sideView(tpl, side) {
     var map = function (id) { return id.replace("{side}", side); };
     var hs = {};
-    Object.keys(SIDE.hotspots).forEach(function (k) {
-      var p = SIDE.hotspots[k];
+    Object.keys(tpl.hotspots).forEach(function (k) {
+      var p = tpl.hotspots[k];
       hs[map(k)] = side === "right" ? [W - p[0], p[1]] : p;
     });
     return {
-      paths: SIDE.paths.map(function (p) { return [map(p[0]), p[1]]; }),
-      under: SIDE.under, over: SIDE.over, shade: SIDE.shade, hotspots: hs,
+      paths: tpl.paths.map(function (p) { return [map(p[0]), p[1]]; }),
+      under: tpl.under, over: tpl.over, shade: tpl.shade, hotspots: hs,
       mirror: side === "right",
     };
   }
 
-  var VIEWS = [
-    { id: "front", label: "Front", art: FRONT },
-    { id: "left", label: "Driver side", art: sideView("left") },
-    { id: "rear", label: "Rear", art: REAR },
-    { id: "right", label: "Passenger side", art: sideView("right") },
-  ];
+  // Taller, slightly wider version of a front/rear view (SUV, pickup).
+  // Scales about the ground line so hotspots stay on their panels.
+  function tall(art, sx, sy, rename, extraOver) {
+    var ox = 200, oy = 170;
+    var hs = {};
+    Object.keys(art.hotspots).forEach(function (k) {
+      var p = art.hotspots[k];
+      hs[(rename && rename[k]) || k] = [Math.round(ox + (p[0] - ox) * sx), Math.round(oy + (p[1] - oy) * sy)];
+    });
+    return {
+      paths: art.paths.map(function (p) { return [(rename && rename[p[0]]) || p[0], p[1]]; }),
+      under: art.under, over: art.over + (extraOver || ""), shade: art.shade, hotspots: hs,
+      tf: "translate(" + ox + " " + oy + ") scale(" + sx + " " + sy + ") translate(-" + ox + " -" + oy + ")",
+    };
+  }
 
-  var FILL = { glass: "url(#c2cGlass)", lamp: "url(#c2cLamp)", tail: "url(#c2cTail)" };
+  /* ---------------- SUV side (faces left) ---------------- */
+  var SUV_BODY = "M18 108 Q16 90 30 86 L50 84 L128 80 L166 40 Q170 36 180 35 L346 36 Q360 37 366 44 L376 86 Q386 92 386 108 L386 136 Q384 152 366 154 L34 154 Q20 150 18 136 Z";
+  var SUV_SIDE = {
+    paths: [
+      ["front_bumper", "M18 108 Q16 90 30 86 L50 84 L52 154 L34 154 Q20 150 18 136 Z"],
+      ["{side}_front_fender", "M50 84 L128 80 L130 154 L127 154 A35 35 0 0 0 57 154 L52 154 Z"],
+      ["{side}_front_door", "M130 88 L216 88 L216 158 L132 158 Z"],
+      ["{side}_rear_door", "M216 88 L290 88 L290 142 Q287 153 283 158 L216 158 Z"],
+      ["{side}_rear_quarter", "M290 88 L366 86 L366 154 L349 154 A35 35 0 0 0 279 154 L290 142 Z"],
+      ["rear_bumper", "M366 86 L376 86 Q386 92 386 108 L386 136 Q384 152 366 154 Z"],
+      ["roof", "M174 39 Q177 35 186 35 L344 36 Q354 37 358 42 L340 40 L190 40 Z"],
+      ["{side}_mirror", "M124 76 Q126 66 142 65 L148 77 L130 81 Z"],
+    ],
+    under:
+      shadow(200, 180, 192) +
+      '<circle cx="92" cy="154" r="34" fill="#141b25"/><circle cx="314" cy="154" r="34" fill="#141b25"/>' +
+      '<path d="M128 88 L166 40 Q170 36 180 35 L346 36 Q360 37 366 44 L372 88 Z" fill="url(#c2cPaint)" stroke="#a5b1c0" stroke-width="1"/>' +
+      '<path d="M142 86 L172 46 L212 44 L212 86 Z" fill="url(#c2cGlass)"/>' +
+      '<path d="M222 86 L222 44 L286 44 L286 86 Z" fill="url(#c2cGlass)"/>' +
+      '<path d="M296 86 L296 44 L344 44 Q354 46 358 54 L362 86 Z" fill="url(#c2cGlass)"/>' +
+      '<path d="M212 44 L222 44 L222 86 L212 86 Z M286 44 L296 44 L296 86 L286 86 Z" fill="#1b2430"/>',
+    over:
+      '<path d="M21 98 Q25 89 38 87 L50 86 L50 97 L24 101 Z" fill="url(#c2cLamp)" stroke="#8fa0b4" stroke-width=".8"/>' +
+      '<path d="M368 90 L378 90 Q384 96 384 106 L368 106 Z" fill="url(#c2cTail)"/>' +
+      '<path d="M132 158 L283 158 L280 165 L135 165 Z" fill="url(#c2cTrim)"/>' +
+      '<path d="M188 32 L342 33" stroke="#3a4656" stroke-width="3" stroke-linecap="round"/>' +
+      '<rect x="190" y="98" width="16" height="4" rx="2" fill="#c3ccd8" stroke="#94a2b3" stroke-width=".6"/>' +
+      '<rect x="262" y="98" width="16" height="4" rx="2" fill="#c3ccd8" stroke="#94a2b3" stroke-width=".6"/>' +
+      '<path d="M40 106 Q200 97 382 102" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="2"/>' +
+      '<path d="M154 82 Q164 64 180 52" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>' +
+      wheel(92, 154) + wheel(314, 154),
+    shade: SUV_BODY,
+    hotspots: {
+      front_bumper: [32, 118], "{side}_front_fender": [92, 102], "{side}_front_door": [174, 124],
+      "{side}_rear_door": [252, 124], "{side}_rear_quarter": [330, 106], rear_bumper: [378, 126],
+      roof: [264, 22], "{side}_mirror": [134, 60],
+    },
+  };
+
+  /* ---------------- Pickup side (crew cab, faces left) ---------------- */
+  var TRUCK_BODY = "M18 108 Q16 90 30 86 L50 84 L128 80 L164 40 Q168 36 178 36 L252 36 Q260 37 262 44 L264 84 L384 84 L388 90 L388 140 L362 140 L360 154 L34 154 Q20 150 18 136 Z";
+  var TRUCK_SIDE = {
+    paths: [
+      ["front_bumper", "M18 108 Q16 90 30 86 L50 84 L52 154 L34 154 Q20 150 18 136 Z"],
+      ["{side}_front_fender", "M50 84 L128 80 L130 154 L127 154 A35 35 0 0 0 57 154 L52 154 Z"],
+      ["{side}_front_door", "M130 88 L196 88 L196 158 L132 158 Z"],
+      ["{side}_rear_door", "M196 88 L262 88 L262 158 L196 158 Z"],
+      ["{side}_bed_side", "M266 84 L384 84 L384 140 L362 140 L360 154 L351 154 A35 35 0 0 0 281 154 L266 154 Z"],
+      ["rear_bumper", "M358 140 L390 140 L390 150 Q389 157 378 158 L356 158 Z"],
+      ["roof", "M172 39 Q174 36 182 36 L250 36 Q256 37 258 41 L244 40 L186 40 Z"],
+      ["{side}_mirror", "M120 74 Q122 61 144 60 L150 76 L128 81 Z"],
+    ],
+    under:
+      shadow(200, 180, 192) +
+      '<circle cx="92" cy="154" r="34" fill="#141b25"/><circle cx="316" cy="154" r="34" fill="#141b25"/>' +
+      '<path d="M128 88 L164 40 Q168 36 178 36 L252 36 Q260 37 262 44 L262 88 Z" fill="url(#c2cPaint)" stroke="#a5b1c0" stroke-width="1"/>' +
+      '<path d="M142 86 L172 46 L192 44 L192 86 Z" fill="url(#c2cGlass)"/>' +
+      '<path d="M200 86 L200 44 L254 44 L254 86 Z" fill="url(#c2cGlass)"/>' +
+      '<path d="M192 44 L200 44 L200 86 L192 86 Z" fill="#1b2430"/>',
+    over:
+      '<path d="M21 98 Q25 89 38 87 L50 86 L50 97 L24 101 Z" fill="url(#c2cLamp)" stroke="#8fa0b4" stroke-width=".8"/>' +
+      '<path d="M376 88 L385 88 L385 120 L376 120 Z" fill="url(#c2cTail)"/>' +
+      '<path d="M266 84 L384 84 L384 90 L266 90 Z" fill="url(#c2cTrim)"/>' +
+      '<path d="M132 158 L262 158 L260 165 L134 165 Z" fill="url(#c2cTrim)"/>' +
+      '<rect x="172" y="98" width="16" height="4" rx="2" fill="#c3ccd8" stroke="#94a2b3" stroke-width=".6"/>' +
+      '<rect x="238" y="98" width="16" height="4" rx="2" fill="#c3ccd8" stroke="#94a2b3" stroke-width=".6"/>' +
+      '<path d="M40 106 Q200 97 382 102" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="2"/>' +
+      '<path d="M154 82 Q164 64 178 52" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>' +
+      wheel(92, 154) + wheel(316, 154),
+    shade: TRUCK_BODY,
+    hotspots: {
+      front_bumper: [32, 118], "{side}_front_fender": [92, 102], "{side}_front_door": [164, 124],
+      "{side}_rear_door": [230, 124], "{side}_bed_side": [330, 108], rear_bumper: [376, 150],
+      roof: [214, 22], "{side}_mirror": [134, 56],
+    },
+  };
+
+  /* ---------------- SUV rear (tall liftgate) ---------------- */
+  var SUV_REAR = {
+    paths: [
+      ["rear_window", "M134 80 L148 44 Q200 38 252 44 L266 80 Z"],
+      ["liftgate", "M100 84 L300 84 L304 124 L96 124 Z"],
+      ["taillights", "M64 88 L96 86 L94 112 L62 114 Z " + flip("M64 88 L96 86 L94 112 L62 114 Z")],
+      ["rear_bumper", "M60 128 Q200 134 340 128 L340 152 Q340 161 329 161 L71 161 Q60 161 60 152 Z"],
+    ],
+    under:
+      shadow(200, 180, 166) +
+      '<rect x="68" y="140" width="42" height="38" rx="9" fill="url(#c2cTire)"/><rect x="290" y="140" width="42" height="38" rx="9" fill="url(#c2cTire)"/>' +
+      '<path d="M60 92 Q60 82 72 80 L128 78 L144 40 Q200 32 256 40 L272 78 L328 80 Q340 82 340 92 L340 156 L60 156 Z" fill="url(#c2cPaint)" stroke="#aeb9c7" stroke-width="1"/>',
+    over:
+      '<path d="M144 40 Q200 32 256 40 L254 46 Q200 40 146 46 Z" fill="url(#c2cTrim)"/>' +
+      '<rect x="178" y="106" width="44" height="12" rx="2" fill="#ffffff" stroke="#aeb9c7" stroke-width=".8"/>' +
+      '<path d="M170 76 L230 70" stroke="#1b2430" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="M160 56 Q178 48 200 47" fill="none" stroke="#ffffff" stroke-opacity=".3" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M100 96 Q200 100 300 96" fill="none" stroke="#ffffff" stroke-opacity=".8" stroke-width="1.6"/>' +
+      '<path d="M150 150 L250 150 L246 157 L154 157 Z" fill="url(#c2cTrim)"/>',
+    shade: "M60 80 L340 80 L340 161 L60 161 Z",
+    hotspots: { rear_window: [200, 60], liftgate: [200, 98], taillights: [80, 100], rear_bumper: [200, 142] },
+  };
+
+  /* ---------------- Pickup rear ---------------- */
+  var TRUCK_REAR = {
+    paths: [
+      ["rear_window", "M150 56 Q200 50 250 56 L254 80 L146 80 Z"],
+      ["tailgate", "M84 96 L316 96 L316 134 L84 134 Z"],
+      ["taillights", "M64 96 L82 96 L82 130 L64 130 Z " + flip("M64 96 L82 96 L82 130 L64 130 Z")],
+      ["rear_bumper", "M58 136 L342 136 L342 152 Q342 161 331 161 L69 161 Q58 161 58 152 Z"],
+    ],
+    under:
+      shadow(200, 180, 166) +
+      '<rect x="68" y="140" width="42" height="38" rx="9" fill="url(#c2cTire)"/><rect x="290" y="140" width="42" height="38" rx="9" fill="url(#c2cTire)"/>' +
+      '<path d="M136 92 L146 46 Q200 38 254 46 L264 92 Z" fill="url(#c2cPaint)" stroke="#aeb9c7" stroke-width="1"/>' +
+      '<path d="M60 92 L340 92 L340 136 L60 136 Z" fill="url(#c2cPaint)" stroke="#aeb9c7" stroke-width="1"/>',
+    over:
+      '<path d="M60 92 L340 92 L340 97 L60 97 Z" fill="url(#c2cTrim)"/>' +
+      '<rect x="186" y="102" width="28" height="7" rx="3" fill="url(#c2cTrim)"/>' +
+      '<rect x="176" y="142" width="48" height="13" rx="2" fill="#ffffff" stroke="#aeb9c7" stroke-width=".8"/>' +
+      '<path d="M96 104 Q200 108 304 104" fill="none" stroke="#ffffff" stroke-opacity=".8" stroke-width="1.6"/>',
+    shade: "M60 92 L340 92 L340 161 L60 161 Z",
+    hotspots: { rear_window: [200, 66], tailgate: [200, 118], taillights: [73, 113], rear_bumper: [200, 150] },
+  };
+
+  /* ---------------- Motorcycle side (faces left) ---------------- */
+  function spokeWheel(cx, cy) {
+    var sp = "";
+    for (var i = 0; i < 10; i++) sp += '<path d="M' + cx + " " + cy + " L" + cx + " " + (cy - 25) + '" stroke="#c6cfda" stroke-width="1.3" transform="rotate(' + i * 36 + " " + cx + " " + cy + ')"/>';
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="34" fill="url(#c2cTire)"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="26.5" fill="#202733"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="26.5" fill="none" stroke="url(#c2cRim)" stroke-width="3"/>' + sp +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="11" fill="none" stroke="#8d99a8" stroke-width="2.5"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="#e3e8ee" stroke="#7d8a9b"/>';
+  }
+  var MOTO_SIDE = {
+    paths: [
+      ["moto_front_wheel", "M58 150 A34 34 0 1 0 126 150 A34 34 0 1 0 58 150 Z"],
+      ["moto_rear_wheel", "M278 150 A34 34 0 1 0 346 150 A34 34 0 1 0 278 150 Z"],
+      ["moto_exhaust", "M262 116 L328 104 Q340 103 341 112 L339 120 Q331 125 320 125 L264 130 Z"],
+      ["moto_fork", "M122 62 L134 66 L98 152 L86 148 Z"],
+      ["moto_front_fender", "M60 130 Q90 104 124 122 L120 128 Q90 112 66 136 Z"],
+      ["moto_side_cover", "M240 86 L304 84 L296 108 L250 112 Z"],
+      ["moto_rear_fender", "M300 70 L346 78 Q358 82 360 92 L346 96 Q330 90 318 94 L304 84 Z"],
+      ["moto_tank", "M146 70 Q160 50 196 50 Q232 52 244 70 L236 90 L156 92 Z"],
+      ["moto_seat", "M238 72 Q262 64 300 68 L332 74 L328 82 L240 86 Z"],
+      ["moto_fairing", "M104 70 Q110 52 132 50 L146 62 L138 90 L114 96 Q102 86 104 70 Z M116 52 L130 28 L146 50 Z"],
+      ["moto_headlight", "M100 78 A9 10 0 1 0 118 78 A9 10 0 1 0 100 78 Z"],
+      ["moto_handlebar", "M136 50 L168 44 L169 49 L137 55 Z M152 47 L156 30 L159 30 L155 48 Z M150 26 Q156 20 166 24 L164 32 Q156 33 152 31 Z"],
+    ],
+    under:
+      shadow(204, 186, 170) +
+      '<linearGradient id="c2cMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa6b5"/><stop offset=".5" stop-color="#5d6978"/><stop offset="1" stop-color="#323b47"/></linearGradient>' +
+      // Swingarm, frame, engine and header pipe
+      '<path d="M246 112 L314 146 L308 155 L240 120 Z" fill="url(#c2cTrim)"/>' +
+      '<path d="M132 66 L246 86 L252 118 M140 70 L178 132" stroke="#3a4656" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+      '<path d="M162 94 L238 92 L246 130 L182 138 Q164 128 162 94 Z" fill="url(#c2cMetal)" stroke="#2b3340"/>' +
+      '<path d="M170 102 L236 100 M172 110 L238 108 M176 118 L240 116 M180 126 L242 124" stroke="#c6cfda" stroke-opacity=".7" stroke-width="1.6"/>' +
+      '<path d="M176 134 Q200 150 264 126" fill="none" stroke="url(#c2cRim)" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M282 86 L296 124" stroke="#c6a33c" stroke-width="5" stroke-linecap="round"/>',
+    over:
+      '<path d="M350 84 L360 88 L359 94 L350 92 Z" fill="url(#c2cTail)"/>' +
+      '<path d="M162 60 Q190 52 222 56" fill="none" stroke="#ffffff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M266 118 L330 108" stroke="#ffffff" stroke-opacity=".7" stroke-width="1.5"/>' +
+      '<path d="M120 50 L128 36" stroke="#ffffff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>' +
+      spokeWheel(92, 150) + spokeWheel(312, 150),
+    shade: "M146 50 L244 50 L244 92 L146 92 Z",
+    hotspots: {
+      moto_front_wheel: [70, 170], moto_front_fender: [72, 116], moto_fork: [106, 130], moto_headlight: [109, 80],
+      moto_fairing: [134, 40], moto_handlebar: [170, 50], moto_tank: [204, 66], moto_seat: [284, 64],
+      moto_side_cover: [272, 100], moto_exhaust: [306, 116], moto_rear_fender: [346, 84], moto_rear_wheel: [334, 170],
+    },
+  };
+  // The motorcycle's wheels are drawn on top of their own zones, so the
+  // wheel zones are re-drawn as a translucent ring when selected.
+  var WHEEL_RING = { moto_front_wheel: [92, 150], moto_rear_wheel: [312, 150] };
+
+  var PICKUP_GRILLE = '<path d="M146 111 L254 111 L250 133 L150 133 Z" fill="url(#c2cTrim)"/><path d="M152 118 L248 118 M154 125 L246 125" stroke="#6b7889" stroke-width="1.4"/>';
+
+  var TYPES = {
+    sedan: { label: "Sedan", views: [
+      { id: "front", label: "Front", art: FRONT },
+      { id: "left", label: "Driver side", art: sideView(SIDE, "left") },
+      { id: "rear", label: "Rear", art: REAR },
+      { id: "right", label: "Passenger side", art: sideView(SIDE, "right") },
+    ] },
+    suv: { label: "SUV", views: [
+      { id: "front", label: "Front", art: tall(FRONT, 1.04, 1.12) },
+      { id: "left", label: "Driver side", art: sideView(SUV_SIDE, "left") },
+      { id: "rear", label: "Rear", art: SUV_REAR },
+      { id: "right", label: "Passenger side", art: sideView(SUV_SIDE, "right") },
+    ] },
+    pickup: { label: "Pickup", views: [
+      { id: "front", label: "Front", art: tall(FRONT, 1.06, 1.15, null, PICKUP_GRILLE) },
+      { id: "left", label: "Driver side", art: sideView(TRUCK_SIDE, "left") },
+      { id: "rear", label: "Rear", art: TRUCK_REAR },
+      { id: "right", label: "Passenger side", art: sideView(TRUCK_SIDE, "right") },
+    ] },
+    motorcycle: { label: "Motorcycle", views: [
+      { id: "left", label: "Left side", art: sideView(MOTO_SIDE, "left") },
+      { id: "right", label: "Right side", art: sideView(MOTO_SIDE, "right") },
+    ] },
+  };
+  var TYPE_IDS = ["sedan", "suv", "pickup", "motorcycle"];
+  // Every damage area a vehicle type offers, in display order.
+  Object.keys(TYPES).forEach(function (t) {
+    var z = [];
+    TYPES[t].views.forEach(function (v) { v.art.paths.forEach(function (p) { if (z.indexOf(p[0]) === -1) z.push(p[0]); }); });
+    TYPES[t].zones = z;
+  });
+
+  // Small selector icons (24 x 24 line art).
+  var ICONS = {
+    sedan: '<svg viewBox="0 0 40 24" width="40" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 16v-3l4-1 6-5h12l6 5 5 1v3z"/><circle cx="11" cy="17" r="3" fill="#fff"/><circle cx="29" cy="17" r="3" fill="#fff"/></svg>',
+    suv: '<svg viewBox="0 0 40 24" width="40" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 17v-5l4-1 4-6h21l3 6 2 1v5z"/><circle cx="11" cy="17" r="3" fill="#fff"/><circle cx="29" cy="17" r="3" fill="#fff"/></svg>',
+    pickup: '<svg viewBox="0 0 40 24" width="40" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 17v-5l4-1 4-6h10v6h18v6z"/><circle cx="10" cy="17" r="3" fill="#fff"/><circle cx="30" cy="17" r="3" fill="#fff"/></svg>',
+    motorcycle: '<svg viewBox="0 0 40 24" width="40" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="16" r="5"/><circle cx="32" cy="16" r="5"/><path d="M8 16l5-9h4M15 11h9l3 5M24 11l-3-3h-3M27 11h6"/></svg>',
+  };
+
+  var FILL = { glass: "url(#c2cGlass)", lamp: "url(#c2cLamp)", tail: "url(#c2cTail)", chrome: "url(#c2cRim)", seat: "url(#c2cTrim)", dark: "#2b3340", clear: "transparent" };
 
   function svg(view, selected) {
     var a = view.art;
@@ -219,16 +463,26 @@
       var on = selected.indexOf(p[0]) !== -1;
       var mat = MATERIAL[p[0]];
       var fill = on ? "url(#c2cSel)" : mat ? FILL[mat] : "url(#c2cPaint)";
+      var stroke = mat === "clear" && !on ? "none" : on ? "#c93d17" : "#a5b1c0";
       return '<path class="' + (on ? "is-on" : "") + '" data-zone="' + p[0] + '" d="' + p[1] + '" fill="' + fill +
-        '" stroke="' + (on ? "#c93d17" : "#a5b1c0") + '" stroke-width="' + (on ? 1.4 : 1) + '" stroke-linejoin="round"/>';
+        '" stroke="' + stroke + '" stroke-width="' + (on ? 1.4 : 1) + '" stroke-linejoin="round"/>';
     }).join("");
+    var rings = "";
+    Object.keys(WHEEL_RING).forEach(function (id) {
+      if (selected.indexOf(id) === -1 || !a.paths.some(function (p) { return p[0] === id; })) return;
+      var c = WHEEL_RING[id];
+      rings += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="30" fill="none" stroke="#ff6a3d" stroke-width="8" opacity=".85"/>';
+    });
     var shade = '<path d="' + a.shade + '" fill="url(#c2cShade)" pointer-events="none"/>';
-    var body = a.under + panels + shade + a.over;
+    var body = a.under + panels + shade + a.over + rings;
+    if (a.tf) body = '<g transform="' + a.tf + '">' + body + "</g>";
     if (a.mirror) body = '<g transform="translate(' + W + ' 0) scale(-1 1)">' + body + "</g>";
     return '<svg class="est-car-svg" viewBox="0 0 ' + W + " " + H + '" aria-hidden="true" focusable="false">' + DEFS + body + "</svg>";
   }
 
-  var api = { ZONES: ZONES, VIEWS: VIEWS, svg: svg, W: W, H: H };
+  function viewsFor(type) { return (TYPES[type] || TYPES.sedan).views; }
+
+  var api = { ZONES: ZONES, TYPES: TYPES, TYPE_IDS: TYPE_IDS, ICONS: ICONS, VIEWS: TYPES.sedan.views, viewsFor: viewsFor, svg: svg, W: W, H: H };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.C2C_CAR = api;
 })(this);

@@ -11,7 +11,7 @@
  *     zones: ["front_bumper", ...],
  *     damage: "scratch" | "dent" | "crack" | "unsure",
  *     airbags: boolean, drivable: boolean,
- *     vehicle: { year: 2021, make: "Honda", model: "Civic" },
+ *     vehicle: { type: "sedan" | "suv" | "pickup" | "motorcycle", year: 2021, make: "Honda", model: "Civic" },
  *     zip: "33432"
  *   }
  *   opts.stateForZip: function(zip) -> "FL" (estimator/zip-states.js)
@@ -112,6 +112,7 @@
     var year = Number(input.vehicle && input.vehicle.year) || null;
     var make = input.vehicle && input.vehicle.make;
     var tier = tierFor(make, cfg);
+    var vtype = (input.vehicle && input.vehicle.type) || "sedan";
     var region = regionFor(input.zip, cfg, opts);
     var combinedShare = cfg.combinedLaborShare == null ? 0.5 : cfg.combinedLaborShare;
 
@@ -169,6 +170,7 @@
     if (major) { score -= 2; factors.push("major_damage"); }
     if (!year || !make) { score--; factors.push("vehicle_unknown"); }
     if (tier !== "mainstream") { score--; factors.push("tier_" + tier); }
+    if ((cfg.largeVehicleTypes || []).indexOf(vtype) !== -1) { score--; factors.push("large_vehicle"); }
     if (unpriced.length) { score--; factors.push("unpriced_areas"); }
     if (proxies.length) factors.push("proxy_prices");
     if (replacementUnpriced.length) factors.push("replacement_unpriced");
@@ -195,6 +197,7 @@
       days: priced ? [halfUp(days[0]), halfUp(days[1])] : null,
       confidence: score === 3 ? "high" : score === 2 ? "medium" : "low",
       tier: tier,
+      vehicleType: vtype,
       major: major,
       region: region,
       zones: perZone,
