@@ -32,7 +32,7 @@ const { resolveStatus } = require("./story-status.js");
 const ROOT = path.join(__dirname, "..");
 const LIB = UI.library;
 const esc = UI.esc;
-const V = "20261214-3"; // asset cache-busting version
+const V = "20261214-4"; // asset cache-busting version
 const NL = SITE.newsletter;
 const NL_ON = !!(NL && NL.enabled);
 

@@ -15,6 +15,11 @@
  *                            (Netlify > Site configuration > Build &
  *                            deploy > Build hooks). Required.
  * Scheduled functions only run on the published (production) deploy.
+ *
+ * Backup trigger: .github/workflows/publish-stories.yml runs the same
+ * check hourly on GitHub and, when a story goes live, pushes the
+ * rebuilt files to main (Netlify then deploys). It needs no Netlify
+ * settings, so stories still publish if this hook is missing.
  * -----------------------------------------------------------------
  */
 

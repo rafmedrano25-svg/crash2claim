@@ -1,0 +1,57 @@
+# Scheduled story publishing (GitHub side)
+# ------------------------------------------------------------------
+# Every hour: rebuild the site's story status from YouTube
+# (tools/publish-ci.js -> tools/build.js). When a scheduled story's
+# date has arrived AND YouTube confirms its video is public, commit the
+# rebuilt files to main; the push makes Netlify deploy production.
+# Needs no secrets. Works alongside the hourly Netlify function
+# (netlify/functions/publish-check.js); either one publishes a story.
+# Can also be started by hand: Actions > Publish scheduled stories >
+# Run workflow.
+# ------------------------------------------------------------------
+name: Publish scheduled stories
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-stories
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # The build crops the participant photo with ImageMagick.
+      - name: Ensure ImageMagick
+        run: command -v convert || (sudo apt-get update -q && sudo apt-get install -y -q imagemagick)
+
+      - name: Check YouTube and rebuild story status
+        id: check
+        run: node tools/publish-ci.js
+
+      - name: Commit and push (Netlify deploys production)
+        if: steps.check.outputs.published != ''
+        env:
+          PUBLISHED: ${{ steps.check.outputs.published }}
+        run: |
+          git config user.name "crash2claim-publisher"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish stories: ${PUBLISHED}"
+          git pull --rebase origin main
+          git push origin HEAD:main
