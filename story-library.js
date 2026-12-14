@@ -10,9 +10,10 @@
  *   2. If the YouTube video is scheduled, set publishDate to the day it
  *      goes public. Nothing else to do: the site shows a "Coming <date>"
  *      card until YouTube confirms the video is public, then the
- *      hourly publish check (netlify/functions/publish-check.js)
- *      rebuilds the site and the story goes live with its YouTube
- *      thumbnail, embed, sitemap entry and structured data.
+ *      hourly publish checks (netlify/functions/publish-check.js
+ *      and .github/workflows/publish-stories.yml) rebuild the site
+ *      and the story goes live with its YouTube thumbnail, embed,
+ *      sitemap entry and structured data.
  *   3. Commit and push. Netlify runs `node tools/build.js` on deploy.
  *
  * FIELDS
@@ -89,8 +90,7 @@
     },
     {
       slug: "rear-ended-at-a-crosswalk",
-      name: "Mathew",
-      useYouTubeTitle: false,
+      name: "Max",
       state: "Massachusetts",
       title: "Rear-Ended at a Crosswalk",
       accidentType: "Rear-end collision",
@@ -98,7 +98,8 @@
       youtubeId: "wDv6n8mVzOA",
       publishDate: "2026-12-14",
       duration: "2:27",
-      summary: "Mathew, from Massachusetts, was rear-ended at a crosswalk. In this full-length interview, Mathew tells the story in their own words.",
+      thumbTitle: "He Stopped. They Didn’t.",
+      summary: "Max, from Massachusetts, was rear-ended at a crosswalk. In this full-length interview, Max tells the story in their own words.",
     },
     {
       slug: "hydroplaned-into-a-telephone-pole",

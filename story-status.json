@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T05:08:39.521Z",
+  "generatedAt": "2026-12-14T22:59:21.266Z",
   "today": "2026-12-14",
   "stories": {
     "car-totaled-after-minor-damage": {
@@ -14,13 +14,13 @@
       "publishDate": "2026-12-16"
     },
     "rear-ended-at-a-crosswalk": {
-      "live": false,
-      "videoPublic": false,
-      "videoTitle": null,
+      "live": true,
+      "videoPublic": true,
+      "videoTitle": "Rear-Ended at a Crosswalk. | Max's Story",
       "uploadDate": null,
       "duration": null,
-      "thumbnail": null,
-      "photo": null,
+      "thumbnail": "/images/stories/rear-ended-at-a-crosswalk.jpg",
+      "photo": "/images/stories/rear-ended-at-a-crosswalk-photo.jpg",
       "youtubeId": "wDv6n8mVzOA",
       "publishDate": "2026-12-14"
     },
