@@ -3,3 +3,4 @@ output/
 cache/
 __pycache__/
 *.pyc
+control/*.mp4
