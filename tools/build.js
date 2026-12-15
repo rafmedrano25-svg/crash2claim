@@ -83,7 +83,7 @@ function socialLinks() {
 }
 
 function header() {
-  const links = '<a href="/#stories">Stories</a><a class="ui-nav-tool" href="/tools/repair-estimator">Repair Calculator</a><a href="/#resources">Resources</a><a href="/#about">About</a>';
+  const links = '<a href="/#stories">Stories</a><a href="/tools/repair-estimator">Repair Calculator</a><a href="/#resources">Resources</a><a href="/#about">About</a>';
   return `<header class="ui-nav">
   <div class="ui-wrap ui-nav-inner">
     ${wordmark()}
