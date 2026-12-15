@@ -101,7 +101,9 @@
 /* Thumbnail-only cards: the branded art already shows the headline,
    name and state. The title and meta stay in the HTML for screen
    readers and search engines. */
-.hp .ui-card { border: 0; border-radius: 12px; background: var(--navy); }
+/* position: relative keeps the visually hidden title inside the card,
+   so it can't escape the mobile swipe row and widen the page. */
+.hp .ui-card { position: relative; border: 0; border-radius: 12px; background: var(--navy); }
 .hp .ui-card:hover { box-shadow: 0 12px 28px rgba(15, 37, 64, 0.18); }
 .hp .ui-card-body {
   position: absolute !important;
@@ -269,8 +271,10 @@
   .hp .ui-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none; }
   .hp .ui-chips::-webkit-scrollbar { display: none; }
   .hp .ui-chip { height: 36px; padding: 0 15px; font-size: 14px; }
-  .hp-stories-head { margin: 16px 0 12px; }
-  .hp .ui-sort select { font-size: 14px; }
+  .hp-stories-head { margin: 16px 0 12px; gap: 8px; }
+  .hp-stories-head .ui-h2 { font-size: clamp(19px, 5.4vw, 22px); white-space: nowrap; }
+  .hp-stories-tools { gap: 8px; }
+  .hp .ui-sort select { font-size: 14px; padding-left: 4px; padding-right: 22px; background-position: right 2px center; }
   /* Compact sideways-swipe row; the next card peeks in. */
   .hp .hp-grid {
     grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 82%;
@@ -301,11 +305,29 @@
   .hp-cta-btn { width: 100%; font-size: 17px; }
 }
 
+/* Swipe cues (mobile): a fade on the edge that has more content, set
+   by the small script at the end of index.html (data-more). */
+@media (max-width: 640px) {
+  .hp-swipe { position: relative; }
+  .hp-swipe::before, .hp-swipe::after {
+    content: ""; position: absolute; top: 0; bottom: 0; width: 36px; z-index: 2;
+    pointer-events: none; opacity: 0; transition: opacity 0.2s ease;
+  }
+  .hp-swipe::before { left: -16px; background: linear-gradient(to right, #fff 15%, rgba(255, 255, 255, 0)); }
+  .hp-swipe::after { right: -16px; background: linear-gradient(to left, #fff 15%, rgba(255, 255, 255, 0)); }
+  .hp-swipe[data-more~="left"]::before, .hp-swipe[data-more~="right"]::after { opacity: 1; }
+  .hp-swipe--grid::after, .hp-swipe--grid::before { bottom: 4px; width: 28px; }
+  .hp-dots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+  .hp-dots span { width: 7px; height: 7px; border-radius: 50%; background: #cfd6df; transition: background-color 0.2s ease, width 0.2s ease; }
+  .hp-dots span.is-on { width: 18px; border-radius: 4px; background: var(--hero-navy); }
+}
+@media (min-width: 641px) { .hp-dots { display: none; } }
+
 @media (max-width: 360px) {
   .hp-follow-title { border-right: 0; padding-right: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hp-panel-cta, .hp-arrow, .hp-social a { transition: none; }
+  .hp-panel-cta, .hp-arrow, .hp-social a, .hp-swipe::before, .hp-swipe::after, .hp-dots span { transition: none; }
   .hp-panel-cta:hover, .hp-social a:hover { transform: none; }
 }

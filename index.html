@@ -63,10 +63,12 @@
     </section>
 
     <section class="ui-library hp-stories" id="stories" aria-labelledby="libHead" data-placement="library">
+      <div class="hp-swipe">
       <div class="ui-chips" id="libFilters" role="group" aria-label="Filter stories by category">
 <!-- build:chips -->
 <button type="button" class="ui-chip" data-topic="" aria-pressed="true">All Stories</button><button type="button" class="ui-chip" data-topic="rear-end" aria-pressed="false">Rear-End</button><button type="button" class="ui-chip" data-topic="weather-related" aria-pressed="false">Weather Related</button><button type="button" class="ui-chip" data-topic="total-loss" aria-pressed="false">Total Loss</button>
 <!-- /build:chips -->
+      </div>
       </div>
       <div class="ui-section-head hp-stories-head">
         <h2 class="ui-h2" id="libHead">Latest Accident Stories</h2>
@@ -83,6 +85,7 @@
         </div>
       </div>
       <p class="ui-sr" id="libStatus" role="status" aria-live="polite"></p>
+      <div class="hp-swipe hp-swipe--grid">
       <ul class="ui-grid hp-grid" id="libGrid" data-limit="3">
 <!-- build:cards 3 -->
 <li><a class="ui-card" href="/stories/rear-ended-at-a-crosswalk" data-track="story_card_click" data-story="rear-ended-at-a-crosswalk"><div class="ui-thumb"><div class="ui-tn ui-tn--photo" aria-hidden="true"><div class="ui-tn-panel"><span class="ui-tn-logo">Crash<span>2</span>Claim</span><span class="ui-tn-tag">Real Accident Stories</span><span class="ui-tn-bar"></span><span class="ui-tn-title">He Stopped. They Didn’t.</span><span class="ui-tn-name">Max</span><span class="ui-tn-state">Massachusetts</span></div><img class="ui-tn-photo" src="/images/stories/rear-ended-at-a-crosswalk-photo-320.jpg" srcset="/images/stories/rear-ended-at-a-crosswalk-photo-320.jpg 320w, /images/stories/rear-ended-at-a-crosswalk-photo.jpg 576w" sizes="(max-width: 640px) 45vw, (max-width: 1100px) 15vw, 175px" width="576" height="720" alt="" loading="lazy" decoding="async"></div><span class="ui-play" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg></span><span class="ui-duration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg><span class="ui-sr">Video length </span>2:27</span></div><div class="ui-card-body"><p class="ui-card-type">Rear-end collision</p><h3 class="ui-card-title">Rear-Ended at a Crosswalk</h3><p class="ui-card-meta">Max &middot; Massachusetts</p><p class="ui-card-desc">Max, from Massachusetts, was rear-ended at a crosswalk.</p></div></a></li>
@@ -90,6 +93,8 @@
         <li><a class="ui-card ui-card--soon" href="/stories/car-totaled-after-minor-damage" data-track="story_card_click" data-story="car-totaled-after-minor-damage"><div class="ui-thumb"><div class="ui-tn" aria-hidden="true"><div class="ui-tn-panel"><span class="ui-tn-logo">Crash<span>2</span>Claim</span><span class="ui-tn-tag">Real Accident Stories</span><span class="ui-tn-bar"></span><span class="ui-tn-title">Car Totaled After Minor Damage</span><span class="ui-tn-name">Auriel</span><span class="ui-tn-state">Illinois</span></div></div><span class="ui-duration ui-duration--soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Coming Dec 16</span></div><div class="ui-card-body"><p class="ui-card-type">Total loss</p><h3 class="ui-card-title">Car Totaled After Minor Damage</h3><p class="ui-card-meta">Auriel &middot; Illinois</p><p class="ui-card-desc">Auriel, from Illinois, had a car declared a total loss after what looked like minor damage.</p></div></a></li>
 <!-- /build:cards -->
       </ul>
+      </div>
+      <div class="hp-dots" id="libDots" aria-hidden="true"></div>
       <p class="ui-empty" id="libEmpty" hidden>No stories match yet. Try another category.</p>
     </section>
 
@@ -207,5 +212,38 @@
 <script src="/story-cards.js?v=20261215-2"></script>
 <script src="/site.js?v=20261215-2"></script>
 <!-- /build:scripts -->
+<script>
+/* Mobile swipe cues: fade the edge of a sideways row that has more to
+   scroll, and show one dot per story card. No effect on desktop. */
+(function () {
+  function edges(row) {
+    var wrap = row.parentNode, max = row.scrollWidth - row.clientWidth, x = row.scrollLeft, more = [];
+    if (max > 2 && x > 2) more.push("left");
+    if (max > 2 && x < max - 2) more.push("right");
+    wrap.setAttribute("data-more", more.join(" "));
+  }
+  function dots(grid, box) {
+    var n = grid.children.length, i = 0;
+    if (n > 1 && grid.scrollWidth > grid.clientWidth + 2) {
+      var w = grid.children[0].getBoundingClientRect().width + 10;
+      i = Math.min(n - 1, Math.round(grid.scrollLeft / w));
+      if (grid.scrollLeft >= grid.scrollWidth - grid.clientWidth - 2) i = n - 1;
+    } else n = 0;
+    var html = "";
+    for (var k = 0; k < n; k++) html += '<span' + (k === i ? ' class="is-on"' : "") + "></span>";
+    box.innerHTML = html;
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    var chips = document.getElementById("libFilters"), grid = document.getElementById("libGrid"), box = document.getElementById("libDots");
+    if (!chips || !grid || !box) return;
+    function update() { edges(chips); edges(grid); dots(grid, box); }
+    chips.addEventListener("scroll", function () { edges(chips); }, { passive: true });
+    grid.addEventListener("scroll", function () { edges(grid); dots(grid, box); }, { passive: true });
+    window.addEventListener("resize", update);
+    new MutationObserver(function () { grid.scrollLeft = 0; update(); }).observe(grid, { childList: true });
+    update();
+  });
+})();
+</script>
 </body>
 </html>

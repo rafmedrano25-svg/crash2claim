@@ -613,7 +613,7 @@ button, input, select { font: inherit; color: inherit; }
    --------------------------------------------------------------- */
 .ui-footer {
   background: var(--navy);
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.82);
   padding: 44px 0 28px;
   font-size: 14px;
 }
@@ -645,9 +645,9 @@ button, input, select { font: inherit; color: inherit; }
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.66);
 }
-.ui-footer-links a { color: rgba(255, 255, 255, 0.85); text-decoration: none; }
+.ui-footer-links a { color: rgba(255, 255, 255, 0.92); text-decoration: none; }
 .ui-footer-links a:hover { color: var(--white); text-decoration: underline; }
 .ui-footer-bottom {
   margin-top: 32px;
@@ -658,11 +658,11 @@ button, input, select { font: inherit; color: inherit; }
   align-items: flex-start;
   gap: 32px;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.72);
 }
 .ui-footer-legal { margin: 0; max-width: 620px; }
 .ui-footer-address { font-style: normal; line-height: 1.5; text-align: right; flex-shrink: 0; }
-.ui-address-label { display: block; font-weight: 600; color: rgba(255, 255, 255, 0.75); }
+.ui-address-label { display: block; font-weight: 600; color: rgba(255, 255, 255, 0.86); }
 .ui-address-note { font-size: 12px; }
 @media (max-width: 640px) {
   .ui-footer-bottom { flex-direction: column; gap: 16px; }
