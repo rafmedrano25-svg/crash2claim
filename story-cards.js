@@ -226,6 +226,9 @@
     var defaultHeading = heading ? heading.textContent : "";
     var section = document.getElementById("stories");
     var cats = usedCategories();
+    // Optional data-limit="3": show only the newest N stories until a
+    // search or category filter is applied (homepage "Latest" row).
+    var limit = Number(grid.getAttribute("data-limit")) || 0;
 
     var params = new URLSearchParams(window.location.search);
     var state = {
@@ -264,6 +267,7 @@
         return terms.every(function (t) { return text.indexOf(t) !== -1; });
       });
       results = sortStories(results, state.sort);
+      if (limit && !state.topic && !terms.length) results = results.slice(0, limit);
 
       grid.innerHTML = results.map(function (s) { return "<li>" + storyCard(s) + "</li>"; }).join("");
       if (empty) empty.hidden = results.length !== 0;

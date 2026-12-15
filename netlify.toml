@@ -8,6 +8,12 @@
 [functions]
   directory = "netlify/functions"
 
+# Homepage design mockups: review only, never indexed.
+[[headers]]
+  for = "/mockups/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
 [[headers]]
   for = "/*"
   [headers.values]

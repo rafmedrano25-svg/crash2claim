@@ -53,6 +53,11 @@ const PAGES = [
   "resources/legal.html",
   "resources/auto-insurance.html",
   "tools/repair-estimator.html",
+  // Homepage design mockups (review only: noindex, not in the sitemap).
+  // Remove once a design is chosen and moved into index.html.
+  "mockups/home-a.html",
+  "mockups/home-b.html",
+  "mockups/home-c.html",
 ];
 const SITEMAP_PAGES = ["/", "/stories", "/tools/repair-estimator", "/resources/legal", "/resources/auto-insurance", ...(NL_ON ? ["/newsletter"] : []), "/contact", "/privacy", "/terms"];
 
@@ -466,7 +471,8 @@ function block(name, arg) {
     case "header": return header();
     case "footer": return footer();
     case "chips": return chips();
-    case "cards": return cards(UI.sortStories(LIB.stories, "recent"));
+    case "cards": return cards(UI.sortStories(LIB.stories, "recent").slice(0, a1 ? Number(a1) : undefined));
+    case "wreckonomics": return wreckonomicsData();
     case "topics": return UI.usedCategories().map((c) => UI.topicCard(c, UI.countFor(c.key))).join("\n        ");
     case "guides": return guides();
     case "cta": return ctaBlock();
@@ -476,6 +482,22 @@ function block(name, arg) {
     case "scripts": return scripts(a1 === "library" ? [`<script src="/story-library.js?v=${V}"></script>`, `<script src="/story-data.js?v=${V}"></script>`, `<script src="/story-cards.js?v=${V}"></script>`] : []);
     default: throw new Error(`unknown build block "${name}"`);
   }
+}
+
+// Wreckonomics: repair-cost examples read from the repair calculator's
+// sourced pricing data (estimator/pricing.config.js), so the homepage
+// chart and the calculator always use the same published figures.
+function wreckonomicsData() {
+  const P = require("../estimator/pricing.config.js");
+  const examples = [["door", "Door"], ["hood", "Hood"], ["fender", "Front fender"]].map(([key, label]) => {
+    const r = P.kinds[key].crack;
+    for (const c of ["parts", "labor", "paint"]) if (!Array.isArray(r[c])) throw new Error(`wreckonomics: ${key} has no ${c} range`);
+    return {
+      label, parts: r.parts, labor: r.labor, paint: r.paint, derived: r.derived || "",
+      sources: r.src.map((id) => { const x = P.sources[id]; return { publisher: x.publisher, title: x.title, url: x.url, date: x.date }; }),
+    };
+  });
+  return `<script type="application/json" class="wk-data">${JSON.stringify({ status: P.status, examples }).replace(/</g, "\\u003c")}</script>`;
 }
 
 function fill(file) {
