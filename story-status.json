@@ -1,12 +1,13 @@
 {
-  "generatedAt": "2026-12-14T22:59:21.266Z",
-  "today": "2026-12-14",
+  "generatedAt": "2026-12-15T23:55:25.141Z",
+  "today": "2026-12-15",
   "stories": {
     "car-totaled-after-minor-damage": {
       "live": false,
       "videoPublic": false,
       "videoTitle": null,
       "uploadDate": null,
+      "uploadDateSource": null,
       "duration": null,
       "thumbnail": null,
       "photo": null,
@@ -17,7 +18,8 @@
       "live": true,
       "videoPublic": true,
       "videoTitle": "Rear-Ended at a Crosswalk. | Max's Story",
-      "uploadDate": null,
+      "uploadDate": "2026-12-14T21:00:17+00:00",
+      "uploadDateSource": "youtube-channel-feed",
       "duration": null,
       "thumbnail": "/images/stories/rear-ended-at-a-crosswalk.jpg",
       "photo": "/images/stories/rear-ended-at-a-crosswalk-photo.jpg",
@@ -28,7 +30,8 @@
       "live": true,
       "videoPublic": true,
       "videoTitle": "I Hydroplaned Into a Telephone Pole | Taylor's Story",
-      "uploadDate": null,
+      "uploadDate": "2026-12-11T03:13:38+00:00",
+      "uploadDateSource": "youtube-channel-feed",
       "duration": null,
       "thumbnail": "/images/stories/hydroplaned-into-a-telephone-pole.jpg",
       "photo": "/images/stories/hydroplaned-into-a-telephone-pole-photo.jpg",
@@ -36,5 +39,6 @@
       "publishDate": null
     }
   },
-  "timeZone": "America/New_York"
+  "timeZone": "America/New_York",
+  "youtubeChannelId": "UCRQLdFCecoo-b_Uj_4CLCxA"
 }

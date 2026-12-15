@@ -32,6 +32,10 @@
     },
     // Time zone used to decide when a scheduled story's date arrives.
     timeZone: "America/New_York",
+    // The Crash2Claim YouTube channel's ID (youtube.com/@crash2claim).
+    // Its public feed gives each video's real publication time, used
+    // as VideoObject uploadDate (tools/story-status.js).
+    youtubeChannelId: "UCRQLdFCecoo-b_Uj_4CLCxA",
 
     // Only verified profile URLs. null = not shown anywhere.
     social: {

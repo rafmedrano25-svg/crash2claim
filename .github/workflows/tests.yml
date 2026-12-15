@@ -1,0 +1,25 @@
+# Runs the repository's tests on every pull request and push to main,
+# including tests/video-structured-data.test.js (VideoObject fields
+# Google requires: name, thumbnailUrl, uploadDate). No secrets, no
+# network: YouTube is mocked in the tests.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run tests
+        run: for f in tests/*.test.js; do echo "## $f"; node "$f" || exit 1; done

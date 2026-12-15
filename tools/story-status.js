@@ -15,8 +15,17 @@
  *     branding in HTML (story-cards.js thumbMedia) without showing the
  *     baked-in logo twice, and
  *   - reads the verified YouTube title, and, when the YOUTUBE_API_KEY
- *     environment variable is set, the verified publication date and
- *     duration (YouTube Data API v3, free quota).
+ *     environment variable is set, the duration (YouTube Data API v3,
+ *     free quota), and
+ *   - records the video's real first public publication time
+ *     (uploadDate, ISO 8601 with time zone) for its VideoObject. In
+ *     order: a verified value already saved in story-status.json
+ *     (the first one found is kept for good), a verified uploadDate
+ *     typed in story-library.js, the YouTube Data API (publishedAt),
+ *     or the channel's public YouTube feed (<published>, the same
+ *     value; no key needed, but it only lists the 15 newest uploads).
+ *     There is no other fallback: without one of these, uploadDate
+ *     stays null and the page has no VideoObject (tools/video-schema.js).
  *
  * If YouTube can't be reached, the previous result (story-status.json)
  * is kept, so a network hiccup never unpublishes or publishes a story.
@@ -27,6 +36,7 @@
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
+const { isIsoWithTimeZone } = require("./video-schema.js");
 
 const ROOT = path.join(__dirname, "..");
 const IMG_DIR = path.join(ROOT, "images", "stories");
@@ -105,11 +115,36 @@ function savePhoto(story, log) {
   return true;
 }
 
+// Channel feed: { videoId: "2026-12-14T21:00:17+00:00" } (publication
+// time of the channel's 15 newest public videos). {} if unavailable.
+function parseFeed(xml) {
+  const out = {};
+  for (const e of String(xml || "").match(/<entry>[\s\S]*?<\/entry>/g) || []) {
+    const id = (e.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/) || [])[1];
+    const pub = (e.match(/<published>([^<]+)<\/published>/) || [])[1];
+    if (id && isIsoWithTimeZone(pub)) out[id] = pub;
+  }
+  return out;
+}
+
+async function channelFeed(channelId, log) {
+  if (!channelId) return {};
+  try {
+    const res = await get(`https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`);
+    if (!res.ok) { log(`  YouTube channel feed answered ${res.status}`); return {}; }
+    return parseFeed(await res.text());
+  } catch (e) {
+    log(`  YouTube channel feed unreachable (${e.message})`);
+    return {};
+  }
+}
+
 async function resolveStatus(lib, site, prev, log) {
   log = log || console.log;
   const today = todayIn(site.timeZone);
   const apiKey = process.env.YOUTUBE_API_KEY || "";
   const out = { generatedAt: new Date().toISOString(), today, stories: {} };
+  let feed = null; // fetched once, only if a public video still needs its date
 
   for (const s of lib.stories) {
     const before = (prev && prev.stories && prev.stories[s.slug]) || {};
@@ -117,7 +152,9 @@ async function resolveStatus(lib, site, prev, log) {
       live: false,
       videoPublic: before.videoPublic === true,
       videoTitle: before.videoTitle || null,
-      uploadDate: before.uploadDate || null,
+      // Only a verified ISO 8601 time with time zone is ever kept.
+      uploadDate: isIsoWithTimeZone(before.uploadDate) ? before.uploadDate : null,
+      uploadDateSource: isIsoWithTimeZone(before.uploadDate) ? before.uploadDateSource || null : null,
       duration: before.duration || null,
       thumbnail: null,
       photo: null,
@@ -146,7 +183,8 @@ async function resolveStatus(lib, site, prev, log) {
           const j = res.ok ? await res.json() : null;
           const item = j && j.items && j.items[0];
           if (item) {
-            st.uploadDate = item.snippet && item.snippet.publishedAt ? item.snippet.publishedAt : st.uploadDate;
+            const pub = item.snippet && item.snippet.publishedAt;
+            if (!st.uploadDate && isIsoWithTimeZone(pub)) { st.uploadDate = pub; st.uploadDateSource = "youtube-data-api"; }
             st.duration = fromIsoDuration(item.contentDetails && item.contentDetails.duration) || st.duration;
             if (s.useYouTubeTitle !== false) st.videoTitle = (item.snippet && item.snippet.title) || st.videoTitle;
           } else if (!res.ok) {
@@ -158,6 +196,18 @@ async function resolveStatus(lib, site, prev, log) {
       }
     } else {
       st.videoPublic = false;
+    }
+
+    // Real first public publication time (see the header). Never a
+    // guess: no today's date, deploy date or publishDate fallback.
+    if (st.videoPublic && !st.uploadDate) {
+      if (isIsoWithTimeZone(s.uploadDate)) {
+        st.uploadDate = s.uploadDate; st.uploadDateSource = "story-library";
+      } else {
+        if (!feed) feed = await channelFeed(site.youtubeChannelId, log);
+        if (feed[s.youtubeId]) { st.uploadDate = feed[s.youtubeId]; st.uploadDateSource = "youtube-channel-feed"; }
+        else log(`  ${s.slug}: publication time not found yet (no VideoObject until it is)`);
+      }
     }
 
     // Website-only metadata: never keep a YouTube title for this story
@@ -183,4 +233,4 @@ async function resolveStatus(lib, site, prev, log) {
   return out;
 }
 
-module.exports = { resolveStatus, savePhoto, todayIn, fromIsoDuration };
+module.exports = { resolveStatus, savePhoto, todayIn, fromIsoDuration, parseFeed };
