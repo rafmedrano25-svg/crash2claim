@@ -134,7 +134,7 @@ button, input, select { font: inherit; color: inherit; }
   z-index: 100;
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: saturate(180%) blur(8px);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid #d5dce3;
 }
 .ui-nav-inner {
   display: flex;
@@ -149,11 +149,12 @@ button, input, select { font: inherit; color: inherit; }
 }
 .ui-nav-links a:not(.ui-btn) {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink);
   text-decoration: none;
 }
 .ui-nav-links a:not(.ui-btn):hover { color: var(--coral); }
+.ui-nav .ui-btn { font-weight: 600; }
 
 .ui-menu-btn {
   display: none;
@@ -188,7 +189,7 @@ button, input, select { font: inherit; color: inherit; }
 .ui-menu a:not(.ui-btn) {
   padding: 13px 0;
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink);
   text-decoration: none;
   border-bottom: 1px solid var(--line);
