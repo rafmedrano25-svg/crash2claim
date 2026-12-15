@@ -16,11 +16,14 @@
  *   logo            optional image path, e.g. "/images/advertisers/acme.png"
  *                   (without one the category illustration is shown)
  *   location        optional, e.g. "Fort Lauderdale" (local shops)
- *   description     one short line
+ *   headline        card title (default per category: "Repair your car",
+ *                   "Sell your car as-is", "Compare insurance")
+ *   description     one short line (default per category)
  *   sellingPoints   up to 3 short strings
  *   rating          optional, ONLY a verified rating:
  *                   { value: 4.8, count: 312, source: "Google", url: "https://..." }
- *   ctaText         button text (defaults per category)
+ *   ctaText         button text (default: "Find Repair Shops",
+ *                   "Get My Cash Offer", "Compare Rates")
  *   destinationUrl  advertiser landing page (used when no trackingUrl)
  *   trackingUrl     tracked link template (direct affiliate, Everflow,
  *                   network). Macros filled at click time:
@@ -103,8 +106,8 @@ module.exports = {
     // active: true. Copy an entry to add more (unique id each).
     {
       id: "repair-partner-1", category: "repair", active: false, demo: false,
-      name: "", logo: "", description: "",
-      ctaText: "Find repair options",
+      name: "", headline: "", logo: "", description: "",
+      ctaText: "Find Repair Shops",
       trackingUrl: "",
       targeting: { states: [], zipPrefixes: [], vehicleTypes: [] },
       damage: { min: null, max: null }, priority: 10,
@@ -112,8 +115,8 @@ module.exports = {
     },
     {
       id: "buyout-partner-1", category: "buyout", active: false, demo: false,
-      name: "", logo: "", description: "",
-      ctaText: "Get a cash offer",
+      name: "", headline: "", logo: "", description: "",
+      ctaText: "Get My Cash Offer",
       trackingUrl: "",
       targeting: { states: [], zipPrefixes: [], vehicleTypes: [] },
       damage: { min: null, max: null }, priority: 10,
@@ -121,8 +124,8 @@ module.exports = {
     },
     {
       id: "insurance-partner-1", category: "insurance", active: false, demo: false,
-      name: "", logo: "", description: "",
-      ctaText: "Compare insurance rates",
+      name: "", headline: "", logo: "", description: "",
+      ctaText: "Compare Rates",
       trackingUrl: "",
       targeting: { states: [], zipPrefixes: [], vehicleTypes: [] },
       damage: { min: null, max: null }, priority: 10,

@@ -21,7 +21,7 @@
 (function () {
   "use strict";
 
-  var Z = window.C2C_ZONES, OART = window.C2C_OFFER_ART, PRICING = window.C2C_PRICING, ENGINE = window.C2C_ESTIMATE, VEH = window.C2C_VEHICLES;
+  var Z = window.C2C_ZONES, PRICING = window.C2C_PRICING, ENGINE = window.C2C_ESTIMATE, VEH = window.C2C_VEHICLES;
   var root = document.getElementById("est");
   if (!root || !Z || !PRICING || !ENGINE || !VEH) return;
   var track = function (e, p) { if (window.C2C_TRACK) window.C2C_TRACK(e, p || {}); };
@@ -30,7 +30,7 @@
   // Steps: 0 vehicle, 1 damage, 2 results.
   var S = {
     step: 0, vtype: "", year: "", make: "", model: "", models: null, modelsState: "idle",
-    zones: [], damage: "", drivable: null, airbags: null, zip: "", started: false, shared: false,
+    zones: [], damage: "", drivable: null, airbags: null, zip: "", started: false, shared: false, bdOpen: false,
   };
   var result = null;
   // Damage types. "severe" prices every area as a replacement and flags
@@ -301,7 +301,7 @@
   }
   function days(d) {
     if (!d) return "";
-    var f = function (x) { return String(x).replace(".5", "½"); };
+    var f = function (x) { return x === 0.5 ? "½" : String(x).replace(".5", "½"); };
     if (d[1] <= 0.5) return "Same day";
     if (d[1] <= 1) return "About a day";
     return f(d[0]) + "–" + f(d[1]) + " days";
@@ -318,6 +318,16 @@
     var price = z.unpriced ? '<b class="est-insp">Inspection</b>' : "<b>" + range(z.total) + "</b>";
     return '<li><span class="est-item-main"><span class="est-item-name">' + partName(z.zone) + "</span>" +
       "<small>" + (d ? d.label : "") + (act ? " · " + act : "") + "</small></span>" + price + "</li>";
+  }
+  // "Rear bumper dent", "Broken headlight", "Hood and roof · scratches"
+  function damageSummary() {
+    var d = damageOf(S.damage), n = S.zones.map(function (z) { return Z.LABELS[z] || z; });
+    var lo = function (x) { return x.charAt(0).toLowerCase() + x.slice(1); };
+    if (!d || !n.length) return "Damage estimate";
+    if (n.length === 1) {
+      return d.id === "dent" ? n[0] + " dent" : d.id === "scratch" ? n[0] + " scratches" : d.id === "broken" ? "Broken " + lo(n[0]) : n[0] + " · severe impact";
+    }
+    return (n.length === 2 ? n[0] + " and " + lo(n[1]) : n.length + " areas") + " · " + lo(d.label);
   }
   function screenResults() {
     var r = result;
@@ -348,30 +358,36 @@
       return '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + "</a> <span>" + esc(s.publisher) + " · " + esc(s.date) + "</span></li>";
     }).join("");
     var detected = r.zones.length;
-    return '<div class="est-rtop"><span class="est-rtitle">Your estimate</span>' +
-        '<span class="est-rtop-acts"><button type="button" class="est-link" data-act="edit">Edit</button><button type="button" class="est-link" data-act="restart">New estimate</button></span></div>' +
-      '<section class="est-hero2">' +
-        '<div class="est-hero-main">' +
-          '<p class="est-hero-veh">' + esc(vehicleName()) + " · " + esc(Z.TYPES[S.vtype].label) + "</p>" +
-          '<h1 class="est-hero-h">Estimated repair cost</h1>' +
-          '<div class="est-hero-range">' + (hasTotal ? range(r.total) : "Inspection needed") + "</div>" +
-          '<div class="est-hero-meta"><span class="est-pill">' + detected + " damaged area" + (detected === 1 ? "" : "s") + "</span>" +
-            '<span class="est-conf2" title="Estimate confidence">Confidence <span class="est-meter" aria-hidden="true"><i class="' + (conf >= 1 ? "on" : "") + '"></i><i class="' + (conf >= 2 ? "on" : "") + '"></i><i class="' + (conf >= 3 ? "on" : "") + '"></i></span><b>' + cap(r.confidence) + "</b></span>" +
-            (hasTotal && !r.unpriced.length ? "" : hasTotal ? '<span class="est-pill est-pill--warn">Excludes some areas</span>' : "") +
-          "</div>" +
-        "</div>" +
+    var time = !r.days ? "" : r.days[1] <= 0.5 ? "Same-day repair" : days(r.days) + " in the shop";
+    var warn = r.major ? "Severe impact: get a professional inspection before relying on this estimate."
+      : !hasTotal ? "We don’t have verified prices for this damage yet. A shop needs to inspect it and give you a quote."
+      : r.unpriced.length ? "Some areas aren’t priced and need an in-person inspection." : "";
+    return '<div class="est-rhead"><h1 class="est-rtitle2">' + esc(vehicleName()) + " · " + esc(damageSummary()) + "</h1>" +
+        '<button type="button" class="est-link est-rhead-edit" data-act="edit">Edit</button></div>' +
+      '<section class="est-banner" aria-label="Your estimate">' +
+        '<div class="est-b-cost"><p class="est-b-label">Estimated repair cost</p>' +
+          '<p class="est-b-range">' + (hasTotal ? range(r.total) : "Inspection needed") + "</p></div>" +
+        (time ? '<p class="est-b-time">' + time + "</p>" : "") +
+        '<button type="button" class="est-b-toggle" data-act="breakdown" aria-expanded="' + !!S.bdOpen + '" aria-controls="est-bd">View cost breakdown' + ICON.chev + "</button>" +
       "</section>" +
+      (warn ? '<p class="est-b-warn">' + ICON.warn + "<span>" + warn + "</span></p>" : "") +
+      '<div class="est-bd" id="est-bd"' + (S.bdOpen ? "" : " hidden") + ">" +
+        '<div class="est-bd-meta"><span class="est-pill">' + esc(Z.TYPES[S.vtype].label) + "</span>" +
+          '<span class="est-pill">' + detected + " damaged area" + (detected === 1 ? "" : "s") + "</span>" +
+          '<span class="est-conf2" title="Estimate confidence">Confidence <span class="est-meter" aria-hidden="true"><i class="' + (conf >= 1 ? "on" : "") + '"></i><i class="' + (conf >= 2 ? "on" : "") + '"></i><i class="' + (conf >= 3 ? "on" : "") + '"></i></span><b>' + cap(r.confidence) + "</b></span>" +
+          (hasTotal && r.unpriced.length ? '<span class="est-pill est-pill--warn">Excludes some areas</span>' : "") + "</div>" +
+        '<section class="est-card"><h2 class="est-h2">Damaged areas</h2>' +
+          '<ul class="est-items">' + r.zones.map(itemRow).join("") + "</ul>" +
+          inspectBox +
+        "</section>" +
+        (hasTotal ? '<section class="est-card"><h2 class="est-h2">Cost breakdown</h2><ul class="est-break">' + rows.join("") + "</ul>" +
+          '<p class="est-hint">' + ICON.info + "Rounded to the nearest $50. Hidden damage can change the price.</p></section>" : "") +
+        '<details class="est-more"><summary>What could add to the cost</summary><ul class="est-extras">' + extras + "</ul></details>" +
+      "</div>" +
       '<section class="est-offers" aria-labelledby="est-offers-h" hidden></section>' +
-      '<section class="est-card"><h2 class="est-h2">Damaged areas</h2>' +
-        '<ul class="est-items">' + r.zones.map(itemRow).join("") + "</ul>" +
-        inspectBox +
-      "</section>" +
-      (hasTotal ? '<section class="est-card"><h2 class="est-h2">Cost breakdown</h2><ul class="est-break">' + rows.join("") + "</ul>" +
-        '<p class="est-hint">' + ICON.info + "Rounded to the nearest $50. Hidden damage can change the price.</p></section>" : "") +
       '<details class="est-more"><summary>Confidence and limitations</summary><ul class="est-factors">' +
         "<li>Based on the areas and damage type you chose, priced with published repair-cost ranges. A shop’s quote after an inspection is the real number.</li>" +
         factors.map(function (f) { return "<li>" + f + "</li>"; }).join("") + "</ul></details>" +
-      '<details class="est-more"><summary>What could add to the cost</summary><ul class="est-extras">' + extras + "</ul></details>" +
       feedbackCard() +
       '<details class="est-more est-method"><summary>How we calculate this</summary>' +
         "<p>Each damaged area is priced with published repair-cost ranges for that part and type of damage, with labor from national body-shop rate surveys" + (r.region.regional ? ", adjusted with state wage data" : "") + ". We add the areas together and round to the nearest $50. Parts we have no verified price for are listed for inspection, never guessed. These ranges aren’t yet checked against real repair invoices.</p>" +
@@ -388,14 +404,18 @@
   // netlify/functions/offers.js; this only draws the cards and counts
   // views and clicks (no personal data).
   var OFFERS = { endpoint: "/.netlify/functions/offers", data: null, seen: {}, observer: null };
+  // Defaults; each advertiser can set its own headline, description
+  // and ctaText in netlify/functions/_offers/advertisers.js.
   var OFFER_TEXT = {
-    repair: { title: "Repair your vehicle", event: "repair_shop_click",
-      desc: "Connect with collision repair providers and explore repair options." },
-    buyout: { title: "Sell your damaged vehicle", event: "vehicle_buyout_click",
-      desc: "Explore what buyers may offer for your vehicle in its current condition." },
-    insurance: { title: "Compare auto insurance", event: "auto_insurance_click",
-      desc: "Explore insurance rates and coverage options for the future.",
+    repair: { title: "Repair your car", event: "repair_shop_click", desc: "Explore nearby collision repair shops." },
+    buyout: { title: "Sell your car as-is", event: "vehicle_buyout_click", desc: "Get a cash offer for your damaged vehicle." },
+    insurance: { title: "Compare insurance", event: "auto_insurance_click", desc: "Check rates for future coverage.",
       note: "New insurance policies do not cover existing accident damage." },
+  };
+  var OFFER_ICON = {
+    repair: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.6 17.1a1.9 1.9 0 0 0 2.7 2.7l5.7-5.7a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.4-.4-2.4z"/>',
+    buyout: '<path d="M5 11l1.6-4.3A2 2 0 0 1 8.5 5.4h7a2 2 0 0 1 1.9 1.3L19 11"/><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M5.5 17v2M18.5 17v2"/><circle cx="7.5" cy="14" r=".9" fill="currentColor"/><circle cx="16.5" cy="14" r=".9" fill="currentColor"/>',
+    insurance: '<path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.3-7.5 9.5-4.4-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.7 12.2l2.3 2.3 4.4-4.6"/>',
   };
   function trafficSource() {
     var at = typeof getAttribution === "function" ? (getAttribution() || {}) : {};
@@ -411,26 +431,25 @@
   }
   function offerCard(c, ad) {
     var t = OFFER_TEXT[c.category];
-    var by = [esc(ad.name)];
-    if (ad.location) by.push(esc(ad.location));
     var points = (ad.sellingPoints || []).slice(0, 3).map(function (p) { return "<li>" + ICON.check + esc(p) + "</li>"; }).join("");
     var rating = ad.rating ? '<p class="est-offer-rating"><span aria-hidden="true">★</span> ' + esc(ad.rating.value) + (ad.rating.count ? " (" + esc(ad.rating.count) + " " + esc(ad.rating.source) + " reviews)" : " on " + esc(ad.rating.source)) + "</p>" : "";
-    var art = ad.logo ? '<img src="' + esc(ad.logo) + '" alt="' + esc(ad.name) + ' logo" loading="lazy">' : (OART ? OART.ART[c.category] : "");
+    var icon = ad.logo ? '<img src="' + esc(ad.logo) + '" alt="' + esc(ad.name) + '" loading="lazy">'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + OFFER_ICON[c.category] + "</svg>";
     var attrs = ' data-cat="' + c.category + '" data-adv="' + esc(ad.id) + '" data-pos="' + c.position + '"';
     var href = ad.clickUrl ? ad.clickUrl + (ad.clickUrl.indexOf("?") === -1 ? "?" : "&") + "p=" + c.position + "&src=" + encodeURIComponent(trafficSource()) : "";
-    var cls = "est-offer-cta" + (c.position === 1 ? "" : " est-offer-cta--alt");
+    var label = esc(ad.ctaText) + ' <span aria-hidden="true">→</span>';
     var cta = href
-      ? '<a class="' + cls + '" href="' + esc(href) + '" target="_blank" rel="sponsored noopener" data-act="offer"' + attrs + ">" + esc(ad.ctaText) + ICON.out + "</a>"
-      : '<button type="button" class="' + cls + '" data-act="offer"' + attrs + ">" + esc(ad.ctaText) + ICON.out + "</button>";
+      ? '<a class="est-offer-cta" href="' + esc(href) + '" target="_blank" rel="sponsored noopener" data-act="offer"' + attrs + ">" + label + "</a>"
+      : '<button type="button" class="est-offer-cta" data-act="offer"' + attrs + ">" + label + "</button>";
     var call = ad.phone ? '<a class="est-offer-call" href="tel:' + esc(ad.phone.tel) + '" data-act="offer-call"' + attrs + ">" + ICON.phone + "Call " + esc(ad.phone.display) + "</a>" : "";
     return '<article class="est-offer est-offer--' + c.category + '"' + attrs + ">" +
-      '<div class="est-offer-art' + (ad.logo ? " est-offer-art--logo" : "") + '" aria-hidden="' + (ad.logo ? "false" : "true") + '">' + art + "</div>" +
-      '<div class="est-offer-body"><h3 class="est-offer-title">' + t.title + "</h3>" +
+      '<span class="est-offer-ic' + (ad.logo ? " est-offer-ic--logo" : "") + '">' + icon + "</span>" +
+      '<div class="est-offer-body"><h3 class="est-offer-title">' + esc(ad.headline || t.title) + "</h3>" +
         '<p class="est-offer-desc">' + esc(ad.description || t.desc) + "</p>" +
-        '<p class="est-offer-by">' + by.join(" · ") + (ad.demo ? "" : ' <span class="est-offer-tag">Sponsored</span>') + "</p>" +
-        (points ? '<ul class="est-offer-points">' + points + "</ul>" : "") + rating + "</div>" +
-      '<div class="est-offer-actions">' + cta + call +
+        (points ? '<ul class="est-offer-points">' + points + "</ul>" : "") + rating +
         (t.note ? '<p class="est-offer-fine">' + t.note + "</p>" : "") +
+        (ad.demo ? '<p class="est-offer-sample">Sample advertiser</p>' : "") + "</div>" +
+      '<div class="est-offer-actions">' + cta + call +
         '<p class="est-offer-note" role="status"></p></div>' +
       "</article>";
   }
@@ -444,12 +463,11 @@
     var d = OFFERS.data;
     if (!box || !d || !d.categories || !d.categories.length) return;
     box.innerHTML =
-      '<div class="est-offers-head"><h2 id="est-offers-h">Explore your next steps</h2>' +
-        '<p class="est-offers-sub">Discover options for your vehicle and future coverage.</p>' +
-        '<p class="est-offers-disc"><strong>Sponsored.</strong> Crash2Claim may be paid when you click these offers. They don’t change your estimate.</p></div>' +
-      '<div class="est-offer-list">' + d.categories.map(function (c) { return offerCard(c, c.advertisers[0]); }).join("") + "</div>" +
+      '<div class="est-offers-head"><h2 id="est-offers-h">What would you like to do next?</h2>' +
+        '<p class="est-offers-disc">Sponsored offers · We may earn a commission if you use these links.</p></div>' +
+      '<div class="est-offer-list est-offer-list--n' + d.categories.length + '">' + d.categories.map(function (c) { return offerCard(c, c.advertisers[0]); }).join("") + "</div>" +
       zipBox() +
-      (d.demo ? '<p class="est-offers-foot">Preview only: illustrative sponsored placements. Actual offers depend on available partners.</p>' : "");
+      (d.demo ? '<p class="est-offers-foot">Preview only: sample advertisers show where real offers will appear. They aren’t shown on crash2claim.com.</p>' : "");
     box.hidden = false;
     observeOffers(box);
   }
@@ -497,7 +515,7 @@
     track(OFFER_TEXT[cat].event, props);
     if (ad.demo) {
       var note = t.closest(".est-offer").querySelector(".est-offer-note");
-      if (note) note.textContent = "Sample advertiser: the tracked link goes here when a real advertiser is live.";
+      if (note) note.textContent = "Sample advertiser (preview only): a real advertiser’s tracked link opens here.";
     }
   }
 
@@ -592,6 +610,7 @@
   function showResults(shared) {
     compute();
     S.shared = shared;
+    S.bdOpen = false;
     S.step = 2;
     render("fwd");
     try { history.replaceState(null, "", location.pathname + location.search + "#" + encodeState()); } catch (e) {}
@@ -648,6 +667,14 @@
         break;
       case "edit": track("estimator_edit", {}); go(0); break;
       case "share": share(); break;
+      case "breakdown": {
+        S.bdOpen = !S.bdOpen;
+        t.setAttribute("aria-expanded", String(S.bdOpen));
+        var bd = document.getElementById("est-bd");
+        if (bd) bd.hidden = !S.bdOpen;
+        if (S.bdOpen) track("estimator_breakdown_expanded", { vehicle_type: S.vtype, damage_bucket: bucketOf(estimateMid()), confidence: result.confidence });
+        break;
+      }
       case "offer": offerClick(t, false); break;
       case "offer-call": offerClick(t, true); break;
       case "fb-open":

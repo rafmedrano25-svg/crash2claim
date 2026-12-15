@@ -6,10 +6,10 @@
 "use strict";
 
 const CATEGORIES = ["repair", "buyout", "insurance"];
-const DEFAULT_CTA = { repair: "Find repair options", buyout: "Get a cash offer", insurance: "Compare insurance rates" };
+const DEFAULT_CTA = { repair: "Find Repair Shops", buyout: "Get My Cash Offer", insurance: "Compare Rates" };
 const VEHICLE_TYPES = ["sedan", "suv", "pickup", "motorcycle"];
 // The only advertiser fields the page ever receives.
-const PUBLIC_FIELDS = ["id", "category", "name", "logo", "location", "description", "sellingPoints", "rating", "ctaText", "phone", "campaignId", "demo"];
+const PUBLIC_FIELDS = ["id", "category", "name", "headline", "logo", "location", "description", "sellingPoints", "rating", "ctaText", "phone", "campaignId", "demo"];
 
 function damageBucket(mid) {
   if (mid == null || !(mid >= 0)) return "not_priced";
