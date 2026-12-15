@@ -30,11 +30,11 @@ exports.handler = async function (event) {
   const clickId = crypto.randomUUID();
   const macros = {
     click_id: clickId, advertiser_id: ad.id, campaign_id: ad.campaignId || "", category: ad.category,
-    placement: safe(q.p), vehicle_type: safe(q.vt), damage_bucket: safe(q.b), traffic_source: safe(q.src) || "direct", state: safe(q.st),
+    placement: "estimator-results", position: safe(q.p), vehicle_type: safe(q.vt), damage_bucket: safe(q.b), traffic_source: safe(q.src) || "direct", state: safe(q.st),
   };
   const link = engine.trackingLink(ad, macros);
   if (!link) return notFound();
   const n = clicks.add(ad.id);
-  console.log("[offer-click]", JSON.stringify({ click_id: clickId, advertiser_id: ad.id, campaign_id: ad.campaignId, category: ad.category, placement: macros.placement, source: macros.traffic_source, over_cap: !!(ad.dailyClickCap && n > ad.dailyClickCap) }));
+  console.log("[offer-click]", JSON.stringify({ click_id: clickId, advertiser_id: ad.id, campaign_id: ad.campaignId, category: ad.category, position: macros.position, payout_model: (ad.payout && ad.payout.model) || "", source: macros.traffic_source, over_cap: !!(ad.dailyClickCap && n > ad.dailyClickCap) }));
   return { statusCode: 302, headers: { Location: link, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }, body: "" };
 };

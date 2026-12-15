@@ -35,7 +35,7 @@ const ARTICLE = require("./story-article.js");
 const ROOT = path.join(__dirname, "..");
 const LIB = UI.library;
 const esc = UI.esc;
-const V = "20261214-4"; // asset cache-busting version
+const V = "20261215-2"; // asset cache-busting version
 // Netlify sets CONTEXT; only deploy previews show scheduled articles.
 const PREVIEW = process.env.CONTEXT === "deploy-preview";
 const ART_V = "20261215-1"; // styles-article.css (story pages with an article only)
@@ -54,7 +54,7 @@ const PAGES = [
   "resources/auto-insurance.html",
   "tools/repair-estimator.html",
 ];
-const SITEMAP_PAGES = ["/", "/stories", "/resources/legal", "/resources/auto-insurance", ...(NL_ON ? ["/newsletter"] : []), "/contact", "/privacy", "/terms"];
+const SITEMAP_PAGES = ["/", "/stories", "/tools/repair-estimator", "/resources/legal", "/resources/auto-insurance", ...(NL_ON ? ["/newsletter"] : []), "/contact", "/privacy", "/terms"];
 
 const GUIDES = {
   legal: { url: "/resources/legal", title: "Legal Resources", label: "Guide", text: "When people consider speaking with an attorney, what to document and what to ask." },
@@ -83,7 +83,7 @@ function socialLinks() {
 }
 
 function header() {
-  const links = '<a href="/#stories">Stories</a><a href="/#resources">Resources</a><a href="/#about">About</a>';
+  const links = '<a href="/#stories">Stories</a><a class="ui-nav-tool" href="/tools/repair-estimator">Repair Calculator</a><a href="/#resources">Resources</a><a href="/#about">About</a>';
   return `<header class="ui-nav">
   <div class="ui-wrap ui-nav-inner">
     ${wordmark()}
@@ -175,6 +175,7 @@ function footer() {
         </div>
         <div>
           <h2>Resources</h2>
+          <a href="/tools/repair-estimator">Repair Cost Calculator</a>
           <a href="/resources/legal">Legal Resources</a>
           <a href="/resources/auto-insurance">Auto Insurance</a>
           <a href="/privacy">Privacy Policy</a>

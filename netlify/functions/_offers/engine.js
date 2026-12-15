@@ -6,15 +6,15 @@
 "use strict";
 
 const CATEGORIES = ["repair", "buyout", "insurance"];
-const DEFAULT_CTA = { repair: "View shop", buyout: "Get cash offer", insurance: "Compare rates" };
+const DEFAULT_CTA = { repair: "Find repair options", buyout: "Get a cash offer", insurance: "Compare insurance rates" };
 const VEHICLE_TYPES = ["sedan", "suv", "pickup", "motorcycle"];
 // The only advertiser fields the page ever receives.
 const PUBLIC_FIELDS = ["id", "category", "name", "logo", "location", "description", "sellingPoints", "rating", "ctaText", "phone", "campaignId", "demo"];
 
 function damageBucket(mid) {
   if (mid == null || !(mid >= 0)) return "not_priced";
-  if (mid < 2000) return "under_2k";
-  if (mid < 5000) return "2k_5k";
+  if (mid < 1000) return "under_1k";
+  if (mid < 5000) return "1k_5k";
   if (mid < 10000) return "5k_10k";
   return "10k_plus";
 }
@@ -30,7 +30,7 @@ function list(v) { return Array.isArray(v) ? v : []; }
 function eligible(a, ctx, clicksToday) {
   if (!a || a.active !== true || CATEGORIES.indexOf(a.category) === -1) return false;
   if (a.demo && !ctx.allowDemo) return false;
-  if (!a.demo && !(a.trackingUrl || a.destinationUrl)) return false;
+  if (!a.demo && !(a.name && (a.trackingUrl || a.destinationUrl))) return false;
   const t = a.targeting || {};
   if (list(t.states).length && (!ctx.state || t.states.indexOf(ctx.state) === -1)) return false;
   if (list(t.zipPrefixes).length && (!ctx.zip || !t.zipPrefixes.some((p) => ctx.zip.indexOf(String(p)) === 0))) return false;

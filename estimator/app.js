@@ -111,6 +111,7 @@
         combo("make", "Make", S.make, "Search make", !S.year) +
         combo("model", "Model", S.model, modelHint, !S.make) +
       "</div>" +
+      '<p class="est-type-note" role="status"></p>' +
       '<button type="button" class="est-cta" data-act="to-damage"' + (vehicleReady() ? "" : " disabled") + ">Continue</button>" +
       '<p class="est-note est-center">Free · No sign-up · Takes 30 seconds</p>';
   }
@@ -148,7 +149,29 @@
       if (v !== S.make) { S.make = v; S.model = ""; var m = document.getElementById("c-model"); if (m) { m.value = ""; m.disabled = !v; } loadModels(); }
       syncVehicleCta();
     }, true);
-    setupCombo("model", function () { return S.models || []; }, function (v) { S.model = v; syncVehicleCta(); }, false);
+    setupCombo("model", function () { return S.models || []; }, function (v) { S.model = v; matchModelType(); syncVehicleCta(); }, false);
+  }
+  // NHTSA lists each model under one body class; when the model chosen
+  // belongs to another car type than the one tapped (e.g. Stelvio with
+  // "Sedan"), switch to the right type so the estimate and the result
+  // header agree with the vehicle.
+  function matchModelType() {
+    if (S.vtype === "motorcycle" || !VEH.classOf) return;
+    var t = VEH.classOf(S.make, S.year, S.model);
+    if (!t || t === S.vtype || !Z.TYPES[t]) return;
+    track("estimator_vehicle_type_corrected", { from: S.vtype, to: t });
+    S.vtype = t;
+    S.zones = S.zones.filter(function (z) { return Z.TYPES[t].areas.indexOf(z) !== -1; });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-act="vtype"]'), function (b) {
+      var on = b.getAttribute("data-v") === t;
+      b.setAttribute("aria-checked", String(on));
+      b.classList.toggle("is-on", on);
+      var mark = b.querySelector(".est-type-check");
+      if (on && !mark) b.insertAdjacentHTML("beforeend", '<i class="est-type-check">' + ICON.check + "</i>");
+      if (!on && mark) mark.remove();
+    });
+    var note = root.querySelector(".est-type-note");
+    if (note) note.textContent = "Vehicle type set to " + Z.TYPES[t].label + " for the " + S.model + ".";
   }
   function setupCombo(id, source, commit, strict) {
     var box = root.querySelector('[data-combo="' + id + '"]');
@@ -366,9 +389,13 @@
   // views and clicks (no personal data).
   var OFFERS = { endpoint: "/.netlify/functions/offers", data: null, seen: {}, observer: null };
   var OFFER_TEXT = {
-    repair: { title: "Repair your car", event: "repair_shop_click" },
-    buyout: { title: "Sell your damaged car", event: "vehicle_buyout_click" },
-    insurance: { title: "Compare auto insurance", event: "auto_insurance_click", sub: "Future coverage" },
+    repair: { title: "Repair your vehicle", event: "repair_shop_click",
+      desc: "Connect with collision repair providers and explore repair options." },
+    buyout: { title: "Sell your damaged vehicle", event: "vehicle_buyout_click",
+      desc: "Explore what buyers may offer for your vehicle in its current condition." },
+    insurance: { title: "Compare auto insurance", event: "auto_insurance_click",
+      desc: "Explore insurance rates and coverage options for the future.",
+      note: "New insurance policies do not cover existing accident damage." },
   };
   function trafficSource() {
     var at = typeof getAttribution === "function" ? (getAttribution() || {}) : {};
@@ -384,27 +411,27 @@
   }
   function offerCard(c, ad) {
     var t = OFFER_TEXT[c.category];
-    var n = S.vtype === "motorcycle" ? "motorcycle" : S.vtype === "pickup" ? "truck" : "car";
-    var title = c.category === "insurance" ? (S.vtype === "motorcycle" ? "Compare insurance" : t.title) : t.title.replace("car", n);
-    var sub = [esc(ad.name)];
-    if (ad.location) sub.push(esc(ad.location));
-    if (t.sub) sub.push(t.sub);
+    var by = [esc(ad.name)];
+    if (ad.location) by.push(esc(ad.location));
     var points = (ad.sellingPoints || []).slice(0, 3).map(function (p) { return "<li>" + ICON.check + esc(p) + "</li>"; }).join("");
     var rating = ad.rating ? '<p class="est-offer-rating"><span aria-hidden="true">★</span> ' + esc(ad.rating.value) + (ad.rating.count ? " (" + esc(ad.rating.count) + " " + esc(ad.rating.source) + " reviews)" : " on " + esc(ad.rating.source)) + "</p>" : "";
     var art = ad.logo ? '<img src="' + esc(ad.logo) + '" alt="' + esc(ad.name) + ' logo" loading="lazy">' : (OART ? OART.ART[c.category] : "");
     var attrs = ' data-cat="' + c.category + '" data-adv="' + esc(ad.id) + '" data-pos="' + c.position + '"';
     var href = ad.clickUrl ? ad.clickUrl + (ad.clickUrl.indexOf("?") === -1 ? "?" : "&") + "p=" + c.position + "&src=" + encodeURIComponent(trafficSource()) : "";
+    var cls = "est-offer-cta" + (c.position === 1 ? "" : " est-offer-cta--alt");
     var cta = href
-      ? '<a class="est-offer-cta" href="' + esc(href) + '" target="_blank" rel="sponsored noopener" data-act="offer"' + attrs + ">" + esc(ad.ctaText) + ICON.out + "</a>"
-      : '<button type="button" class="est-offer-cta" data-act="offer"' + attrs + ">" + esc(ad.ctaText) + ICON.out + "</button>";
+      ? '<a class="' + cls + '" href="' + esc(href) + '" target="_blank" rel="sponsored noopener" data-act="offer"' + attrs + ">" + esc(ad.ctaText) + ICON.out + "</a>"
+      : '<button type="button" class="' + cls + '" data-act="offer"' + attrs + ">" + esc(ad.ctaText) + ICON.out + "</button>";
     var call = ad.phone ? '<a class="est-offer-call" href="tel:' + esc(ad.phone.tel) + '" data-act="offer-call"' + attrs + ">" + ICON.phone + "Call " + esc(ad.phone.display) + "</a>" : "";
     return '<article class="est-offer est-offer--' + c.category + '"' + attrs + ">" +
-      '<div class="est-offer-art" aria-hidden="' + (ad.logo ? "false" : "true") + '">' + art + "</div>" +
-      '<div class="est-offer-body"><h3 class="est-offer-title">' + title + '</h3><p class="est-offer-sub">' + sub.join(" · ") + "</p>" +
-        (ad.description ? '<p class="est-offer-desc">' + esc(ad.description) + "</p>" : "") +
-        (points ? '<ul class="est-offer-points">' + points + "</ul>" : "") + rating +
-        '<span class="est-offer-tag">' + (ad.demo ? "Sample advertiser" : "Sponsored") + "</span></div>" +
-      '<div class="est-offer-actions">' + cta + call + '<p class="est-offer-note" role="status"></p></div>' +
+      '<div class="est-offer-art' + (ad.logo ? " est-offer-art--logo" : "") + '" aria-hidden="' + (ad.logo ? "false" : "true") + '">' + art + "</div>" +
+      '<div class="est-offer-body"><h3 class="est-offer-title">' + t.title + "</h3>" +
+        '<p class="est-offer-desc">' + esc(ad.description || t.desc) + "</p>" +
+        '<p class="est-offer-by">' + by.join(" · ") + (ad.demo ? "" : ' <span class="est-offer-tag">Sponsored</span>') + "</p>" +
+        (points ? '<ul class="est-offer-points">' + points + "</ul>" : "") + rating + "</div>" +
+      '<div class="est-offer-actions">' + cta + call +
+        (t.note ? '<p class="est-offer-fine">' + t.note + "</p>" : "") +
+        '<p class="est-offer-note" role="status"></p></div>' +
       "</article>";
   }
   function zipBox() {
@@ -417,12 +444,12 @@
     var d = OFFERS.data;
     if (!box || !d || !d.categories || !d.categories.length) return;
     box.innerHTML =
-      '<div class="est-offers-head"><h2 id="est-offers-h">Your next steps</h2>' +
-        '<details class="est-spons"><summary>Sponsored' + ICON.chev + "</summary>" +
-        "<p>Crash2Claim may be paid when you visit or call these companies. They don’t change your estimate. A new insurance policy won’t cover an accident that has already happened.</p></details></div>" +
+      '<div class="est-offers-head"><h2 id="est-offers-h">Explore your next steps</h2>' +
+        '<p class="est-offers-sub">Discover options for your vehicle and future coverage.</p>' +
+        '<p class="est-offers-disc"><strong>Sponsored.</strong> Crash2Claim may be paid when you click these offers. They don’t change your estimate.</p></div>' +
       '<div class="est-offer-list">' + d.categories.map(function (c) { return offerCard(c, c.advertisers[0]); }).join("") + "</div>" +
       zipBox() +
-      (d.demo ? '<p class="est-offers-foot">Preview only · Sample advertisers</p>' : "");
+      (d.demo ? '<p class="est-offers-foot">Preview only: illustrative sponsored placements. Actual offers depend on available partners.</p>' : "");
     box.hidden = false;
     observeOffers(box);
   }
@@ -560,7 +587,7 @@
     return result;
   }
   // Same buckets as the server (netlify/functions/_offers/engine.js).
-  function bucketOf(mid) { return mid == null ? "not_priced" : mid < 2000 ? "under_2k" : mid < 5000 ? "2k_5k" : mid < 10000 ? "5k_10k" : "10k_plus"; }
+  function bucketOf(mid) { return mid == null ? "not_priced" : mid < 1000 ? "under_1k" : mid < 5000 ? "1k_5k" : mid < 10000 ? "5k_10k" : "10k_plus"; }
 
   function showResults(shared) {
     compute();
