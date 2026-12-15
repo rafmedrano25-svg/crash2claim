@@ -20,6 +20,8 @@
 <meta name="twitter:image" content="https://crash2claim.com/og-image.png">
 <link rel="preload" href="/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles-site.css?v=20261215-2">
+<link rel="stylesheet" href="/styles-home.css?v=20261215-1">
+<link rel="preload" as="image" href="/images/home/hero-watch-stories-960.webp" imagesrcset="/images/home/hero-watch-stories-640.webp 640w, /images/home/hero-watch-stories-960.webp 960w, /images/home/hero-watch-stories.webp 1374w" imagesizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1200px) calc(50vw - 32px), 576px" fetchpriority="high">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Crash2Claim","url":"https://crash2claim.com/","potentialAction":{"@type":"SearchAction","target":"https://crash2claim.com/stories?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
 </head>
 <body class="ui-page" data-page="home">
@@ -45,106 +47,119 @@
 </header>
 <!-- /build:header -->
 
-<main id="main">
+<main id="main" class="hp">
   <div class="ui-wrap">
-    <section class="ui-hero ui-hero--navy" aria-labelledby="heroTitle">
-      <h1 class="ui-hero-title" id="heroTitle">Every Accident Has a Story<span class="ui-hero-dot">.</span></h1>
-      <p class="ui-hero-sub">Real experiences. Real lessons. Navigate what comes next.</p>
-      <form class="ui-search" role="search" action="/stories" method="get">
-        <label class="ui-sr" for="libSearch">Search accident stories</label>
-        <svg class="ui-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.4 15.4L20 20"></path></svg>
-        <input class="ui-search-input" id="libSearch" name="q" type="search" placeholder="Search accident stories, states or topics" autocomplete="off" enterkeyhint="search" aria-controls="libGrid">
-      </form>
+    <section class="hp-hero" aria-label="Crash2Claim" data-placement="hero">
+      <div class="hp-panel hp-panel--stories">
+        <img class="hp-panel-img" src="/images/home/hero-watch-stories-960.webp" srcset="/images/home/hero-watch-stories-640.webp 640w, /images/home/hero-watch-stories-960.webp 960w, /images/home/hero-watch-stories.webp 1374w" sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1200px) calc(50vw - 32px), 576px" width="1374" height="1145" alt="" fetchpriority="high" decoding="async">
+        <h1 class="hp-panel-title"><span>Every</span> <span>Accident Has</span> <span>a Story<span class="ui-hero-dot">.</span></span></h1>
+        <a class="hp-panel-cta hp-panel-cta--light" href="/stories" data-track="hero_cta_click" data-track-value="watch_stories"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.22.68l10.2-6.4a.8.8 0 0 0 0-1.36L9.22 4.92A.8.8 0 0 0 8 5.6z"/></svg>Watch Stories</a>
+      </div>
+      <div class="hp-panel hp-panel--repair">
+        <img class="hp-panel-img" src="/images/home/hero-repair-calculator-960.webp" srcset="/images/home/hero-repair-calculator-640.webp 640w, /images/home/hero-repair-calculator-960.webp 960w, /images/home/hero-repair-calculator.webp 1374w" sizes="(max-width: 640px) calc(128vw - 41px), (max-width: 1200px) calc(50vw - 32px), 576px" width="1374" height="1145" alt="" decoding="async">
+        <h2 class="hp-panel-title"><span>What could</span> <span>repairs cost?</span></h2>
+        <a class="hp-panel-cta hp-panel-cta--orange" href="/tools/repair-estimator" data-track="hero_cta_click" data-track-value="repair_calculator">Repair Calculator</a>
+      </div>
     </section>
 
-    <section class="ui-library" id="stories" aria-labelledby="libHead" data-placement="library">
+    <section class="ui-library hp-stories" id="stories" aria-labelledby="libHead" data-placement="library">
+      <div class="hp-swipe">
       <div class="ui-chips" id="libFilters" role="group" aria-label="Filter stories by category">
 <!-- build:chips -->
 <button type="button" class="ui-chip" data-topic="" aria-pressed="true">All Stories</button><button type="button" class="ui-chip" data-topic="rear-end" aria-pressed="false">Rear-End</button><button type="button" class="ui-chip" data-topic="weather-related" aria-pressed="false">Weather Related</button><button type="button" class="ui-chip" data-topic="total-loss" aria-pressed="false">Total Loss</button>
 <!-- /build:chips -->
       </div>
-      <div class="ui-section-head">
+      </div>
+      <div class="ui-section-head hp-stories-head">
         <h2 class="ui-h2" id="libHead">Latest Accident Stories</h2>
-        <label class="ui-sort">
-          <span class="ui-sr">Sort stories</span>
-          <select id="libSort">
-            <option value="recent">Most recent</option>
-            <option value="oldest">Oldest</option>
-            <option value="name">Name (A–Z)</option>
-          </select>
-        </label>
+        <div class="hp-stories-tools">
+          <a class="hp-viewall" id="libViewAll" href="/stories" hidden>View All Stories <span aria-hidden="true">&rarr;</span></a>
+          <label class="ui-sort">
+            <span class="ui-sr">Sort stories</span>
+            <select id="libSort">
+              <option value="recent">Most recent</option>
+              <option value="oldest">Oldest</option>
+              <option value="name">Name (A–Z)</option>
+            </select>
+          </label>
+        </div>
       </div>
       <p class="ui-sr" id="libStatus" role="status" aria-live="polite"></p>
-      <ul class="ui-grid" id="libGrid">
-<!-- build:cards -->
+      <div class="hp-swipe hp-swipe--grid">
+      <ul class="ui-grid hp-grid" id="libGrid" data-limit="3">
+<!-- build:cards 3 -->
 <li><a class="ui-card" href="/stories/rear-ended-at-a-crosswalk" data-track="story_card_click" data-story="rear-ended-at-a-crosswalk"><div class="ui-thumb"><div class="ui-tn ui-tn--photo" aria-hidden="true"><div class="ui-tn-panel"><span class="ui-tn-logo">Crash<span>2</span>Claim</span><span class="ui-tn-tag">Real Accident Stories</span><span class="ui-tn-bar"></span><span class="ui-tn-title">He Stopped. They Didn’t.</span><span class="ui-tn-name">Max</span><span class="ui-tn-state">Massachusetts</span></div><img class="ui-tn-photo" src="/images/stories/rear-ended-at-a-crosswalk-photo-320.jpg" srcset="/images/stories/rear-ended-at-a-crosswalk-photo-320.jpg 320w, /images/stories/rear-ended-at-a-crosswalk-photo.jpg 576w" sizes="(max-width: 640px) 45vw, (max-width: 1100px) 15vw, 175px" width="576" height="720" alt="" loading="lazy" decoding="async"></div><span class="ui-play" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg></span><span class="ui-duration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg><span class="ui-sr">Video length </span>2:27</span></div><div class="ui-card-body"><p class="ui-card-type">Rear-end collision</p><h3 class="ui-card-title">Rear-Ended at a Crosswalk</h3><p class="ui-card-meta">Max &middot; Massachusetts</p><p class="ui-card-desc">Max, from Massachusetts, was rear-ended at a crosswalk.</p></div></a></li>
         <li><a class="ui-card" href="/stories/hydroplaned-into-a-telephone-pole" data-track="story_card_click" data-story="hydroplaned-into-a-telephone-pole"><div class="ui-thumb"><div class="ui-tn ui-tn--photo" aria-hidden="true"><div class="ui-tn-panel"><span class="ui-tn-logo">Crash<span>2</span>Claim</span><span class="ui-tn-tag">Real Accident Stories</span><span class="ui-tn-bar"></span><span class="ui-tn-title">Hydroplaned on Ice</span><span class="ui-tn-name">Taylor</span><span class="ui-tn-state">Wisconsin</span></div><img class="ui-tn-photo" src="/images/stories/hydroplaned-into-a-telephone-pole-photo-320.jpg" srcset="/images/stories/hydroplaned-into-a-telephone-pole-photo-320.jpg 320w, /images/stories/hydroplaned-into-a-telephone-pole-photo.jpg 576w" sizes="(max-width: 640px) 45vw, (max-width: 1100px) 15vw, 175px" width="576" height="720" alt="" loading="lazy" decoding="async"></div><span class="ui-play" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg></span><span class="ui-duration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg><span class="ui-sr">Video length </span>4:43</span></div><div class="ui-card-body"><p class="ui-card-type">Weather related</p><h3 class="ui-card-title">I Hydroplaned Into a Telephone Pole</h3><p class="ui-card-meta">Taylor &middot; Wisconsin</p><p class="ui-card-desc">Taylor, from Wisconsin, hydroplaned on ice and crashed into a telephone pole.</p></div></a></li>
         <li><a class="ui-card ui-card--soon" href="/stories/car-totaled-after-minor-damage" data-track="story_card_click" data-story="car-totaled-after-minor-damage"><div class="ui-thumb"><div class="ui-tn" aria-hidden="true"><div class="ui-tn-panel"><span class="ui-tn-logo">Crash<span>2</span>Claim</span><span class="ui-tn-tag">Real Accident Stories</span><span class="ui-tn-bar"></span><span class="ui-tn-title">Car Totaled After Minor Damage</span><span class="ui-tn-name">Auriel</span><span class="ui-tn-state">Illinois</span></div></div><span class="ui-duration ui-duration--soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Coming Dec 16</span></div><div class="ui-card-body"><p class="ui-card-type">Total loss</p><h3 class="ui-card-title">Car Totaled After Minor Damage</h3><p class="ui-card-meta">Auriel &middot; Illinois</p><p class="ui-card-desc">Auriel, from Illinois, had a car declared a total loss after what looked like minor damage.</p></div></a></li>
 <!-- /build:cards -->
       </ul>
-      <p class="ui-empty" id="libEmpty" hidden>No stories match yet. Try another search or category.</p>
+      </div>
+      <div class="hp-dots" id="libDots" aria-hidden="true"></div>
+      <p class="ui-empty" id="libEmpty" hidden>No stories match yet. Try another category.</p>
+    </section>
+
+    <section class="hp-topics" id="topics" aria-labelledby="topicsHead" data-placement="topics">
+      <h2 class="hp-topics-title" id="topicsHead">Explore by Topic</h2>
+      <ul class="hp-topics-list">
+        <li><a class="hp-topic" href="/stories?topic=rear-end" data-track="topic_click" data-track-value="rear-end">
+          <svg class="hp-topic-icon" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15.5v-3.2l1.4-.6 2.4-4.2a1.6 1.6 0 0 1 1.4-.8h9.4a1.6 1.6 0 0 1 1.3.7l2.8 4.3 3.4.8a2 2 0 0 1 1.6 2v1z"/><path d="M3 15.5h2.2M10.8 15.5h7M23.6 15.5h3.1"/><circle cx="8" cy="16" r="2.3"/><circle cx="21" cy="16" r="2.3"/><path d="M7.8 11.3h12.4M13.6 7v4.3"/></svg>
+          <span>Rear-End Collisions</span><span class="hp-arrow" aria-hidden="true">&rarr;</span></a></li>
+        <li><a class="hp-topic" href="/stories?topic=weather-related" data-track="topic_click" data-track-value="weather-related">
+          <svg class="hp-topic-icon" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 15.5a4.5 4.5 0 0 1-.4-9 6.2 6.2 0 0 1 11.9 1.4 3.8 3.8 0 0 1 .5 7.6z"/><path d="M11 18.6l-.9 2.2M15 18.6l-.9 2.2M19 18.6l-.9 2.2"/></svg>
+          <span>Weather &amp; Road Conditions</span><span class="hp-arrow" aria-hidden="true">&rarr;</span></a></li>
+        <li><a class="hp-topic" href="/stories?topic=total-loss" data-track="topic_click" data-track-value="total-loss">
+          <svg class="hp-topic-icon" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.6 3.4a3.6 3.6 0 0 0-4.5 4.6L8.4 14.7l-.6-.2-2.3 2.3 1.9 1.9 2.3-2.3-.2-.6 6.7-6.7a3.6 3.6 0 0 0 4.6-4.5l-2 2-1.9-.4-.4-1.9z"/><path d="M8.6 3.6l-1.8 1.8 1.4 2.7 1.6.3 4.7 4.7M17 14.2l3.9 3.9a1.6 1.6 0 0 1-2.3 2.3l-3.9-3.9"/></svg>
+          <span>Total Loss &amp; Repairs</span><span class="hp-arrow" aria-hidden="true">&rarr;</span></a></li>
+      </ul>
+    </section>
+
+    <section class="hp-section" id="resources" aria-labelledby="guidesHead" data-placement="resources">
+      <h2 class="hp-h2" id="guidesHead">Helpful Resources</h2>
+      <div class="hp-guides">
+        <a class="hp-guide" href="/resources/legal" data-track="resource_click" data-track-value="legal">
+          <span class="hp-guide-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 8v32M15 40h18M10 14h28M24 8.5v5.5"/><circle cx="24" cy="8" r="1.6"/><path d="M10 14l-6 12a6 6 0 0 0 12 0zM38 14l-6 12a6 6 0 0 0 12 0zM4 26h12M32 26h12"/></svg></span>
+          <span class="hp-guide-body">
+            <span class="hp-guide-title">Legal Resources</span>
+            <span class="hp-guide-text">Know your rights after a crash, from liability basics to what to do next.</span>
+            <span class="hp-guide-more">Read the guide <span aria-hidden="true">&rarr;</span></span>
+          </span>
+        </a>
+        <a class="hp-guide" href="/resources/auto-insurance" data-track="resource_click" data-track-value="auto_insurance">
+          <span class="hp-guide-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5l15 6v11c0 9.2-6.2 16.6-15 19.8C15.2 38.6 9 31.2 9 22V11z"/><path d="M17 23.5l5 5 9-9.5"/></svg></span>
+          <span class="hp-guide-body">
+            <span class="hp-guide-title">Auto Insurance Resources</span>
+            <span class="hp-guide-text">Understand your coverage, claims process, and common insurance terms.</span>
+            <span class="hp-guide-more">Read the guide <span aria-hidden="true">&rarr;</span></span>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section class="hp-about" id="about" aria-labelledby="aboutHead">
+      <div class="hp-about-copy">
+        <span class="hp-accent" aria-hidden="true"></span>
+        <h2 class="hp-about-title" id="aboutHead">About Crash<span>2</span>Claim</h2>
+        <p>Crash2Claim is an independent media platform where drivers share what happened during a crash and what came next. We follow their stories from the first call to an insurer to the day they got back on the road.</p>
+        <p>A damaged car can mean missed work, unexpected bills and weeks without a ride. Through firsthand interviews, practical guides and our repair calculator, we help drivers understand their options and know what questions to ask.</p>
+      </div>
+      <img class="hp-about-img" src="/images/home/about-crash2claim-interview-1100.webp" srcset="/images/home/about-crash2claim-interview-720.webp 720w, /images/home/about-crash2claim-interview-1100.webp 1100w, /images/home/about-crash2claim-interview.webp 1600w" sizes="(max-width: 640px) calc(100vw - 66px), (max-width: 1200px) calc(50vw - 60px), 540px" width="1600" height="800" alt="An interviewer talking with a driver over a video call, with a microphone and notebook on the desk" loading="lazy" decoding="async">
+    </section>
+
+    <section class="hp-follow" aria-labelledby="followHead" data-placement="follow-us">
+      <h2 class="hp-follow-title" id="followHead">Follow Us</h2>
+      <ul class="hp-social">
+        <li><a href="https://www.youtube.com/@crash2claim" target="_blank" rel="noopener noreferrer" aria-label="Crash2Claim on YouTube (opens in a new tab)" data-track="social_click" data-track-value="youtube"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="6" width="30" height="20" rx="6" fill="#FF0000"/><path d="M13 11.5v9l8-4.5z" fill="#fff"/></svg></a></li>
+        <li><a href="https://www.instagram.com/crash2claim/" target="_blank" rel="noopener noreferrer" aria-label="Crash2Claim on Instagram (opens in a new tab)" data-track="social_click" data-track-value="instagram"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="igGrad" cx="0.3" cy="1.07" r="1.2"><stop offset="0" stop-color="#FFDD55"/><stop offset="0.1" stop-color="#FFDD55"/><stop offset="0.5" stop-color="#FF543E"/><stop offset="1" stop-color="#C837AB"/></radialGradient></defs><rect x="2" y="2" width="28" height="28" rx="8" fill="url(#igGrad)"/><rect x="8.5" y="8.5" width="15" height="15" rx="4.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="3.6" fill="none" stroke="#fff" stroke-width="2"/><circle cx="20.6" cy="11.4" r="1.1" fill="#fff"/></svg></a></li>
+        <li><a href="https://www.facebook.com/profile.php?id=61593494990487" target="_blank" rel="noopener noreferrer" aria-label="Crash2Claim on Facebook (opens in a new tab)" data-track="social_click" data-track-value="facebook"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#1877F2"/><path d="M17.6 30V19.4h3.5l.5-4h-4v-2.6c0-1.2.4-1.9 2-1.9h2.1V7.3a28 28 0 0 0-3-.2c-3 0-5.1 1.8-5.1 5.2v3.1h-3.4v4h3.4V30z" fill="#fff"/></svg></a></li>
+        <li><a href="https://www.tiktok.com/@crash2claim" target="_blank" rel="noopener noreferrer" aria-label="Crash2Claim on TikTok (opens in a new tab)" data-track="social_click" data-track-value="tiktok"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M19.6 4h-3.4v15.2a3 3 0 1 1-3-3c.3 0 .6 0 .9.1v-3.5a6.4 6.4 0 1 0 5.5 6.4v-7.4a8 8 0 0 0 4.8 1.6V10a4.8 4.8 0 0 1-4.8-6z" fill="#25F4EE" transform="translate(-1 -0.8)"/><path d="M19.6 4h-3.4v15.2a3 3 0 1 1-3-3c.3 0 .6 0 .9.1v-3.5a6.4 6.4 0 1 0 5.5 6.4v-7.4a8 8 0 0 0 4.8 1.6V10a4.8 4.8 0 0 1-4.8-6z" fill="#FE2C55" transform="translate(1 0.8)"/><path d="M19.6 4h-3.4v15.2a3 3 0 1 1-3-3c.3 0 .6 0 .9.1v-3.5a6.4 6.4 0 1 0 5.5 6.4v-7.4a8 8 0 0 0 4.8 1.6V10a4.8 4.8 0 0 1-4.8-6z" fill="#111"/></svg></a></li>
+      </ul>
+    </section>
+
+    <section class="hp-cta" aria-labelledby="ctaHead" data-placement="share-cta">
+      <h2 id="ctaHead">What&rsquo;s Your Accident Story?</h2>
+      <a class="ui-btn hp-cta-btn" href="/apply">Share Your Story</a>
     </section>
   </div>
-
-<!-- build:newsletter feature home -->
-
-<!-- /build:newsletter -->
-
-  <section class="ui-section" id="topics" aria-labelledby="topicsHead">
-    <div class="ui-wrap">
-      <h2 class="ui-h2" id="topicsHead">Explore by Topic</h2>
-      <div class="ui-topics" id="libTopics">
-<!-- build:topics -->
-<a class="ui-topic" href="/?topic=rear-end#stories" data-apply-topic="rear-end"><span class="ui-topic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 11l1.5-3.9A2 2 0 0 1 8.6 5.8h6.8a2 2 0 0 1 1.9 1.3l1.5 3.9"/><rect x="3" y="11" width="18" height="6.2" rx="2"/><path d="M6 17.2v2M18 17.2v2M1.5 9.5l2 1M22.5 9.5l-2 1"/></svg></span><span class="ui-topic-text"><span class="ui-topic-title">Rear-End Collisions</span><span class="ui-topic-count">1 story</span></span></a>
-        <a class="ui-topic" href="/?topic=weather-related#stories" data-apply-topic="weather-related"><span class="ui-topic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6 1.2A3.5 3.5 0 0 1 17 15z"/><path d="M8 18.5l-1 2M12 18.5l-1 2M16 18.5l-1 2"/></svg></span><span class="ui-topic-text"><span class="ui-topic-title">Weather &amp; Road Conditions</span><span class="ui-topic-count">1 story</span></span></a>
-        <a class="ui-topic" href="/?topic=total-loss#stories" data-apply-topic="total-loss"><span class="ui-topic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 11l1.5-3.9A2 2 0 0 1 8.6 5.8h6.8a2 2 0 0 1 1.9 1.3l1.5 3.9"/><rect x="3" y="11" width="18" height="6.2" rx="2"/><path d="M6 17.2v2M18 17.2v2"/></svg></span><span class="ui-topic-text"><span class="ui-topic-title">Total Loss &amp; Repairs</span><span class="ui-topic-count">1 story</span></span></a>
-<!-- /build:topics -->
-      </div>
-    </div>
-  </section>
-
-  <section class="ui-section" id="resources" aria-labelledby="guidesHead">
-    <div class="ui-wrap">
-      <h2 class="ui-h2" id="guidesHead">Helpful Resources</h2>
-      <div class="ui-guides">
-<!-- build:guides -->
-<a class="ui-guide" href="/resources/legal">
-          <span class="ui-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M5 20h14M6 8h12M6 8l-3 6a3 3 0 0 0 6 0zM18 8l-3 6a3 3 0 0 0 6 0z"/></svg></span>
-          <span class="ui-guide-label">Guide</span>
-          <span class="ui-guide-title">Legal Resources</span>
-          <span class="ui-guide-text">When people consider speaking with an attorney, what to document and what to ask.</span>
-          <span class="ui-guide-more">Read the guide <span aria-hidden="true">&rarr;</span></span>
-        </a>
-        <a class="ui-guide" href="/resources/auto-insurance">
-          <span class="ui-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2l7 2.8v5.6c0 4.3-2.9 7.8-7 9.2-4.1-1.4-7-4.9-7-9.2V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
-          <span class="ui-guide-label">Guide</span>
-          <span class="ui-guide-title">Auto Insurance Resources</span>
-          <span class="ui-guide-text">Understanding claims, reviewing coverage and comparing insurers after an accident.</span>
-          <span class="ui-guide-more">Read the guide <span aria-hidden="true">&rarr;</span></span>
-        </a>
-<!-- /build:guides -->
-      </div>
-    </div>
-  </section>
-
-  <section class="ui-section" id="about" aria-labelledby="aboutHead">
-    <div class="ui-wrap ui-about">
-      <h2 class="ui-h2" id="aboutHead">About Crash2Claim</h2>
-      <p>Crash2Claim is an independent media platform dedicated to helping people navigate life after a car accident. Through real stories, practical resources and firsthand experiences, we&rsquo;re building a trusted destination for understanding accidents, insurance claims and recovery.</p>
-    </div>
-  </section>
-
-<!-- build:cta -->
-<section class="ui-section ui-section--cta" aria-labelledby="ctaHead" data-placement="share-cta">
-    <div class="ui-wrap">
-      <div class="ui-cta">
-        <h2 id="ctaHead">What&rsquo;s Your Accident Story?</h2>
-        <p>Your experience could help someone else.</p>
-        <a class="ui-btn" href="/apply">Share Your Story</a>
-      </div>
-    </div>
-  </section>
-<!-- /build:cta -->
 </main>
 
 <!-- build:footer -->
@@ -197,5 +212,38 @@
 <script src="/story-cards.js?v=20261215-2"></script>
 <script src="/site.js?v=20261215-2"></script>
 <!-- /build:scripts -->
+<script>
+/* Mobile swipe cues: fade the edge of a sideways row that has more to
+   scroll, and show one dot per story card. No effect on desktop. */
+(function () {
+  function edges(row) {
+    var wrap = row.parentNode, max = row.scrollWidth - row.clientWidth, x = row.scrollLeft, more = [];
+    if (max > 2 && x > 2) more.push("left");
+    if (max > 2 && x < max - 2) more.push("right");
+    wrap.setAttribute("data-more", more.join(" "));
+  }
+  function dots(grid, box) {
+    var n = grid.children.length, i = 0;
+    if (n > 1 && grid.scrollWidth > grid.clientWidth + 2) {
+      var w = grid.children[0].getBoundingClientRect().width + 10;
+      i = Math.min(n - 1, Math.round(grid.scrollLeft / w));
+      if (grid.scrollLeft >= grid.scrollWidth - grid.clientWidth - 2) i = n - 1;
+    } else n = 0;
+    var html = "";
+    for (var k = 0; k < n; k++) html += '<span' + (k === i ? ' class="is-on"' : "") + "></span>";
+    box.innerHTML = html;
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    var chips = document.getElementById("libFilters"), grid = document.getElementById("libGrid"), box = document.getElementById("libDots");
+    if (!chips || !grid || !box) return;
+    function update() { edges(chips); edges(grid); dots(grid, box); }
+    chips.addEventListener("scroll", function () { edges(chips); }, { passive: true });
+    grid.addEventListener("scroll", function () { edges(grid); dots(grid, box); }, { passive: true });
+    window.addEventListener("resize", update);
+    new MutationObserver(function () { grid.scrollLeft = 0; update(); }).observe(grid, { childList: true });
+    update();
+  });
+})();
+</script>
 </body>
 </html>

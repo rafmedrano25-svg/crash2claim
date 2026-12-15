@@ -466,7 +466,7 @@ function block(name, arg) {
     case "header": return header();
     case "footer": return footer();
     case "chips": return chips();
-    case "cards": return cards(UI.sortStories(LIB.stories, "recent"));
+    case "cards": return cards(UI.sortStories(LIB.stories, "recent").slice(0, a1 ? Number(a1) : undefined));
     case "topics": return UI.usedCategories().map((c) => UI.topicCard(c, UI.countFor(c.key))).join("\n        ");
     case "guides": return guides();
     case "cta": return ctaBlock();

@@ -226,6 +226,12 @@
     var defaultHeading = heading ? heading.textContent : "";
     var section = document.getElementById("stories");
     var cats = usedCategories();
+    // Optional data-limit="3" (homepage): show the newest N stories
+    // until a search or category filter is applied. #libViewAll (if
+    // present) is shown only when the library holds more than N.
+    var limit = Number(grid.getAttribute("data-limit")) || 0;
+    var viewAll = document.getElementById("libViewAll");
+    if (viewAll) viewAll.hidden = !(limit && LIB.stories.length > limit);
 
     var params = new URLSearchParams(window.location.search);
     var state = {
@@ -264,6 +270,7 @@
         return terms.every(function (t) { return text.indexOf(t) !== -1; });
       });
       results = sortStories(results, state.sort);
+      if (limit && !state.topic && !terms.length) results = results.slice(0, limit);
 
       grid.innerHTML = results.map(function (s) { return "<li>" + storyCard(s) + "</li>"; }).join("");
       if (empty) empty.hidden = results.length !== 0;
@@ -302,6 +309,7 @@
         if (!b) return;
         state.topic = b.getAttribute("data-topic") || "";
         render();
+        if (typeof root.C2C_TRACK === "function") root.C2C_TRACK("category_filter_select", { topic: state.topic || "all" });
       });
     }
     if (sortSel) {

@@ -17,6 +17,9 @@
  *   legal_resource_view / insurance_resource_view
  *   commercial_cta_click   {partner, placement}
  *   share_story_click      {placement}        (any link to /apply)
+ *   hero_cta_click {cta} / topic_click {topic} / resource_click {resource}
+ *   social_click {network}                    (links with data-track-value)
+ *   category_filter_select {topic}            (story library chips)
  *
  * Add ?c2c_debug=1 to any URL to log events to the console.
  * -----------------------------------------------------------------
@@ -61,6 +64,14 @@
     return "page";
   }
 
+  // Link events that carry one value from data-track-value.
+  var TRACK_VALUE = {
+    hero_cta_click: "cta",          // homepage hero buttons
+    topic_click: "topic",           // Explore by Topic links
+    resource_click: "resource",     // Helpful Resources cards
+    social_click: "network",        // Follow Us icons
+  };
+
   // Clicks: story cards, commercial CTAs, Share Your Story links.
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("a");
@@ -68,6 +79,11 @@
     var t = a.getAttribute("data-track");
     if (t === "story_card_click") track(t, { story: a.getAttribute("data-story"), placement: placementOf(a) });
     else if (t === "commercial_cta_click") track(t, { partner: a.getAttribute("data-partner"), placement: placementOf(a) });
+    else if (TRACK_VALUE[t]) {
+      var props = { placement: placementOf(a) };
+      props[TRACK_VALUE[t]] = a.getAttribute("data-track-value");
+      track(t, props);
+    }
     var href = a.getAttribute("href") || "";
     if (/^\/apply(\b|$|\?|#)/.test(href)) track("share_story_click", { placement: placementOf(a) });
   }, true);
