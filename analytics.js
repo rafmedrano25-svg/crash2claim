@@ -20,6 +20,13 @@
  *   hero_cta_click {cta} / topic_click {topic} / resource_click {resource}
  *   social_click {network}                    (links with data-track-value)
  *   category_filter_select {topic}            (story library chips)
+ *   claim_* (Claim Calculator, claim/app.js)  see below
+ *
+ * Claim Calculator events go to window.dataLayer ONLY: they are not
+ * forwarded to gtag / fbq / plausible until
+ * C2C_SITE.analytics.forwardClaimEvents is set to true, after a review
+ * of each advertising platform's rules on legal / health-related
+ * data. They never carry answers, names or contact details.
  *
  * Add ?c2c_debug=1 to any URL to log events to the console.
  * -----------------------------------------------------------------
@@ -48,9 +55,11 @@
     try {
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push(Object.assign({ event: event }, data));
-      if (typeof window.gtag === "function") window.gtag("event", event, data);
-      if (typeof window.fbq === "function") window.fbq("trackCustom", event, data);
-      if (typeof window.plausible === "function") window.plausible(event, { props: data });
+      var site = window.C2C_SITE || {};
+      var forward = !/^claim_/.test(event) || !!(site.analytics && site.analytics.forwardClaimEvents === true);
+      if (forward && typeof window.gtag === "function") window.gtag("event", event, data);
+      if (forward && typeof window.fbq === "function") window.fbq("trackCustom", event, data);
+      if (forward && typeof window.plausible === "function") window.plausible(event, { props: data });
     } catch (e) { /* tracking must never break the page */ }
     if (DEBUG && window.console) console.log("[c2c track]", event, data);
   }

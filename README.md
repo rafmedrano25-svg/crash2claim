@@ -192,3 +192,14 @@ comment at the top of that file explains every field): set `thumbnail`
 (16:9 image), `videoSrc` (.mp4/.webm, YouTube or Vimeo), `duration`, and
 `sample: false` to remove the "Sample" label. All "Share your story"
 buttons link to `/apply`.
+
+## Claim Calculator (`/tools/claim-calculator`)
+
+MVA inquiry funnel: name, six accident questions, then phone, email and
+first-party call/text consent. Inquiries are stored in a private Google
+Sheet on crash2claim.com only (`CLAIM_INQUIRY_COLLECTION=enabled` and
+`CLAIM_LEADS_SHEET_ID`; previews never store), and
+third-party distribution to advertisers
+(`netlify/functions/_claim/campaigns.js`) stays blocked. Full
+documentation, example config and payload, consent setup, production setup,
+lead access and CSV export: `docs/claim-calculator.md`.
