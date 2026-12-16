@@ -25,7 +25,7 @@
    - Accepting sends `consent update analytics_storage: granted` and only then loads GTM. Ad consent stays `denied`.
    - With no choice made, after Decline, or when the browser sends a Global Privacy Control signal (with no stored choice), **GTM is never loaded**: no request goes to Google at all.
    - Declining also deletes existing `_ga*` cookies.
-4. **Intake pages** (`analytics.intakePaths`, currently `/apply`): GTM never loads while `gtmOnIntakePages` is `false`. Their events (`application_start`, `application_submit_success`) stay in that page's own `dataLayer` until you decide to enable it (see "Enabling /apply" below).
+4. **Intake pages** (`analytics.intakePaths`, currently `/apply` and `/tools/claim-calculator`): GTM never loads while `gtmOnIntakePages` is `false`. Their events (`application_start`, `application_submit_success`) stay in that page's own `dataLayer` until you decide to enable it (see "Enabling /apply" below).
 5. **Hosts:** GTM loads only on `crash2claim.com` / `www.crash2claim.com`. Deploy previews and local copies send nothing, unless the URL has `?gtm_debug=` (added by GTM Preview) or `?c2c_gtm=1`.
 6. **Duplicate guard:** GTM is injected at most once per page, and never if the same container is already present.
 7. **Allowlist:** `C2C_TRACK` sends only events listed in `EVENTS`, and only parameters listed in `PARAMS`. Each value must be:
@@ -66,10 +66,17 @@
 Make, model, year, ZIP code and dollar amounts are never sent.
 
 ### Free Claim Calculator
-❌ **Not on the website.**
+⏸ **Not on the live website yet; built separately (PR #14, `/tools/claim-calculator`).** It collects names, phone, email, and accident, treatment and attorney-representation answers, so it is handled as an intake page:
+- `/tools/claim-calculator` is in `analytics.intakePaths`: GTM never loads there, with or without consent, and both GTM triggers exclude that path too.
+- Its `claim_*` events (`claim_calculator_start`, `claim_step_completed`, `claim_questionnaire_completed`, `claim_contact_form_view`, `claim_lead_submitted`, `claim_lead_accepted`, `claim_lead_rejected`) are **not allowlisted** and are dropped before the `dataLayer`. If they are ever allowlisted, they still stay out of the `dataLayer` until `analytics.forwardClaimEvents` (PR #14's own switch) is `true`.
+- Lead details never reach GA4 by any route: no event carries a name, contact detail, answer, `step_id` or rejection reason (tested).
+- Links to the calculator from other pages are counted as `navigation_click` (`nav_item: /tools/claim-calculator`), which carries no lead information.
+- **Merging PR #14 after this one:** keep this version of `analytics.js` (PR #14's edit only changed the old gtag/fbq forwarding, which no longer exists). Keep both `analytics` keys in `site.config.js` (PR #14's `forwardClaimEvents: false` is compatible). Rebuild with `node tools/build.js` and run all tests.
+
+Older, unused code:
 - The old case-evaluation funnel code (`app.js`, `config.js`, `qualification.js`, `payload.js`) is in the repository, but no page loads it.
 - The lead form (`leads/lead-form.js`, events `lead_form_open`, `lead_submit_attempt`, `lead_submit_success`) is also not on any page.
-- Both event sets are allowlisted, so they will work once a page uses them. Attach analytics to it only after the same intake-page review as `/apply`.
+- These older lead-form events are allowlisted but carry only business categories and counts. Attach analytics to any page that uses them only after the same intake-page review as `/apply`.
 - **Attorney connection CTA clicks:** these use `commercial_cta_click` (`partner: legal`, `placement`). The legal partner CTA is currently disabled (`partners.config.js`), so nothing shows until it is turned on.
 
 ### Story applications (`/apply`)
@@ -110,7 +117,9 @@ No answer, name, contact detail, reference ID or step content is ever attached t
 
 The import file was generated, not exported from GTM. The first version was imported and tested on Dec 16 and needed one fix (see below). If GTM rejects a version, use Option B, which creates the same setup by hand.
 
-### Updating a workspace that already has the first import
+### Updating a workspace that already has an import
+The Dec 16 evening version adds `/tools/claim-calculator` to both triggers' intake exclusion. Re-import it the same way (steps 1–5 below): the preview should show the **2 triggers modified** and 0 new items.
+
 The first version of the container file (before Dec 16, 12:00) set each variable's **Data Layer Version** as text, so every `C2C DLV` variable failed in Tag Assistant with "Variable returned false due to unknown error during execution". To fix that workspace without creating duplicates:
 1. Open the **same workspace** you imported into. Don't create a new one.
 2. Go to **Admin → Import Container** and choose the new `gtm-container.json`.
@@ -134,7 +143,7 @@ Name each one `C2C DLV - <name>`.
 Both triggers use the same three conditions. All three must be true, so a variable that can't be read blocks the tag rather than letting it fire:
 - `{{C2C DLV - c2c_intake_page}}` *equals* `false`
 - `{{C2C DLV - c2c_page_location}}` *matches RegEx* `^https?://`
-- `{{Page Path}}` *does not match RegEx* `^(/apply)(\.html)?(/|$)`
+- `{{Page Path}}` *does not match RegEx* `^(/apply|/tools/claim-calculator)(\.html)?(/|$)`
 
 1. `C2C - Initialization (not intake pages)`: type **Initialization**, fires on *Some Initialization Events* with the three conditions.
 2. `C2C - Allowlisted site events (not intake pages)`: type **Custom Event**.

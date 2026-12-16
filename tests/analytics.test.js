@@ -46,6 +46,7 @@ function browser(opts) {
   const events = () => win.dataLayer.filter((m) => m && typeof m.event === "string" && !/^gtm\./.test(m.event));
   return { win, dl: win.dataLayer, scripts, banner, events, store, listeners };
 }
+const b0 = () => browser({});
 const consent = (v) => ({ c2c_consent: JSON.stringify({ analytics: v, version: String(SITE.analytics.consentVersion) }) });
 
 // ---------------------------------------------------------------
@@ -175,6 +176,28 @@ t("intake page /apply: GTM never loads, even with consent; events stay local", (
   });
 });
 
+t("Free Claim Calculator: an intake page; claim_* events and lead details never reach the dataLayer", () => {
+  ["https://crash2claim.com/tools/claim-calculator", "https://www.crash2claim.com/tools/claim-calculator.html", "https://crash2claim.com/tools/claim-calculator/?utm_source=x"].forEach((u) => {
+    const b = browser({ url: u, storage: consent("granted"), page: null });
+    assert.strictEqual(b.scripts().length, 0, u + ": GTM must not load");
+    assert(!b.banner(), u);
+    assert.strictEqual(b.dl.find((m) => "c2c_intake_page" in m).c2c_intake_page, true, u);
+  });
+  // Even on a page where GTM runs, and even with the Claim Calculator's
+  // own switch on, claim_* events are not allowlisted.
+  const lead = { name: "Jane", email: "jane@example.com", phone: "305-555-0100", fault: "other_driver", treatment: "er", represented: "no", state: "FL", step: 3, step_id: "treatment", reason: "duplicate" };
+  for (const cfg of [{}, { forwardClaimEvents: true }]) {
+    const b = browser({ storage: consent("granted"), cfg });
+    ["claim_calculator_start", "claim_step_completed", "claim_questionnaire_completed", "claim_contact_form_view", "claim_lead_submitted", "claim_lead_accepted", "claim_lead_rejected"].forEach((e) => b.win.C2C_TRACK(e, lead));
+    assert.strictEqual(b.events().length, 0, JSON.stringify(cfg));
+    assert(!/Jane|example\.com|555|other_driver|treatment|represented/.test(JSON.stringify(b.dl)));
+  }
+  const A = b0().win.C2C_ANALYTICS;
+  assert(!A.events.some((e) => /^claim_/.test(e)), "no claim_* event is allowlisted");
+  ["name", "first_name", "last_name", "email", "phone", "address", "zip", "state", "fault", "treatment", "medical_treatment", "injury", "represented", "representation", "attorney", "accident_type", "accident_date", "description", "claim_value", "amount", "step_id", "reason"].forEach((k) =>
+    assert(!A.params.includes(k), "sensitive parameter allowlisted: " + k));
+});
+
 t("deploy previews and other hosts: no GTM unless GTM Preview is used", () => {
   assert.strictEqual(browser({ url: "https://deploy-preview-14--crash2claim.netlify.app/", storage: consent("granted") }).scripts().length, 0);
   assert.strictEqual(browser({ url: "https://deploy-preview-14--crash2claim.netlify.app/?gtm_debug=x", storage: consent("granted") }).scripts().length, 1);
@@ -223,8 +246,8 @@ t("GTM container export: GA4 ID, consent, intake exclusion, only allowlisted par
     const neg = tr.filter.find((c) => c.parameter.some((p) => p.value === "{{Page Path}}"));
     assert(neg && neg.parameter.some((p) => p.key === "negate" && p.value === "true"), tr.name + ": Page Path not intake");
     const re = new RegExp(neg.parameter.find((p) => p.key === "arg1").value);
-    ["/apply", "/apply.html", "/apply/"].forEach((x) => assert(re.test(x), x));
-    ["/", "/stories", "/applying", "/tools/repair-estimator"].forEach((x) => assert(!re.test(x), x));
+    ["/apply", "/apply.html", "/apply/", "/tools/claim-calculator", "/tools/claim-calculator.html", "/tools/claim-calculator/"].forEach((x) => assert(re.test(x), x));
+    ["/", "/stories", "/applying", "/tools/repair-estimator", "/tools/claim-calculators"].forEach((x) => assert(!re.test(x), x));
   });
   const google = cv.tag.find((x) => x.type === "googtag");
   const cfg = Object.fromEntries(google.parameter.find((p) => p.key === "configSettingsTable").list.map((r) => [r.map[0].value, r.map[1].value]));

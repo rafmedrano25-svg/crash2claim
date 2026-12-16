@@ -76,8 +76,10 @@
       consentVersion: "1",
       // Sensitive intake pages: GTM never loads there while
       // gtmOnIntakePages is false. Their events only reach the page's
-      // own dataLayer.
-      intakePaths: ["/apply"],
+      // own dataLayer. /tools/claim-calculator is the Free Claim
+      // Calculator (names, contact details, accident, treatment and
+      // representation answers), developed separately.
+      intakePaths: ["/apply", "/tools/claim-calculator"],
       gtmOnIntakePages: false,
       // GTM tag types and variables that may never run on this site,
       // whatever the container holds: custom HTML/JavaScript, non-Google

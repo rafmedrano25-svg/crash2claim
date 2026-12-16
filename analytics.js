@@ -111,7 +111,20 @@
     return out;
   }
 
+  // Free Claim Calculator events (claim_*) are deliberately NOT in
+  // EVENTS: that page collects names, contact details and accident,
+  // treatment and representation answers, and it is an intake page
+  // (GTM never loads there). If claim_* events are ever allowlisted
+  // after a privacy review, they still stay out of the dataLayer until
+  // analytics.forwardClaimEvents is true (the Claim Calculator's own
+  // switch), and only with the allowlisted parameters below.
+  var CLAIM_EVENT = /^claim_/;
+
   function track(event, props) {
+    if (CLAIM_EVENT.test(event) && CFG.forwardClaimEvents !== true) {
+      if (DEBUG && window.console) console.info("[c2c track] claim event kept local", event);
+      return;
+    }
     if (EVENTS.indexOf(event) === -1) {
       if (DEBUG && window.console) console.warn("[c2c track] dropped unknown event", event);
       return;

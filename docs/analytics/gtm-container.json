@@ -888,7 +888,7 @@
               {
                 "type": "TEMPLATE",
                 "key": "arg1",
-                "value": "^(/apply)(\\.html)?(/|$)"
+                "value": "^(/apply|/tools/claim-calculator)(\\.html)?(/|$)"
               },
               {
                 "type": "BOOLEAN",
@@ -964,7 +964,7 @@
               {
                 "type": "TEMPLATE",
                 "key": "arg1",
-                "value": "^(/apply)(\\.html)?(/|$)"
+                "value": "^(/apply|/tools/claim-calculator)(\\.html)?(/|$)"
               },
               {
                 "type": "BOOLEAN",
