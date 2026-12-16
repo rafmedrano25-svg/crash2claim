@@ -62,10 +62,28 @@
       consentText: "Yes, send me the Beyond the Crash newsletter. Unsubscribe anytime. We never share your email with partners.",
     },
 
-    // Event tracking (analytics.js). Events go to window.dataLayer and
-    // to gtag / fbq / plausible only if one of those is installed.
+    // Event tracking, consent and Google Tag Manager (analytics.js).
+    // GTM is the only tracking container; GA4 (G-WN35YGRGPP) is set up
+    // inside GTM, never with gtag.js here. See docs/analytics/README.md.
     analytics: {
       debugParam: "c2c_debug",
+      enabled: true,
+      gtmId: "GTM-KKBLNW5L",
+      // GTM only loads on these hosts (not deploy previews or local
+      // copies), unless the URL has ?gtm_debug= (GTM Preview) or ?c2c_gtm=1.
+      hosts: ["crash2claim.com", "www.crash2claim.com"],
+      // Change when the consent wording changes: everyone is asked again.
+      consentVersion: "1",
+      // Sensitive intake pages: GTM never loads there while
+      // gtmOnIntakePages is false. Their events only reach the page's
+      // own dataLayer.
+      intakePaths: ["/apply"],
+      gtmOnIntakePages: false,
+      // GTM tag types and variables that may never run on this site,
+      // whatever the container holds: custom HTML/JavaScript, non-Google
+      // tags (remove the nonGoogle* entries only after reviewing a
+      // vetted tag such as Meta Pixel), JavaScript and DOM variables.
+      gtmBlocklist: ["customScripts", "customPixels", "nonGoogleScripts", "nonGooglePixels", "nonGoogleIframes", "j", "jsm", "d"],
     },
   };
 

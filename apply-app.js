@@ -450,6 +450,7 @@
     render();
   });
 
+  var applicationStartTracked = false;
   function bindStaticHeroButton() {
     var btn = document.getElementById("startApplyBtn");
     if (!btn) return;
@@ -460,6 +461,11 @@
       // lets #applyRoot become the focused surface. Does not change
       // STATE, questions, validation, or submission behavior.
       document.body.classList.add("app-mode");
+      // Analytics (analytics.js allowlist): no answers, ever.
+      if (!applicationStartTracked && typeof window.C2C_TRACK === "function") {
+        applicationStartTracked = true;
+        window.C2C_TRACK("application_start", {});
+      }
       STATE.step = 1;
       render();
       scrollToTop();
@@ -1479,6 +1485,12 @@
         // runUsVerification()). Nothing about WHY is available here
         // or shown to the applicant — see thankYouTemplate() below.
         STATE.usVerificationFailed = !!result.usVerificationFailed;
+
+        // Analytics: only a real, accepted, new application counts.
+        // No answers, IDs or contact details are sent (analytics.js).
+        if (result.ok && !STATE.isDuplicate && !STATE.usVerificationFailed && !isTestMode && typeof window.C2C_TRACK === "function") {
+          window.C2C_TRACK("application_submit_success", {});
+        }
 
         // Cleanly closes out the TrustedForm recording session now that
         // the application is done — documented as the correct call for

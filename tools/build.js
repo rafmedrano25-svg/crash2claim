@@ -37,7 +37,7 @@ const VIDEO = require("./video-schema.js");
 const ROOT = path.join(__dirname, "..");
 const LIB = UI.library;
 const esc = UI.esc;
-const V = "20261215-2"; // asset cache-busting version
+const V = "20261216-1"; // asset cache-busting version
 // Netlify sets CONTEXT; only deploy previews show scheduled articles.
 const PREVIEW = process.env.CONTEXT === "deploy-preview";
 const ART_V = "20261215-1"; // styles-article.css (story pages with an article only)
@@ -80,7 +80,7 @@ function wordmark() {
 function socialLinks() {
   return Object.keys(SOCIAL_ICONS)
     .filter((k) => SITE.social[k])
-    .map((k) => `<a href="${esc(SITE.social[k])}" target="_blank" rel="noopener noreferrer" aria-label="${esc(SITE.name)} on ${SOCIAL_ICONS[k][0]} (opens in a new tab)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${SOCIAL_ICONS[k][1]}</svg></a>`)
+    .map((k) => `<a href="${esc(SITE.social[k])}" target="_blank" rel="noopener noreferrer" data-track="social_click" data-track-value="${esc(k)}" aria-label="${esc(SITE.name)} on ${SOCIAL_ICONS[k][0]} (opens in a new tab)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${SOCIAL_ICONS[k][1]}</svg></a>`)
     .join("\n          ");
 }
 
@@ -182,6 +182,7 @@ function footer() {
           <a href="/resources/auto-insurance">Auto Insurance</a>
           <a href="/privacy">Privacy Policy</a>
           <a href="/terms">Terms of Use</a>
+          ${SITE.analytics && SITE.analytics.enabled && SITE.analytics.gtmId ? '<button type="button" class="ui-footer-linkbtn" data-consent-open>Cookie settings</button>' : ""}
         </div>
       </nav>
       ${NL_ON ? `<div class="ui-footer-nl" data-placement="newsletter-footer">
