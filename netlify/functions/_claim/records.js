@@ -1,0 +1,77 @@
+/**
+ * Claim Calculator: lead records (consent evidence)
+ * -----------------------------------------------------------------
+ * Appends one row per submission to a dedicated Google Sheet, with
+ * the same service account the site already uses for /apply and
+ * lead-capture (no new service or cost). Enabled only when all of
+ *   CLAIM_LEADS_SHEET_ID
+ *   GOOGLE_SERVICE_ACCOUNT_EMAIL
+ *   GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY
+ * are set. Leave CLAIM_LEADS_SHEET_ID unset on deploy previews: then
+ * no personal data is stored anywhere (logs carry the lead ID only).
+ *
+ * Each row carries delete_after (received + CLAIM_RETENTION_DAYS,
+ * default 730 days, pending legal sign-off) so rows past their
+ * retention date can be found and deleted. Values are written RAW
+ * (never as formulas).
+ * -----------------------------------------------------------------
+ */
+"use strict";
+
+const crypto = require("crypto");
+
+const ATTRIBUTION_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "subid", "subid2", "fbclid", "gclid", "msclkid", "ttclid", "campaign_id", "source_id", "sub1", "sub2", "sub3", "sub4", "sub5"];
+
+const COLUMNS = [
+  "received_at", "lead_id", "status", "delivery_mode", "delivery_notes", "test_lead",
+  "campaign_key", "advertiser_id", "recipient_name", "campaign_id", "advertiser_lead_id",
+  "first_name", "last_name", "phone", "email",
+  "accident_state", "accident_age", "accident_date", "fault", "treatment", "represented", "accident_type",
+  "consent_version", "consent_text", "consent_checked_at", "consent_ip", "consent_user_agent",
+  "submission_url", "referrer", "trustedform_cert_url", "delete_after",
+].concat(ATTRIBUTION_KEYS);
+
+function enabled(env) {
+  return !!(env.CLAIM_LEADS_SHEET_ID && env.GOOGLE_SERVICE_ACCOUNT_EMAIL && env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY);
+}
+
+function retentionDays(env) {
+  const n = parseInt(env.CLAIM_RETENTION_DAYS, 10);
+  return n > 0 ? n : 730;
+}
+
+function base64url(s) { return Buffer.from(s).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_"); }
+
+function normalizeKey(raw) {
+  let k = String(raw || "").trim();
+  if ((k[0] === '"' && k.endsWith('"')) || (k[0] === "'" && k.endsWith("'"))) k = k.slice(1, -1);
+  return k.replace(/\\n/g, "\n").replace(/\r\n?/g, "\n").trim() + "\n";
+}
+
+async function token(email, key) {
+  const now = Math.floor(Date.now() / 1000);
+  const unsigned = base64url(JSON.stringify({ alg: "RS256", typ: "JWT" })) + "." +
+    base64url(JSON.stringify({ iss: email, scope: "https://www.googleapis.com/auth/spreadsheets", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 }));
+  const sig = crypto.createSign("RSA-SHA256").update(unsigned).sign(key).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: unsigned + "." + sig }).toString(),
+  });
+  if (!res.ok) throw new Error("token_failed_" + res.status);
+  return (await res.json()).access_token;
+}
+
+async function append(env, rowObj) {
+  const t = await token(env.GOOGLE_SERVICE_ACCOUNT_EMAIL, normalizeKey(env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY));
+  const id = env.CLAIM_LEADS_SHEET_ID;
+  const meta = await fetch("https://sheets.googleapis.com/v4/spreadsheets/" + id + "?fields=" + encodeURIComponent("sheets.properties.title"), { headers: { Authorization: "Bearer " + t } });
+  if (!meta.ok) throw new Error("sheet_meta_failed_" + meta.status);
+  const tab = (await meta.json()).sheets[0].properties.title;
+  const url = "https://sheets.googleapis.com/v4/spreadsheets/" + id + "/values/" + encodeURIComponent(tab + "!A1") + ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS";
+  const row = COLUMNS.map((c) => (rowObj[c] == null ? "" : String(rowObj[c])));
+  const res = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ values: [row] }) });
+  if (!res.ok) throw new Error("sheet_append_failed_" + res.status);
+}
+
+module.exports = { ATTRIBUTION_KEYS, COLUMNS, enabled, retentionDays, append };

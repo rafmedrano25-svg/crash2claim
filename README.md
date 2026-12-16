@@ -192,3 +192,12 @@ comment at the top of that file explains every field): set `thumbnail`
 (16:9 image), `videoSrc` (.mp4/.webm, YouTube or Vimeo), `duration`, and
 `sample: false` to remove the "Sample" label. All "Share your story"
 buttons link to `/apply`.
+
+## Claim Calculator (`/tools/claim-calculator`)
+
+MVA lead qualification funnel: six questions, a server-side check for a
+participating attorney, then a contact and consent screen. Advertiser
+campaigns live in `netlify/functions/_claim/campaigns.js`. Live lead delivery
+is off and gated (see `netlify/functions/_claim/delivery.js`). Full
+documentation, example config and payload, consent setup and the go-live
+checklist: `docs/claim-calculator.md`.

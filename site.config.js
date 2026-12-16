@@ -66,6 +66,11 @@
     // to gtag / fbq / plausible only if one of those is installed.
     analytics: {
       debugParam: "c2c_debug",
+      // Claim Calculator events (claim_*) stay in window.dataLayer and
+      // are NOT forwarded to GA4 / Meta / Plausible until this is true.
+      // Review each platform's restrictions first (legal services and
+      // health-related data); see docs/claim-calculator.md.
+      forwardClaimEvents: false,
     },
   };
 
