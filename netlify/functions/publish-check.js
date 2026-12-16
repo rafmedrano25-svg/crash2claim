@@ -7,7 +7,9 @@
  * triggers a Netlify rebuild via a build hook; the build
  * (tools/build.js) then verifies it again, saves the video's own
  * thumbnail, and publishes the story page, sitemap entry and
- * structured data. If nothing changed, it does nothing.
+ * structured data. It also rebuilds when a live story still has no
+ * VideoObject uploadDate and the channel's YouTube feed now lists
+ * that video's publication time. If nothing changed, it does nothing.
  *
  * Schedule: netlify.toml  [functions."publish-check"] schedule
  * Environment variable:
@@ -41,6 +43,15 @@ exports.handler = async function () {
     for (const [slug, s] of due) {
       const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent("https://www.youtube.com/watch?v=" + s.youtubeId)}`);
       if (r.ok) nowPublic.push(slug);
+    }
+
+    // Live stories whose real YouTube publication time wasn't known at
+    // publish time (VideoObject needs it): rebuild once the feed has it.
+    const undated = Object.entries(status.stories || {}).filter(([, s]) => s.live && !s.uploadDate);
+    if (undated.length && status.youtubeChannelId) {
+      const f = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(status.youtubeChannelId)}`);
+      const xml = f.ok ? await f.text() : "";
+      for (const [slug, s] of undated) if (xml.includes(`<yt:videoId>${s.youtubeId}</yt:videoId>`)) nowPublic.push(slug);
     }
 
     if (!nowPublic.length) {

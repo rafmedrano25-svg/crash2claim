@@ -10,7 +10,8 @@
  *    A story with story-articles/<slug>.md gets the full editorial
  *    article (tools/story-article.js); others keep "About this story".
  *    Slugs never contain the participant's name (checked below).
- *    Live stories: embed, VideoObject data, indexable.
+ *    Live stories: embed, VideoObject data (once YouTube's real
+ *    publication time is known: tools/video-schema.js), indexable.
  *    Upcoming stories: placeholder + date, noindex, no embed.
  * 3. sitemap.xml (live stories + public pages only)
  * 4. Shared blocks in hand-written pages, between markers:
@@ -31,6 +32,7 @@ const PARTNERS = require("../partners.config.js");
 const UI = require("../story-cards.js");
 const { resolveStatus } = require("./story-status.js");
 const ARTICLE = require("./story-article.js");
+const VIDEO = require("./video-schema.js");
 
 const ROOT = path.join(__dirname, "..");
 const LIB = UI.library;
@@ -314,23 +316,22 @@ function storyPage(s) {
   const guideKeys = [...new Set(cats.map((c) => c.guide).filter(Boolean).concat(Object.keys(GUIDES)))];
 
   const ld = [];
-  if (v.live) {
-    const video = {
-      "@context": "https://schema.org",
-      "@type": "VideoObject",
-      "@id": url + "#video",
-      name: v.videoTitle,
-      description: desc,
-      thumbnailUrl: [absImg],
-      embedUrl: `https://www.youtube.com/embed/${s.youtubeId}`,
-      url,
-      publisher: { "@type": "Organization", name: SITE.name, url: SITE.url, logo: { "@type": "ImageObject", url: SITE.url + SITE.ogImage } },
-    };
-    if (v.uploadDate) video.uploadDate = v.uploadDate;
-    const dur = UI.isoDuration(v.duration);
-    if (dur) video.duration = dur;
-    ld.push(video);
-  }
+  // VideoObject only for live stories, and only with every required
+  // field filled from real data (tools/video-schema.js). Without the
+  // video's real YouTube publication time there is no VideoObject.
+  const vo = VIDEO.videoObject({
+    live: v.live,
+    url,
+    name: v.videoTitle,
+    description: desc,
+    thumbnailUrl: v.thumbnail ? SITE.url + v.thumbnail : null,
+    youtubeId: s.youtubeId,
+    uploadDate: v.uploadDate,
+    duration: UI.isoDuration(v.duration),
+    publisher: { "@type": "Organization", name: SITE.name, url: SITE.url, logo: { "@type": "ImageObject", url: SITE.url + SITE.ogImage } },
+  });
+  if (vo.video) ld.push(vo.video);
+  else if (v.live) console.warn(`  ${s.slug}: no VideoObject yet (missing ${vo.missing.join(", ")}); a later build adds it`);
   if (art) {
     const publisher = { "@type": "Organization", name: SITE.name, url: SITE.url, logo: { "@type": "ImageObject", url: SITE.url + SITE.ogImage } };
     const article = {
@@ -349,7 +350,7 @@ function storyPage(s) {
       articleSection: s.accidentType,
       about: { "@type": "Person", name: s.name, homeLocation: { "@type": "State", name: s.state } },
     };
-    if (v.live) article.video = { "@id": url + "#video" }; // the VideoObject above, not a copy
+    if (vo.video) article.video = { "@id": url + "#video" }; // the VideoObject above, not a copy
     ld.push(article);
   }
   ld.push({
@@ -512,6 +513,7 @@ ${urls.map((u) => `  <url><loc>${SITE.url}${u}</loc></url>`).join("\n")}
   console.log("Checking story publication status:");
   const status = await resolveStatus(LIB, SITE, prev);
   status.timeZone = SITE.timeZone;
+  status.youtubeChannelId = SITE.youtubeChannelId || null;
   for (const s of LIB.stories) Object.assign(status.stories[s.slug], { youtubeId: s.youtubeId, publishDate: s.publishDate });
   UI.setStatus(status);
 

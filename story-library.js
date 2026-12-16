@@ -45,6 +45,12 @@
  *   thumbTitle   Optional. Short headline for the branded thumbnail
  *                (shown in uppercase). Use the exact headline printed
  *                on the video's YouTube thumbnail. Defaults to title.
+ *   uploadDate   Optional, normally left out: the build reads the
+ *                video's publication time from YouTube by itself. Only
+ *                for a video too old to be in the channel's feed, copy
+ *                its exact YouTube publication time (ISO 8601 with time
+ *                zone, e.g. "2026-12-14T21:00:17+00:00") from the
+ *                YouTube Data API. Never type a guessed date.
  *   thumbnailPhoto  Optional. Set to false if the YouTube thumbnail
  *                does not follow the branded template (photo on the
  *                right 45%); the card then shows the navy panel only.
@@ -52,7 +58,8 @@
  * Filled in automatically by tools/build.js (story-status.json), never
  * typed by hand:
  *   - whether the video is public, its exact YouTube title
- *   - its YouTube publication date (needs YOUTUBE_API_KEY)
+ *   - its real YouTube publication time (VideoObject uploadDate), from
+ *     the channel's public feed or the YouTube Data API
  *   - its thumbnail: ONLY the video's own YouTube thumbnail, saved to
  *     images/stories/<slug>.jpg. Never replace it with stock photos,
  *     AI images, images found online or photos of anyone else. Until
