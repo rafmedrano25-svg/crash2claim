@@ -105,15 +105,23 @@ No answer, name, contact detail, reference ID or step content is ever attached t
    - 2 tags;
    - 2 triggers;
    - 45 Data Layer Variables, all named `C2C DLV - …`;
-   - the built-in **Event** variable.
+   - the built-in **Event** and **Page Path** variables.
 5. Test with **Preview** (see Testing), then **Submit → Publish**.
 
-The import file was generated, not exported from a live GTM account, so it has not been through a real import yet. If GTM rejects it, use Option B, which creates the same setup by hand.
+The import file was generated, not exported from GTM. The first version was imported and tested on Dec 16 and needed one fix (see below). If GTM rejects a version, use Option B, which creates the same setup by hand.
+
+### Updating a workspace that already has the first import
+The first version of the container file (before Dec 16, 12:00) set each variable's **Data Layer Version** as text, so every `C2C DLV` variable failed in Tag Assistant with "Variable returned false due to unknown error during execution". To fix that workspace without creating duplicates:
+1. Open the **same workspace** you imported into. Don't create a new one.
+2. Go to **Admin → Import Container** and choose the new `gtm-container.json`.
+3. Choose **Existing** workspace (that one), then **Merge → Overwrite conflicting tags, triggers, and variables**. Every item keeps its name (`C2C - …`, `C2C DLV - …`), so each one replaces its earlier copy and nothing is duplicated. Items outside these names are left alone.
+4. The import preview should show **modified** items (the 45 variables and 2 triggers) and the **Page Path** built-in variable, with **0 new tags**. If it shows new items named `C2C … _1` or similar, cancel the import.
+5. Test in **Preview**: Tag Assistant's Console tab should show no variable errors. The Variables tab should show real values, such as `C2C DLV - c2c_page_location` = the page address and `C2C DLV - story` = the story slug on a story card click.
 
 ### Option B: manual configuration
-**Built-in variable:** enable **Event**.
+**Built-in variables:** enable **Event** and **Page Path**.
 
-**Data Layer Variables** (type *Data Layer Variable*, version 2, name exactly as listed):
+**Data Layer Variables** (type *Data Layer Variable*, **Data Layer Version: Version 2**, name exactly as listed):
 - `c2c_page_location`
 - `c2c_page_referrer`
 - `c2c_page_type`
@@ -123,10 +131,15 @@ The import file was generated, not exported from a live GTM account, so it has n
 Name each one `C2C DLV - <name>`.
 
 **Triggers**
-1. `C2C - Initialization (not intake pages)`: type **Initialization**, fires on *Some Initialization Events* where `{{C2C DLV - c2c_intake_page}}` equals `false`.
+Both triggers use the same three conditions. All three must be true, so a variable that can't be read blocks the tag rather than letting it fire:
+- `{{C2C DLV - c2c_intake_page}}` *equals* `false`
+- `{{C2C DLV - c2c_page_location}}` *matches RegEx* `^https?://`
+- `{{Page Path}}` *does not match RegEx* `^(/apply)(\.html)?(/|$)`
+
+1. `C2C - Initialization (not intake pages)`: type **Initialization**, fires on *Some Initialization Events* with the three conditions.
 2. `C2C - Allowlisted site events (not intake pages)`: type **Custom Event**.
    - Event name (check *Use regex matching*): copy the pattern from `docs/analytics/gtm-container.json` (`triggerId` 2). It is `^(story_card_click|story_page_view|…)$` and lists every allowlisted event.
-   - Condition: `{{C2C DLV - c2c_intake_page}}` equals `false`.
+   - Conditions: the three above.
 
 **Tags**
 1. `C2C - Google tag (GA4)`: type **Google tag**.

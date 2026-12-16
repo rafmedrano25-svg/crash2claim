@@ -16,6 +16,8 @@
  *     allowlisted event (not on intake pages), with every allowlisted
  *     parameter mapped from a Data Layer Variable.
  *   - Both tags require analytics_storage consent.
+ *   - Triggers fail closed: they need c2c_intake_page = false, a valid
+ *     cleaned page_location AND a Page Path outside the intake paths.
  */
 "use strict";
 const fs = require("fs");
@@ -41,6 +43,9 @@ function container() {
   const params = A.params.filter((p) => p !== "page_path"); // page_location covers it
   const tmpl = (key, value) => ({ type: "TEMPLATE", key, value: String(value) });
   const bool = (key, value) => ({ type: "BOOLEAN", key, value: String(value) });
+  // GTM's Data Layer Variable passes this straight to copyFromDataLayer(),
+  // which throws unless it is a number: it MUST be INTEGER, not TEMPLATE.
+  const int = (key, value) => ({ type: "INTEGER", key, value: String(value) });
   const row = (k, v) => ({ type: "MAP", map: [tmpl("parameter", k), tmpl("parameterValue", v)] });
   const consent = { consentStatus: "NEEDED", consentType: { type: "LIST", list: [{ type: "TEMPLATE", value: "analytics_storage" }] } };
   const base = { accountId: "0", containerId: "0" };
@@ -48,7 +53,7 @@ function container() {
   let vid = 1;
   const variable = [];
   const dlv = (name) => {
-    variable.push({ ...base, variableId: String(vid++), name: `C2C DLV - ${name}`, type: "v", parameter: [tmpl("dataLayerVersion", 2), bool("setDefaultValue", false), tmpl("name", name)] });
+    variable.push({ ...base, variableId: String(vid++), name: `C2C DLV - ${name}`, type: "v", parameter: [int("dataLayerVersion", 2), bool("setDefaultValue", false), tmpl("name", name)] });
     return `{{C2C DLV - ${name}}}`;
   };
   const loc = dlv("c2c_page_location");
@@ -57,7 +62,14 @@ function container() {
   const pageType = dlv("c2c_page_type");
   const paramVars = Object.fromEntries(params.map((p) => [p, dlv(p)]));
 
-  const notIntake = [{ type: "EQUALS", parameter: [tmpl("arg0", intake), tmpl("arg1", "false")] }];
+  // Fails closed: all three must hold, so a variable that can't be read
+  // (returns false/undefined) never lets a tag fire on an intake page.
+  const intakePath = "^(" + SITE.analytics.intakePaths.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")(\\.html)?(/|$)";
+  const notIntake = [
+    { type: "EQUALS", parameter: [tmpl("arg0", intake), tmpl("arg1", "false")] },
+    { type: "MATCH_REGEX", parameter: [tmpl("arg0", loc), tmpl("arg1", "^https?://")] },
+    { type: "MATCH_REGEX", parameter: [tmpl("arg0", "{{Page Path}}"), tmpl("arg1", intakePath), bool("negate", true)] },
+  ];
   const eventRegex = "^(" + A.events.join("|") + ")$";
   const trigger = [
     { ...base, triggerId: "1", name: "C2C - Initialization (not intake pages)", type: "INIT", filter: notIntake },
@@ -102,12 +114,12 @@ function container() {
 
   return {
     exportFormatVersion: 2,
-    exportTime: "2026-12-16 00:00:00",
+    exportTime: "2026-12-16 12:00:00",
     containerVersion: {
       ...base, containerVersionId: "0",
       container: { ...base, name: "crash2claim.com", publicId: SITE.analytics.gtmId, usageContext: ["WEB"] },
       tag, trigger, variable,
-      builtInVariable: [{ ...base, type: "EVENT", name: "Event" }],
+      builtInVariable: [{ ...base, type: "EVENT", name: "Event" }, { ...base, type: "PAGE_PATH", name: "Page Path" }],
     },
   };
 }

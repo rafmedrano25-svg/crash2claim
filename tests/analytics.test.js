@@ -202,7 +202,27 @@ t("GTM container export: GA4 ID, consent, intake exclusion, only allowlisted par
     const rows = tag.parameter.filter((p) => p.type === "LIST").flatMap((l) => l.list.map((r) => r.map[0].value));
     rows.forEach((r) => assert(A.params.includes(r) || ["send_page_view", "page_location", "page_referrer", "allow_google_signals", "allow_ad_personalization_signals"].includes(r), r));
   }
-  cv.trigger.forEach((tr) => assert(JSON.stringify(tr.filter).includes("c2c_intake_page"), tr.name + " excludes intake pages"));
+  // Data Layer Variables: GTM's copyFromDataLayer() throws unless the
+  // version is a number, so it must be INTEGER (TEMPLATE "2" made every
+  // variable fail with "unknown error during execution").
+  cv.variable.filter((v) => v.type === "v").forEach((v) => {
+    const ver = v.parameter.find((p) => p.key === "dataLayerVersion");
+    assert.deepStrictEqual([ver.type, ver.value], ["INTEGER", "2"], v.name);
+    assert.strictEqual(v.parameter.find((p) => p.key === "name").type, "TEMPLATE", v.name);
+  });
+  assert(cv.builtInVariable.some((b) => b.type === "PAGE_PATH"), "Page Path enabled");
+  // Intake exclusion fails closed: a variable that can't be read must not
+  // let a tag fire on /apply.
+  cv.trigger.forEach((tr) => {
+    const f = tr.filter.map((c) => [c.type, c.parameter.map((p) => p.value).join(" ")]);
+    assert(f.some(([t, v]) => t === "EQUALS" && v === "{{C2C DLV - c2c_intake_page}} false"), tr.name + ": intake flag");
+    assert(f.some(([t, v]) => t === "MATCH_REGEX" && v === "{{C2C DLV - c2c_page_location}} ^https?://"), tr.name + ": needs a cleaned page_location");
+    const neg = tr.filter.find((c) => c.parameter.some((p) => p.value === "{{Page Path}}"));
+    assert(neg && neg.parameter.some((p) => p.key === "negate" && p.value === "true"), tr.name + ": Page Path not intake");
+    const re = new RegExp(neg.parameter.find((p) => p.key === "arg1").value);
+    ["/apply", "/apply.html", "/apply/"].forEach((x) => assert(re.test(x), x));
+    ["/", "/stories", "/applying", "/tools/repair-estimator"].forEach((x) => assert(!re.test(x), x));
+  });
   const google = cv.tag.find((x) => x.type === "googtag");
   const cfg = Object.fromEntries(google.parameter.find((p) => p.key === "configSettingsTable").list.map((r) => [r.map[0].value, r.map[1].value]));
   assert.strictEqual(cfg.page_location, "{{C2C DLV - c2c_page_location}}");
