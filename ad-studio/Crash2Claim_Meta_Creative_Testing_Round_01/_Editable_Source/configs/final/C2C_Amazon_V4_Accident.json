@@ -1,0 +1,7 @@
+{
+  "_about": "Final production version of AMAZON V4 with the official Amazon gift card artwork. Inherits all copy and layout from amazon-v4-accident-photo.json.",
+  "extends": "../amazon-v4-accident-photo.json",
+  "folder": "../Crash2Claim_Meta_Final_Amazon_V3_V4/02_Amazon_V4_Accident_Photo",
+  "file_name": "C2C_Amazon_V4_Accident",
+  "cards": { "amazon": { "image": "assets/images/official/amazon-gift-card.png", "ratio": 1.5954 } }
+}

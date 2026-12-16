@@ -33,12 +33,16 @@ body.s-1x1 { height: 1080px; } body.s-4x5 { height: 1350px; } body.s-9x16 { heig
 /* ---- gift card (built by ad.js from campaign.json "cards") ---------------
    Set the size with --w on the .gc element. If a card has an "image"
    (official artwork), that image is shown instead of the generic face. */
-.gc { --w: 500px; position: relative; width: var(--w); height: calc(var(--w) / 1.586); font-size: calc(var(--w) / 10); flex: none; }
+.gc { --w: 500px; position: relative; width: var(--w); height: calc(var(--w) / var(--ratio, 1.586)); font-size: calc(var(--w) / 10); flex: none; }
 .gc-face { position: absolute; inset: 0; border-radius: 0.5em; overflow: hidden; color: #fff;
   box-shadow: 0 0.06em 0.1em rgba(0,0,0,0.18), 0 0.5em 1.1em rgba(10,20,40,0.28), 0 1.4em 2.6em rgba(10,20,40,0.22); }
 .gc-face::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0.025em rgba(255,255,255,0.22); pointer-events: none; z-index: 3; }
 .gc-face::after { content: ""; position: absolute; inset: -20%; background: linear-gradient(112deg, transparent 32%, rgba(255,255,255,0.16) 44%, rgba(255,255,255,0.04) 52%, transparent 60%); z-index: 2; pointer-events: none; }
 .gc-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Official artwork: keep its own aspect ratio (cards[].ratio), no added sheen over the logo. */
+.gc--art .gc-face { background: transparent !important; border-radius: 0.49em; }
+.gc--art .gc-face::after { display: none; }
+.gc--art .gc-face img { object-fit: fill; image-rendering: auto; }
 .gc-top { position: absolute; left: 7%; top: 9%; font-size: 0.32em; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.8; }
 .gc-amt { position: absolute; left: 6.4%; top: 27%; font-size: 1.9em; font-weight: 850; letter-spacing: -0.035em; line-height: 1; }
 .gc-brand { position: absolute; left: 7%; bottom: 9%; font-size: 0.5em; font-weight: 750; letter-spacing: 0.01em; }

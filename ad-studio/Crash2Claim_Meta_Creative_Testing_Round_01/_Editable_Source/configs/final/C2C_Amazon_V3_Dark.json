@@ -1,0 +1,7 @@
+{
+  "_about": "Final production version of AMAZON V3 with the official Amazon gift card artwork. Inherits all copy and layout from amazon-v3-dark.json.",
+  "extends": "../amazon-v3-dark.json",
+  "folder": "../Crash2Claim_Meta_Final_Amazon_V3_V4/01_Amazon_V3_Dark_Background",
+  "file_name": "C2C_Amazon_V3_Dark",
+  "cards": { "amazon": { "image": "assets/images/official/amazon-gift-card.png", "ratio": 1.5954 } }
+}

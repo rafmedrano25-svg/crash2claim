@@ -38,6 +38,7 @@
   document.querySelectorAll("[data-card]").forEach((el) => {
     const c = (AD.cards || {})[el.dataset.card] || {};
     el.classList.add("gc");
+    if (c.image) { el.classList.add("gc--art"); if (c.ratio) el.style.setProperty("--ratio", c.ratio); }
     const face = c.image
       ? `<img src="${c.image}" alt="">`
       : `<span class="gc-top">${esc(c.label || "Gift Card")}</span><span class="gc-amt">${esc(c.amount || AD.amount || "$50")}</span><span class="gc-brand">${esc(c.name || "")}</span>${c.bar ? `<span class="gc-bar" style="background:${c.bar}"></span>` : ""}${c.icon ? `<span class="gc-icon">${ICONS[c.icon] || ""}</span>` : ""}`;
