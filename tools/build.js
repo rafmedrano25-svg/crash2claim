@@ -150,12 +150,6 @@ function newsletter(variant, id) {
   </section>`;
 }
 
-function mailingAddress(cls) {
-  const a = SITE.mailingAddress;
-  if (!a) return "";
-  return `<address class="${cls}"><span class="ui-address-label">${esc(a.label)}</span> ${a.lines.map(esc).join("<br>")}<br><span class="ui-address-note">${esc(a.note)}</span></address>`;
-}
-
 function footer() {
   return `<footer class="ui-footer">
   <div class="ui-wrap">
@@ -195,7 +189,6 @@ function footer() {
     </div>
     <div class="ui-footer-bottom">
       <p class="ui-footer-legal">${esc(SITE.disclaimer)}</p>
-      ${mailingAddress("ui-footer-address")}
     </div>
   </div>
 </footer>`;

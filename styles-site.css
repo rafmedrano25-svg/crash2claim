@@ -664,16 +664,9 @@ button, input, select { font: inherit; color: inherit; }
   color: rgba(255, 255, 255, 0.72);
 }
 .ui-footer-legal { margin: 0; max-width: 620px; }
-.ui-footer-address { font-style: normal; line-height: 1.5; text-align: right; flex-shrink: 0; }
-.ui-address-label { display: block; font-weight: 600; color: rgba(255, 255, 255, 0.86); }
-.ui-address-note { font-size: 12px; }
 @media (max-width: 640px) {
   .ui-footer-bottom { flex-direction: column; gap: 16px; }
-  .ui-footer-address { text-align: left; }
 }
-.ui-contact-address { font-style: normal; line-height: 1.6; }
-.ui-contact-address .ui-address-label { color: var(--ink, #0f1b2d); }
-.ui-contact-address .ui-address-note { display: block; margin-top: 4px; color: var(--muted, #5b6676); }
 
 /* ---------------------------------------------------------------
    Story page
@@ -1005,8 +998,6 @@ button, input, select { font: inherit; color: inherit; }
 }
 
 .ui-contact-plain { margin-top: 12px; font-size: 15px; color: var(--muted, #5b6676); }
-.ui-contact-mail { margin: 40px 0 8px; padding: 24px; border: 1px solid var(--line, #e3e8ef); border-radius: 12px; max-width: 520px; }
-.ui-contact-mail h2 { font-size: 17px; margin: 0 0 8px; }
 
 /* Footer without the newsletter column (newsletter disabled). */
 .ui-footer-top--no-nl { grid-template-columns: minmax(0, 1.1fr) minmax(0, 2.4fr); }
