@@ -1011,3 +1011,39 @@ button, input, select { font: inherit; color: inherit; }
 /* Footer without the newsletter column (newsletter disabled). */
 .ui-footer-top--no-nl { grid-template-columns: minmax(0, 1.1fr) minmax(0, 2.4fr); }
 @media (max-width: 860px) { .ui-footer-top--no-nl { grid-template-columns: 1fr; } }
+
+/* ---------------------------------------------------------------
+   Analytics consent (analytics.js). Accept and Decline look the same
+   on purpose: neither choice is pushed.
+   --------------------------------------------------------------- */
+.ui-footer-linkbtn {
+  padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer;
+  color: rgba(255, 255, 255, 0.92);
+}
+.ui-footer-linkbtn:hover { color: var(--white); text-decoration: underline; }
+.c2c-consent {
+  position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 1000;
+  max-width: 760px; margin: 0 auto;
+  background: var(--white); color: var(--ink);
+  border: 1px solid #d5dce3; border-radius: var(--radius);
+  box-shadow: 0 10px 30px rgba(15, 37, 64, 0.18);
+  font-family: var(--font);
+}
+.c2c-consent-inner { display: flex; align-items: center; gap: 20px; padding: 16px 18px; }
+.c2c-consent-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); }
+.c2c-consent-text strong { color: var(--ink); }
+.c2c-consent-text a { color: var(--ink); font-weight: 600; }
+.c2c-consent-actions { display: flex; gap: 10px; flex-shrink: 0; }
+.c2c-consent-btn {
+  min-height: 44px; min-width: 104px; padding: 10px 16px;
+  border: 1px solid var(--navy); border-radius: var(--radius-sm);
+  background: var(--navy); color: var(--white);
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.c2c-consent-btn:hover { background: #1b3a5e; }
+.c2c-consent-btn:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .c2c-consent { left: 8px; right: 8px; bottom: 8px; }
+  .c2c-consent-inner { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; }
+  .c2c-consent-actions .c2c-consent-btn { flex: 1; }
+}

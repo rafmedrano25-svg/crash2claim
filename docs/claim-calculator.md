@@ -362,11 +362,16 @@ Events (`window.C2C_TRACK` → `window.dataLayer`):
 | `claim_lead_rejected` | `reason`: `duplicate`, `collection_disabled`, `validation`, `rate_limited`, `error` |
 
 No names (the first name in the headline included), phone numbers, emails,
-state, fault, treatment or other answers are ever sent (checked in the browser walkthrough). `claim_*` events also stay in
-`dataLayer` **only**. `analytics.js` doesn't forward them to GA4, Meta or
-Plausible until `site.config.js → analytics.forwardClaimEvents` is `true`.
-Review each platform's rules first (Meta restricts legal and health-related
-custom events).
+state, fault, treatment or other answers are ever sent (checked in the browser walkthrough).
+
+With Google Tag Manager installed (see `docs/analytics/README.md`), this page
+is an **intake page** (`analytics.intakePaths`): GTM never loads here, even
+with analytics consent. The `claim_*` events above are not on the analytics
+allowlist and are dropped before `window.dataLayer`; even if they are
+allowlisted later, they stay out until
+`site.config.js → analytics.forwardClaimEvents` is `true`. Review each
+platform's rules first (Meta restricts legal and health-related custom
+events).
 
 Attribution: `attribution.js` (UTMs, `subid`, `subid2`, `gclid`, `fbclid`,
 `msclkid`, `ttclid`) plus `campaign_id`, `source_id` and `sub1`–`sub5` from the
@@ -470,8 +475,8 @@ stand-in):
 * answers that match no campaign (represented, >2 years, no injuries) still
   reach the final screen
 * Back keeps answers, and empty names are blocked with inline errors
-* all events fire in order, with no personal data or answers in `dataLayer`
-  and no console errors
+* no personal data, answers or `claim_*` events in `dataLayer`, no request to
+  Google on this page (GTM stays off on intake pages), and no console errors
 
 ## Production readiness and outstanding legal review
 
