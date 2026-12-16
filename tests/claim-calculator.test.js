@@ -42,6 +42,8 @@ let fetchCalls = 0;
 submit._test.setFetch(async () => { fetchCalls++; throw new Error("network must not be used"); });
 let rows = [];
 submit._test.setAppend(async (env, row) => { rows.push(row); });
+// The sheet duplicate lookup reads the same fake rows.
+submit._test.setLookup(async (env, leadId, phone, days) => records.findIn(rows.map((r) => records.COLUMNS.map((c) => r[c])), leadId, phone, days));
 
 // What collection would need, with a consent version that is approved
 // only inside this test (the shipped one is a draft).
@@ -195,7 +197,21 @@ test("collecting: idempotent (same submissionId = same answer, one record) and d
   assert.strictEqual(rows.length, 1);
   const b2 = body(); b2.contact.phone = b.contact.phone;
   assert.strictEqual(parse(await submit.handler(ev(b2))).status, "duplicate");
-  assert.strictEqual(rows[1].status, "duplicate");
+  assert.strictEqual(rows.length, 1, "a duplicate is not stored again");
+}));
+test("collecting: duplicates are caught across server instances (sheet lookup)", () => collecting(async () => {
+  rows = [];
+  const storeMod = require("../netlify/functions/_claim/store.js");
+  const b = body();
+  const a = parse(await submit.handler(ev(b)));
+  storeMod.setStore(storeMod.memoryStore()); // another instance: empty memory
+  assert.deepStrictEqual(parse(await submit.handler(ev(b))), a, "same submission: same answer");
+  storeMod.setStore(storeMod.memoryStore());
+  const b2 = body(); b2.contact.phone = b.contact.phone;
+  assert.strictEqual(parse(await submit.handler(ev(b2))).status, "duplicate");
+  assert.strictEqual(rows.length, 1);
+  const old = records.findIn([["2026-01-01T00:00:00Z", "X", "", "", "", "", b.contact.phone.replace(/\D/g, "")]], "Y", b.contact.phone.replace(/\D/g, ""), 30, Date.parse("2026-03-01"));
+  assert.strictEqual(old.recentPhone, false, "older than 30 days is not a duplicate");
 }));
 test("collecting: a storage failure is an error the person can retry", () => collecting(async () => {
   submit._test.setAppend(async () => { throw new Error("sheet down"); });
@@ -204,8 +220,14 @@ test("collecting: a storage failure is an error the person can retry", () => col
     const r = await submit.handler(ev(b));
     assert.strictEqual(r.statusCode, 502);
     submit._test.setAppend(async (env, row) => { rows.push(row); });
+// The sheet duplicate lookup reads the same fake rows.
+const records = require("../netlify/functions/_claim/records.js");
+submit._test.setLookup(async (env, leadId, phone, days) => records.findIn(rows.map((r) => records.COLUMNS.map((c) => r[c])), leadId, phone, days));
     assert.strictEqual(parse(await submit.handler(ev(b))).status, "accepted");
-  } finally { submit._test.setAppend(async (env, row) => { rows.push(row); }); }
+  } finally { submit._test.setAppend(async (env, row) => { rows.push(row); });
+// The sheet duplicate lookup reads the same fake rows.
+const records = require("../netlify/functions/_claim/records.js");
+submit._test.setLookup(async (env, leadId, phone, days) => records.findIn(rows.map((r) => records.COLUMNS.map((c) => r[c])), leadId, phone, days)); }
 }));
 test("logs never contain names, phone numbers, emails or answers", () => collecting(async () => {
   const lines = []; const orig = console.log; console.log = (...a) => lines.push(a.join(" "));

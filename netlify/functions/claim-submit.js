@@ -10,6 +10,7 @@
  *   test, elapsedMs, company (honeypot)
  * }
  * Response: { status: "accepted" | "duplicate", leadId, dryRun }
+ *           ("duplicate": same phone within 30 days; not stored again)
  *           503 { status: "collection_disabled" } on crash2claim.com
  *           while collection is off
  *
@@ -58,6 +59,7 @@ const PRODUCTION_HOSTS = /^(www\.)?crash2claim\.com$/i;
 let fetchImpl = null; // tests replace fetch here
 let envOverride = null;
 let appendImpl = null; // tests replace the records store here
+let lookupImpl = null;
 function env() { return envOverride || process.env; }
 
 function log(entry) {
@@ -166,7 +168,25 @@ exports.handler = async function (event) {
     return http.json(200, res);
   }
 
-  const duplicate = await store.seenWithin(fingerprint(contact.phone), DUPLICATE_DAYS);
+  // Duplicates: the same submission (retry or double click reaching
+  // another server instance) or the same phone within DUPLICATE_DAYS
+  // is not stored again. The sheet is checked so this holds across
+  // instances; if it can't be read, the in-memory check still applies.
+  let found = { leadId: false, recentPhone: false };
+  try { found = await (lookupImpl || records.lookup)(e, leadId, contact.phone, DUPLICATE_DAYS); }
+  catch (err) { log({ event: "lookup_failed", leadId, error: err && err.message }); }
+  if (found.leadId) {
+    const res = { status: "accepted", leadId, dryRun: false };
+    await store.saveResult(submissionId, res);
+    return http.json(200, res);
+  }
+  if (found.recentPhone || await store.seenWithin(fingerprint(contact.phone), DUPLICATE_DAYS)) {
+    log({ event: "inquiry", leadId, mode: "duplicate_not_stored", test, at: now.toISOString() });
+    const res = { status: "duplicate", leadId, dryRun: false };
+    await store.saveResult(submissionId, res);
+    return http.json(200, res);
+  }
+  const duplicate = false;
   const attribution = cleanAttribution(input.attribution);
   const pageUrl = http.str(input.pageUrl, 500);
   const checkedAt = http.str(consent.checkedAt, 40);
@@ -231,4 +251,5 @@ exports._test = {
   setFetch: (f) => { fetchImpl = f; },
   setEnv: (e) => { envOverride = e; },
   setAppend: (f) => { appendImpl = f; },
+  setLookup: (f) => { lookupImpl = f; },
 };

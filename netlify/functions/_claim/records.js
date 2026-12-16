@@ -64,16 +64,47 @@ async function token(email, key) {
   return (await res.json()).access_token;
 }
 
-async function append(env, rowObj) {
+async function sheet(env) {
   const t = await token(env.GOOGLE_SERVICE_ACCOUNT_EMAIL, normalizeKey(env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY));
   const id = env.CLAIM_LEADS_SHEET_ID;
   const meta = await fetch("https://sheets.googleapis.com/v4/spreadsheets/" + id + "?fields=" + encodeURIComponent("sheets.properties.title"), { headers: { Authorization: "Bearer " + t } });
   if (!meta.ok) throw new Error("sheet_meta_failed_" + meta.status);
-  const tab = (await meta.json()).sheets[0].properties.title;
+  return { t, id, tab: (await meta.json()).sheets[0].properties.title };
+}
+
+async function append(env, rowObj) {
+  const { t, id, tab } = await sheet(env);
   const url = "https://sheets.googleapis.com/v4/spreadsheets/" + id + "/values/" + encodeURIComponent(tab + "!A1") + ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS";
   const row = COLUMNS.map((c) => (rowObj[c] == null ? "" : String(rowObj[c])));
   const res = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ values: [row] }) });
   if (!res.ok) throw new Error("sheet_append_failed_" + res.status);
 }
 
-module.exports = { ATTRIBUTION_KEYS, COLUMNS, enabled, retentionDays, append };
+/**
+ * Duplicate check against the sheet itself (works across server
+ * instances, unlike the in-memory store): is this lead ID already
+ * stored, and was this phone number stored within `days`?
+ * Reads only the first columns (received_at .. phone).
+ */
+function findIn(rows, leadId, phone, days, now) {
+  const out = { leadId: false, recentPhone: false };
+  const since = (now || Date.now()) - days * 86400000;
+  const iLead = COLUMNS.indexOf("lead_id"), iPhone = COLUMNS.indexOf("phone"), iAt = COLUMNS.indexOf("received_at");
+  (rows || []).forEach((r) => {
+    if (!Array.isArray(r)) return;
+    if (r[iLead] === leadId) out.leadId = true;
+    const at = Date.parse(r[iAt]);
+    if (String(r[iPhone] || "").replace(/\D/g, "") === phone && at >= since) out.recentPhone = true;
+  });
+  return out;
+}
+
+async function lookup(env, leadId, phone, days) {
+  const { t, id, tab } = await sheet(env);
+  const last = String.fromCharCode(65 + COLUMNS.indexOf("phone"));
+  const res = await fetch("https://sheets.googleapis.com/v4/spreadsheets/" + id + "/values/" + encodeURIComponent(tab + "!A:" + last) + "?valueRenderOption=UNFORMATTED_VALUE", { headers: { Authorization: "Bearer " + t } });
+  if (!res.ok) throw new Error("sheet_read_failed_" + res.status);
+  return findIn((await res.json()).values, leadId, phone, days);
+}
+
+module.exports = { ATTRIBUTION_KEYS, COLUMNS, enabled, retentionDays, append, lookup, findIn };

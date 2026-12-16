@@ -306,9 +306,12 @@ That's a new screen element, to be designed when an advertiser is signed.
 * Idempotency: the page makes one `submissionId` per questionnaire. The lead ID
   is derived from it, so retries and double taps return the same answer and
   write one record.
-* Duplicates: the same phone within 30 days is stored with `status: duplicate`
-  and the person is told it was already received. Only a SHA-256 fingerprint
-  is kept in memory, not the number.
+* Duplicates: before writing, the server reads the sheet's first columns. A
+  submission whose lead ID is already there gets the same answer again, and
+  the same phone within 30 days is **not stored again** (the person is told
+  it was already received). This works across server instances. If the sheet
+  can't be read, the in-memory check (a SHA-256 fingerprint, not the number)
+  still applies.
 * Logs (`[claim-submit] {...}`) hold lead ID, campaign, mode, status and gate
   reasons only, never names, phone numbers, emails or answers. This is enforced
   by a test.
@@ -319,9 +322,9 @@ That's a new screen element, to be designed when an advertiser is signed.
 * No AI APIs, no new dependencies, no new paid services. Netlify Functions and
   the existing Google service account only.
 
-**Caps, duplicate flags and idempotency are per function instance until a
-persistent store is added.** That's fine for previews, and distribution gate 5
-requires one. The
+**Campaign caps and the in-memory checks are per function instance**; duplicate
+prevention for stored inquiries also uses the sheet (above). Distribution gate 5
+requires a persistent store. The
 recommended store is Netlify Blobs, included with Netlify (needs approval and
 the `@netlify/blobs` package). Implement the interface at the top of `store.js`
 and call `setStore()`.
@@ -350,6 +353,23 @@ custom events).
 Attribution: `attribution.js` (UTMs, `subid`, `subid2`, `gclid`, `fbclid`,
 `msclkid`, `ttclid`) plus `campaign_id`, `source_id` and `sub1`–`sub5` from the
 landing URL, kept for the session and sent with the lead.
+
+## Accessing and exporting leads
+
+Leads live in one private Google Sheet (`CLAIM_LEADS_SHEET_ID`), one row per
+inquiry, columns as in `_claim/records.js` (`COLUMNS`). Nothing else stores
+them: not Netlify logs, analytics or the browser.
+
+* **Access**: share the sheet only with the service account (Editor, so it can
+  write) and your own Google account. Turn on 2-Step Verification for that
+  account. Don't share by link. Sheets keeps an edit history (File → Version
+  history).
+* **Export as CSV**: open the sheet → File → Download → Comma-separated values
+  (.csv). That downloads the current tab.
+* **Test rows**: `test_lead` is `TEST` for submissions made with `?test=1`;
+  filter them out (Data → Create a filter) before exporting.
+* **Deletion requests / retention**: find the row by phone or email and delete
+  it; rows past `delete_after` should be deleted on a regular schedule.
 
 ## Netlify environment variables
 
