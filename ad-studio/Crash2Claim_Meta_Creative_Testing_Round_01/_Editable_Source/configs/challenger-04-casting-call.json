@@ -1,13 +1,19 @@
 {
-  "id": "CHALLENGER 04", "name": "Casting Call", "status": "Uses the current $50 Amazon offer; concept for review",
-  "template": "challenger-04-casting-call.html", "folder": "06_Future_Challengers",
-  "file_name": "C2C_Challenger04_CastingCall_MOCKUP", "sizes": ["1x1"],
+  "id": "CHALLENGER 04",
+  "name": "Casting Call",
+  "status": "Uses the current $50 Amazon offer; concept for review",
+  "template": "challenger-04-casting-call.html",
+  "folder": "06_Future_Challengers",
+  "file_name": "C2C_Challenger04_CastingCall_MOCKUP",
+  "sizes": [
+    "1x1"
+  ],
   "copy": {
     "ribbon": "Concept mockup · For review · Not for launch",
     "rec": "REC",
     "headline": "Now casting\n[[Real car accident]]\nstories",
     "sub": "Crash2Claim is a digital media brand sharing real stories from real drivers. Tell yours in a short recorded interview.",
-    "incentive": "[[$50 Amazon gift card]]\nif your story is published",
+    "incentive": "Share it in a recorded interview\nfor a chance at a [[$50 Amazon gift card]]",
     "cta": "APPLY NOW",
     "disclosure": "Not every story is selected. Gift card for published stories only."
   }

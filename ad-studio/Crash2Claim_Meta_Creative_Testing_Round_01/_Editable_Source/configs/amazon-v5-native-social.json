@@ -8,7 +8,10 @@
     "byline": "Call for stories",
     "headline": "We’re looking for [[real]] car accident stories.",
     "headline@1x1": "We’re looking for\n[[real]] car accident\nstories.",
-    "points": ["**5–7 minute** recorded video interview", "**$50 Amazon gift card** if your story is published"],
+    "points": [
+      "Share your crash story in a **5–7 minute recorded interview**",
+      "**For a chance to receive a $50 Amazon gift card** if your story is published"
+    ],
     "cta": "APPLY NOW",
     "disclosure": "Not every story is selected. The gift card is given only for published stories."
   }

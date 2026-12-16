@@ -2,6 +2,8 @@
 
 Campaign: story recruitment, Meta Instant Form leads. American English.
 Every option states that the gift card depends on publication and that participation means a recorded interview.
+
+**On-image message (all creatives):** "Share your crash story in a recorded interview for a chance to receive a $50 Amazon gift card." Where the card is already shown beside the text, the short form is "…for a chance to receive it." Each creative also keeps its "published stories only" disclosure.
 None of them says Amazon sponsors Crash2Claim, assumes the reader was in an accident, mentions lawyers, claims or
 settlements, or creates urgency.
 
@@ -9,7 +11,7 @@ Meta CTA button for every ad: **Apply Now** (matches the on-image CTA).
 
 ## Standardized primary text (use on all five to isolate the visual)
 
-> We're collecting real car accident stories for Crash2Claim, a digital media brand. If you'd like to share yours, apply for a short 5–7 minute recorded video interview. If your story is selected and published, you'll receive a $50 Amazon gift card. Amazon is not a sponsor of this promotion.
+> We're collecting real car accident stories for Crash2Claim, a digital media brand. Share your crash story in a short 5–7 minute recorded video interview for a chance to receive a $50 Amazon gift card. Gift cards are given only for stories that are selected and published. Amazon is not a sponsor of this promotion.
 
 Use this text, with headline option 1 below, for the first test round so that the image is the only thing that
 changes between ads. Test the angle-specific options afterwards, against the winning image.

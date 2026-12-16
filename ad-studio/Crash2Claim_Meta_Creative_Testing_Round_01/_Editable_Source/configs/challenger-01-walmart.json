@@ -1,12 +1,20 @@
 {
-  "id": "CHALLENGER 01", "name": "Walmart", "status": "Proposed offer, pending business approval",
-  "template": "challenger-01-walmart.html", "folder": "06_Future_Challengers",
-  "file_name": "C2C_Challenger01_Walmart_MOCKUP", "sizes": ["1x1"],
+  "id": "CHALLENGER 01",
+  "name": "Walmart",
+  "status": "Proposed offer, pending business approval",
+  "template": "challenger-01-walmart.html",
+  "folder": "06_Future_Challengers",
+  "file_name": "C2C_Challenger01_Walmart_MOCKUP",
+  "sizes": [
+    "1x1"
+  ],
   "copy": {
     "ribbon": "Concept mockup · Offer pending approval · Not for launch",
-    "kicker": "SHARE YOUR STORY", "amount_big": "$50", "label": "WALMART\nGIFT CARD",
-    "sub": "Put it toward the things you use every week.",
+    "kicker": "SHARE YOUR STORY",
+    "amount_big": "$50",
+    "label": "WALMART\nGIFT CARD",
+    "sub": "Share your crash story in a recorded interview for a chance to receive it.",
     "cta": "APPLY NOW",
-    "disclosure": "Recorded interview required. Gift card for published stories only."
+    "disclosure": "Gift card for published stories only."
   }
 }
