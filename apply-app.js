@@ -29,6 +29,28 @@
   // getTotalSteps() and currentSequence() below.
   var applyRoot = document.getElementById("applyRoot");
 
+  // Paid-incentive campaign applicants (display only). Incentive terms
+  // stay visible to applicants who arrived from a paid campaign; the
+  // general public sees the same flow without promotional $50 copy.
+  // A visit counts as campaign traffic when the entry URL carries
+  // ?incentive=1, a paid-ad click ID (fbclid, gclid, ttclid, msclkid),
+  // a paid-social utm_source, or a paid utm_medium. Remembered for the
+  // browser session. Does not change any answer, field or payload.
+  function isIncentiveApplicant() {
+    var KEY = "c2c_incentive";
+    try { if (sessionStorage.getItem(KEY) === "1") return true; } catch (e) {}
+    var a = {};
+    try { a = JSON.parse(sessionStorage.getItem("c2c_attribution") || "{}") || {}; } catch (e) {}
+    var q = new URLSearchParams(window.location.search);
+    function v(k) { return String(q.get(k) || a[k] || "").toLowerCase(); }
+    var yes = q.get("incentive") === "1" ||
+      !!(v("fbclid") || v("gclid") || v("ttclid") || v("msclkid")) ||
+      /^(facebook|fb|instagram|ig|meta|tiktok)$/.test(v("utm_source")) ||
+      /(paid|cpc|ppc)/.test(v("utm_medium"));
+    if (yes) { try { sessionStorage.setItem(KEY, "1"); } catch (e) {} }
+    return yes;
+  }
+
   var params = new URLSearchParams(window.location.search);
   var isTestMode = params.get("test") === "1";
 
@@ -1248,10 +1270,13 @@
       '<input type="text" id="q8Address" placeholder="Street address, city, state" value="' + escapeAttr(STATE.answers.address) + '">' +
       "</div>" +
       '<p class="apply-error-text" id="q8Error"></p>' +
-      '<div class="apply-info-card" style="padding:16px 16px 14px;margin-bottom:0;">' +
-      '<h2 style="font-size:14px;">To receive the $50:</h2>' +
-      '<ol style="margin:0;">' + stepsHtml + "</ol>" +
-      "</div>" +
+      // Incentive requirements: paid-campaign applicants only.
+      (!isIncentiveApplicant() ? "" : (
+        '<div class="apply-info-card" style="padding:16px 16px 14px;margin-bottom:0;">' +
+        '<h2 style="font-size:14px;">To receive the $50:</h2>' +
+        '<ol style="margin:0;">' + stepsHtml + "</ol>" +
+        "</div>"
+      )) +
       '<div class="apply-step-actions">' +
       '<button type="button" class="apply-btn apply-btn-primary" id="q8Continue">Review &amp; Continue</button>' +
       "</div>" +
@@ -1552,7 +1577,7 @@
       '<div class="apply-card">' +
       '<h2 class="apply-thankyou-title">Application received.</h2>' +
       '<p class="apply-thankyou-body">Thanks for applying to share your story. We review applications on a rolling basis. If we\'re interested in moving forward, we\'ll reach out by phone or email to schedule a short pre-screen conversation.</p>' +
-      '<p class="apply-thankyou-body">Applying doesn\'t guarantee selection or payment, and not everyone who applies will be contacted.</p>' +
+      '<p class="apply-thankyou-body">' + (isIncentiveApplicant() ? "Applying doesn\'t guarantee selection or payment, and not everyone who applies will be contacted." : "Applying doesn\'t guarantee selection, and not everyone who applies will be contacted.") + '</p>' +
       '<p class="apply-thankyou-note">Reference ID: ' + escapeHtml(STATE.applicantId || "") + "</p>" +
       "</div>"
     );
