@@ -148,7 +148,6 @@ module.exports = {
           "consent.text": "consent.text",
           "consent.version": "consent.version",
           "consent.timestamp": "consent.timestamp",
-          "consent.ip": "consent.ip",
           "consent.page_url": "consent.pageUrl",
           "consent.trustedform_cert_url": "consent.trustedformCertUrl",
         },

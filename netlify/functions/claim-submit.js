@@ -88,8 +88,11 @@ function validateContact(c) {
 }
 
 /** Every reason a real inquiry may not be stored ([] = collect). */
-function collectionGates(e, consentVersion) {
+function collectionGates(e, consentVersion, host) {
   const out = [];
+  // Only crash2claim.com stores inquiries: deploy previews and other
+  // hosts always get a dry run, even if they share the site's env vars.
+  if (!PRODUCTION_HOSTS.test(host || "")) out.push("not_production_host");
   const c = CONSENT.get(consentVersion);
   if ((e || {}).CLAIM_INQUIRY_COLLECTION !== "enabled") out.push("collection_switch_off");
   if (!c || c.approved !== true) out.push("consent_not_approved");
@@ -159,7 +162,7 @@ exports.handler = async function (event) {
   const now = new Date();
   const test = input.test === true;
 
-  const gates = collectionGates(e, version);
+  const gates = collectionGates(e, version, host);
   if (gates.length) {
     log({ event: "inquiry", leadId, mode: "dry_run", gates, test, at: now.toISOString() });
     if (PRODUCTION_HOSTS.test(host)) return http.json(503, { status: "collection_disabled" });
@@ -191,7 +194,6 @@ exports.handler = async function (event) {
   const pageUrl = http.str(input.pageUrl, 500);
   const checkedAt = http.str(consent.checkedAt, 40);
   const tf = http.str(input.trustedformCertUrl, 200);
-  const userAgent = http.str(http.header(headers, "user-agent"), 300);
 
   // Which campaign would fit (recorded only). Distribution stays off:
   // the first-party consent fails delivery.liveGates().
@@ -208,7 +210,7 @@ exports.handler = async function (event) {
         lead: { id: leadId, submittedAt: now.toISOString(), test, source: "claim_calculator" },
         campaign: { key: campaign.id, campaignId: campaign.campaignId || "", sourceId: campaign.sourceId || "", subId: campaign.subId || "", advertiserId: campaign.advertiser.id },
         contact, answers,
-        consent: { agreed: true, version, text: CONSENT.text(version), timestamp: checkedAt || now.toISOString(), pageUrl, ip, userAgent, trustedformCertUrl: TF_RE.test(tf) ? tf : "" },
+        consent: { agreed: true, version, text: CONSENT.text(version), timestamp: checkedAt || now.toISOString(), pageUrl, trustedformCertUrl: TF_RE.test(tf) ? tf : "" },
         attribution,
       };
       const r = await delivery.send(campaign, delivery.mapFields(lead, (campaign.delivery || {}).fieldMap), e, leadId, fetchImpl);
@@ -225,7 +227,7 @@ exports.handler = async function (event) {
     represented: answers.represented, accident_type: answers.accidentType,
     consent_version: version, consent_text: CONSENT.text(version), consent_scope: "first_party_calls_texts",
     consent_checked_at: /^\d{4}-\d{2}-\d{2}T/.test(checkedAt) ? checkedAt : now.toISOString(),
-    consent_ip: ip, consent_user_agent: userAgent, submission_url: pageUrl, referrer: http.str(input.referrer, 300),
+    submission_url: pageUrl, referrer: http.str(input.referrer, 300),
     trustedform_cert_url: TF_RE.test(tf) ? tf : "",
     eligible_campaign: campaign ? campaign.id : "", distribution,
     delete_after: new Date(now.getTime() + days * 86400000).toISOString().slice(0, 10),

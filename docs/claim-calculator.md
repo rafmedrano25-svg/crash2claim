@@ -1,9 +1,12 @@
 # Claim Calculator: MVA lead qualification funnel
 
 Page: `/tools/claim-calculator` (`tools/claim-calculator.html`).
-Status: **preview only.** Real inquiry collection is off until the consent and
-privacy requirements are approved ([Collection gates](#collection-gates)), and
-third-party distribution is off by design ([Distribution gates](#distribution-gates)).
+Status: **ready for production collection.** The consent version
+`claim-consent-v2` is approved (site owner, 2026-12-16). Inquiries are stored
+on crash2claim.com once the private sheet is set up and
+`CLAIM_INQUIRY_COLLECTION=enabled` ([Production setup](#production-setup)).
+Deploy previews never store anything. Third-party distribution stays **off**
+([Distribution gates](#distribution-gates)).
 
 Crash2Claim is not a law firm. The tool doesn't value claims or tell anyone
 whether they have a case. It collects a **first-party inquiry**: the person's
@@ -143,7 +146,7 @@ contact.firstName  contact.lastName  contact.phone (10 digits)  contact.email
 answers.accidentAge  answers.state  answers.fault  answers.treatment
 answers.represented  answers.accidentType
 consent.text  consent.version  consent.timestamp
-consent.pageUrl  consent.ip  consent.userAgent  consent.trustedformCertUrl
+consent.pageUrl  consent.trustedformCertUrl
 attribution.utm_source … utm_term  subid  subid2  gclid  fbclid  msclkid  ttclid
 attribution.campaign_id  source_id  sub1 … sub5
 ```
@@ -206,7 +209,7 @@ The browser sends `claim-submit` this (also synthetic):
   "submissionId": "6f1c2a9e-4b7d-4e21-9a3f-0c8d5e7b1a24",
   "answers": { "state": "FL", "accidentAge": "3_6m", "fault": "no", "treatment": "hospital", "represented": "no", "accidentType": "rear_end" },
   "contact": { "firstName": "John", "lastName": "Synthetic", "phone": "3055550123", "email": "synthetic@example.com" },
-  "consent": { "agreed": true, "version": "claim-consent-v2-draft", "text": "<exact text from claim/consent.js>", "checkedAt": "2026-12-16T15:03:58.112Z" },
+  "consent": { "agreed": true, "version": "claim-consent-v2", "text": "<exact text from claim/consent.js>", "checkedAt": "2026-12-16T15:03:58.112Z" },
   "pageUrl": "https://deploy-preview-14--crash2claim.netlify.app/tools/claim-calculator?utm_source=test",
   "referrer": "",
   "attribution": { "utm_source": "test" },
@@ -218,8 +221,11 @@ The browser sends `claim-submit` this (also synthetic):
 ```
 
 Responses:
-* `{ "status": "accepted", "leadId": "C2C-MVA-…", "dryRun": true }` on previews today.
-* `"duplicate"` when the same phone was received within 30 days.
+* `{ "status": "accepted", "leadId": "C2C-MVA-…", "dryRun": false }` when stored
+  on crash2claim.com; `"dryRun": true` on deploy previews (nothing stored).
+* `"duplicate"` when the same phone was received within 30 days (not stored
+  again). Re-sending the same form (double click, retry) returns the first
+  answer and stores nothing new.
 * `503 { "status": "collection_disabled" }` on crash2claim.com while collection is
   off. The page says requests can't be accepted yet, so nobody is told a
   request was received when it wasn't.
@@ -233,7 +239,8 @@ version and **exactly** the same text, and the inquiry record stores that text.
 
 | Version | Covers | Approved |
 |---|---|---|
-| `claim-consent-v2-draft` (current) | Calls and texts **from Crash2Claim** about the inquiry and attorney connection options. Not a condition of purchase, msg & data rates, frequency, STOP/HELP. | no |
+| `claim-consent-v2` (current) | Calls and texts **from Crash2Claim** about the inquiry and attorney connection options. Not a condition of purchase, msg & data rates, frequency, STOP/HELP. Same words as the draft below. | **yes**, site owner 2026-12-16; attorney review pending |
+| `claim-consent-v2-draft` | The reviewed draft of the wording above (kept for history) | no |
 | `claim-consent-v2-automated-draft` | Same, plus calls/texts made with automated technology and prerecorded or artificial voice | no |
 
 Neither version authorizes sharing with, or contact by, any attorney or other
@@ -244,12 +251,20 @@ by that alone.
   ones. Never edit a version that was shown to anyone.
 * **Automated communications**: switch `current` to the automated version only
   if counsel approves its wording.
-* **Approval**: set `approved: true` on the current version after legal review.
-  That's one of the [collection gates](#collection-gates).
+* **Approval**: only an approved `current` version lets inquiries be stored
+  (a [collection gate](#collection-gates)). If counsel changes the wording,
+  add `claim-consent-v3`, approve it and point `current` at it.
+* **Not automated**: this consent does **not** cover autodialed calls,
+  automated texts or prerecorded/artificial voice. Follow-up calls and texts
+  must be placed manually until an automated-communications version is
+  approved and live.
 
 Evidence on each record: exact consent text, version, scope
-(`first_party_calls_texts`), checkbox time, IP, user agent, submission URL,
-referrer, lead ID, TrustedForm certificate (if enabled) and attribution.
+(`first_party_calls_texts`), checkbox time, submission time, submission URL,
+referrer, lead ID, TrustedForm certificate (if enabled) and attribution. IP
+address and browser details are **not** stored: Privacy Policy section 4 says
+the Site doesn't collect them. (Adding them as consent evidence needs a policy
+update first.)
 
 **TrustedForm** is already used on `/apply`. Here it's off
 (`claim.config.js → trustedForm.enabled: false`). Turned on, the page loads the
@@ -258,17 +273,20 @@ No new paid service is added.
 
 ## Collection gates
 
-`claim-submit` stores a real inquiry only when **all** of these hold. None do
-today:
+`claim-submit` stores a real inquiry only when **all** of these hold:
 
-1. `CLAIM_INQUIRY_COLLECTION=enabled` in Netlify's environment
-2. The current consent version has `approved: true`
-3. The records sheet is configured (`CLAIM_LEADS_SHEET_ID` plus the existing
+1. The request came to `crash2claim.com` or `www.crash2claim.com` (deploy
+   previews always dry-run, even though they share the site's env vars)
+2. `CLAIM_INQUIRY_COLLECTION=enabled` in Netlify's environment (the kill
+   switch: remove it or set anything else to stop collection at once)
+3. The current consent version has `approved: true` (it does)
+4. The records sheet is configured (`CLAIM_LEADS_SHEET_ID` plus the existing
    service account)
 
 Otherwise: on deploy previews the inquiry is validated, logged by lead ID only
 and answered as a dry run. On crash2claim.com the person is told requests
-can't be accepted yet. **Nothing personal is stored or sent anywhere.**
+can't be accepted yet, so nobody is told a request was received when it
+wasn't. **Nothing personal is stored or sent anywhere.**
 
 When collecting, each inquiry is **one row** in the private sheet: name, phone,
 email, all six answers, consent evidence, attribution, `eligible_campaign`,
@@ -354,18 +372,56 @@ Attribution: `attribution.js` (UTMs, `subid`, `subid2`, `gclid`, `fbclid`,
 `msclkid`, `ttclid`) plus `campaign_id`, `source_id` and `sub1`–`sub5` from the
 landing URL, kept for the session and sent with the lead.
 
+## Production setup
+
+One time, about five minutes. Nothing is stored until step 3.
+
+1. **Create the sheet.** In the Google account that owns the site's other
+   lead sheets, create a new, blank Google Sheet named e.g. "Crash2Claim –
+   Claim Calculator Inquiries". Leave it empty: the first inquiry writes the
+   header row.
+2. **Share it with the service account only.** Share → add the address in
+   Netlify's `GOOGLE_SERVICE_ACCOUNT_EMAIL` (ends in
+   `iam.gserviceaccount.com`) as **Editor**, untick "Notify people". General
+   access must stay **Restricted**.
+3. **Set two Netlify environment variables** (Site configuration →
+   Environment variables), scope Functions, all deploy contexts:
+   * `CLAIM_LEADS_SHEET_ID` = the ID in the sheet's URL
+     (`docs.google.com/spreadsheets/d/<ID>/edit`)
+   * `CLAIM_INQUIRY_COLLECTION` = `enabled`
+   Then trigger a deploy (or merge) so functions pick them up.
+4. **Test** on production with `https://crash2claim.com/tools/claim-calculator?test=1`
+   and synthetic details: the row is marked `TEST` in `test_lead`.
+
+To stop collection at any time: delete `CLAIM_INQUIRY_COLLECTION` (or set it
+to `disabled`) and redeploy. The page then says requests can't be accepted.
+
 ## Accessing and exporting leads
 
 Leads live in one private Google Sheet (`CLAIM_LEADS_SHEET_ID`), one row per
 inquiry, columns as in `_claim/records.js` (`COLUMNS`). Nothing else stores
-them: not Netlify logs, analytics or the browser.
+them: not Netlify logs (lead ID only), analytics or the browser.
 
-* **Access**: share the sheet only with the service account (Editor, so it can
-  write) and your own Google account. Turn on 2-Step Verification for that
-  account. Don't share by link. Sheets keeps an edit history (File → Version
-  history).
+Each row: `received_at` (submission date/time, UTC), `lead_id`, `status`,
+`test_lead` (`LIVE`/`TEST`), first and last name, phone, email, the six
+answers (`accident_state`, `accident_age`, `fault`, `treatment`,
+`represented`, `accident_type`), `consent_version`, `consent_text` (exact
+words shown), `consent_scope`, `consent_checked_at` (when the box was
+ticked), `submission_url`, `referrer`, `trustedform_cert_url`,
+`eligible_campaign`, `distribution`, `delete_after`, then UTM and campaign
+attribution (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`,
+`utm_term`, `subid`, `subid2`, `fbclid`, `gclid`, `msclkid`, `ttclid`,
+`campaign_id`, `source_id`, `sub1`–`sub5`).
+
+* **Access**: sign in to the Google account that owns the sheet. Only that
+  account and the service account should have access. Turn on 2-Step
+  Verification. Never share by link. Sheets keeps an edit history (File →
+  Version history).
 * **Export as CSV**: open the sheet → File → Download → Comma-separated values
-  (.csv). That downloads the current tab.
+  (.csv). Or, signed in, open
+  `https://docs.google.com/spreadsheets/d/<ID>/export?format=csv` (downloads
+  the first tab). Store downloaded CSVs encrypted or delete them after use:
+  they contain personal and injury-related information.
 * **Test rows**: `test_lead` is `TEST` for submissions made with `?test=1`;
   filter them out (Data → Create a filter) before exporting.
 * **Deletion requests / retention**: find the row by phone or email and delete
@@ -375,8 +431,8 @@ them: not Netlify logs, analytics or the browser.
 
 | Variable | Needed for | Today |
 |---|---|---|
-| `CLAIM_INQUIRY_COLLECTION` | `enabled` = store real inquiries (collection gate 1) | unset |
-| `CLAIM_LEADS_SHEET_ID` | private inquiry sheet (new, separate sheet) | unset |
+| `CLAIM_INQUIRY_COLLECTION` | `enabled` = store real inquiries on crash2claim.com (collection gate 2; kill switch) | **set at launch** |
+| `CLAIM_LEADS_SHEET_ID` | private inquiry sheet (new, separate sheet) | **set at launch** |
 | `CLAIM_LIVE_DELIVERY` | `enabled` = allow third-party distribution (distribution gate 1) | unset |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | already set for /apply | set |
 | `CLAIM_RETENTION_DAYS` | retention period for `delete_after` | default 730 |
@@ -384,9 +440,13 @@ them: not Netlify logs, analytics or the browser.
 
 ## Test results
 
-`node tests/claim-calculator.test.js`: **23/23 passed**. They cover:
-* question order and titles, and that the consent drafts are first-party,
-  unapproved and include the opt-out and rates disclosures
+`node tests/claim-calculator.test.js`: **27/27 passed**. They cover:
+* question order and titles; every consent version is first-party with the
+  opt-out and rates disclosures, and only the live version is approved
+* only crash2claim.com stores (previews dry-run even with the site's env
+  vars); no IP address or browser data in records
+* a new sheet gets its header row once; rows are written RAW, never as
+  formulas
 * shipped-config safety (no active real campaign, no approvals, no credential
   values) and engine rules
 * dry run on previews, `collection_disabled` on production, and that the form
@@ -394,8 +454,8 @@ them: not Netlify logs, analytics or the browser.
 * collection gates, contact and consent validation, honeypot and timing, origin
   checks and rate limits
 * with collection switched on in-test: one record holding answers, contact and
-  consent evidence, campaign noted with distribution blocked by consent scope,
-  idempotency, duplicates, and retry after a storage failure
+  consent evidence; nothing distributed; idempotency, duplicates (also
+  across server instances via the sheet) and retry after a storage failure
 * no personal data in logs, every distribution gate, field mapping, the
   adapters and webhook HMAC
 
@@ -413,37 +473,52 @@ stand-in):
 * all events fire in order, with no personal data or answers in `dataLayer`
   and no console errors
 
-## Outstanding legal and compliance requirements (before collection)
+## Production readiness and outstanding legal review
 
-1. **Consent wording**: legal review of `claim-consent-v2-draft` (or the
-   automated variant if automated calls or texts will be used), then mark it
-   `approved: true`. Confirm TCPA and state mini-TCPA requirements (e.g. FL, OK,
-   MD, WA) and quiet-hours and frequency practices, and that STOP/HELP handling
-   exists on whatever number sends texts.
-2. **Headline copy**: "Explore your settlement potential" and "potential
-   compensation" should be reviewed under attorney advertising and consumer
-   protection rules. The original brief asked to avoid compensation claims;
-   counsel may prefer softer wording.
-3. **Privacy Policy and Terms**: add the Claim Calculator (data collected,
-   first-party use, calls and texts, retention, deletion requests,
-   state-privacy-law rights). `/privacy` and `/terms` don't cover it yet.
+Ready:
+* **Privacy Policy** (`/privacy`, effective 2026-08-12) already covers this
+  questionnaire: accident details, injuries and treatment, name, phone,
+  email, consent records (text, date and time), campaign attribution,
+  sensitive information (section 9), rights requests at
+  privacy@crash2claim.com, SMS consent records (section 15). The site loads no
+  cookies or ad tags, and records don't store IP or browser data, matching
+  sections 4–5.
+* **Consent**: unchecked box, first-party only, opt-out (STOP/HELP), rates,
+  frequency and "not a condition of purchase"; exact text, version and
+  timestamp stored with every inquiry; links to Privacy Policy and Terms.
+* **Storage and access**: one private Google Sheet, written server-side by
+  the existing service account; nothing personal in logs, analytics or the
+  browser; previews can't store; kill switch; RAW writes.
+* **Distribution**: off. No campaign is live and the consent doesn't cover
+  attorney sharing.
+
+Still needs attorney review (not blocking collection by the owner's decision,
+but should be done promptly):
+
+1. **Consent wording** (`claim-consent-v2`): TCPA and state mini-TCPA rules
+   (e.g. FL, OK, MD, WA), quiet hours, frequency, and STOP/HELP handling on
+   whatever number sends texts. Until an automated version is approved, all
+   follow-up calls and texts must be **manual** (no autodialer, automated
+   texts or prerecorded voice).
+2. **Privacy Policy section 8** says qualifying information may be sold or
+   shared with attorneys and lead buyers. That is broader than today's
+   first-party consent. Before any sale or sharing: an attorney-sharing
+   consent naming the recipient, and a "Do Not Sell or Share" mechanism where
+   state law requires it.
+3. **Section 11 (retention)** is general; records carry `delete_after`
+   (`CLAIM_RETENTION_DAYS`, default 730 days). Confirm the period and a
+   monthly deletion routine for rows past `delete_after` and for consumer
+   requests.
 4. **Health-adjacent data**: treatment answers may be consumer health data
-   (e.g. Washington's My Health My Data Act). Confirm the disclosures cover
-   collecting them.
-5. **Retention**: confirm `CLAIM_RETENTION_DAYS` (default 730) and a deletion
-   procedure for rows past `delete_after` and for consumer requests.
-6. **Inquiry sheet**: create it, share it with the service account only, set
-   `CLAIM_LEADS_SHEET_ID`.
-7. **Already represented**: people who already have an attorney also reach the
-   final screen (as requested). Confirm that following up with them is
-   appropriate, or the flow can end for them earlier.
-8. **Before any distribution** (separate approval): an attorney-sharing consent
-   naming the recipient, a persistent store (e.g. Netlify Blobs), advertiser
-   contracts, and review of attorney advertising and referral rules for each
-   state.
-9. **TrustedForm**: decide whether to enable it here under the existing account.
-10. **Analytics**: review GA4 and Meta policies before setting
-    `forwardClaimEvents`.
-
-Go-live order for collection: 1–6 → set `CLAIM_INQUIRY_COLLECTION=enabled` →
-test on production with `?test=1` (rows marked TEST) → review the sheet.
+   (e.g. Washington's My Health My Data Act, which needs its own consumer
+   health data privacy policy). Confirm.
+5. **Headline copy**: "Explore your settlement potential" and "potential
+   compensation" under attorney advertising and consumer protection rules.
+6. **Terms of Use**: confirm they cover the Claim Calculator.
+7. **Already represented**: people who already have an attorney also reach
+   the final screen. Confirm following up with them is appropriate.
+8. **Before any distribution** (separate approval): attorney-sharing consent,
+   persistent store, advertiser contracts, attorney advertising and referral
+   rules per state.
+9. **TrustedForm** (off) and **analytics forwarding** (`forwardClaimEvents`,
+   off): decide later.

@@ -196,9 +196,10 @@ buttons link to `/apply`.
 ## Claim Calculator (`/tools/claim-calculator`)
 
 MVA inquiry funnel: name, six accident questions, then phone, email and
-first-party call/text consent. Inquiries are stored only once collection is
-approved (`CLAIM_INQUIRY_COLLECTION`, approved consent, records sheet), and
+first-party call/text consent. Inquiries are stored in a private Google
+Sheet on crash2claim.com only (`CLAIM_INQUIRY_COLLECTION=enabled` and
+`CLAIM_LEADS_SHEET_ID`; previews never store), and
 third-party distribution to advertisers
 (`netlify/functions/_claim/campaigns.js`) stays blocked. Full
-documentation, example config and payload, consent setup and the go-live
-checklist: `docs/claim-calculator.md`.
+documentation, example config and payload, consent setup, production setup,
+lead access and CSV export: `docs/claim-calculator.md`.

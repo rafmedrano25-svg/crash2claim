@@ -28,7 +28,7 @@ const COLUMNS = [
   "received_at", "lead_id", "status", "test_lead",
   "first_name", "last_name", "phone", "email",
   "accident_state", "accident_age", "fault", "treatment", "represented", "accident_type",
-  "consent_version", "consent_text", "consent_scope", "consent_checked_at", "consent_ip", "consent_user_agent",
+  "consent_version", "consent_text", "consent_scope", "consent_checked_at",
   "submission_url", "referrer", "trustedform_cert_url",
   "eligible_campaign", "distribution", "delete_after",
 ].concat(ATTRIBUTION_KEYS);
@@ -72,8 +72,21 @@ async function sheet(env) {
   return { t, id, tab: (await meta.json()).sheets[0].properties.title };
 }
 
+/** Writes the header row when the tab is empty (a new sheet). */
+async function ensureHeader(t, id, tab) {
+  const base = "https://sheets.googleapis.com/v4/spreadsheets/" + id + "/values/";
+  const res = await fetch(base + encodeURIComponent(tab + "!A1:A1"), { headers: { Authorization: "Bearer " + t } });
+  if (!res.ok) throw new Error("sheet_read_failed_" + res.status);
+  if (((await res.json()).values || []).length) return;
+  const put = await fetch(base + encodeURIComponent(tab + "!A1") + "?valueInputOption=RAW", {
+    method: "PUT", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ values: [COLUMNS] }),
+  });
+  if (!put.ok) throw new Error("sheet_header_failed_" + put.status);
+}
+
 async function append(env, rowObj) {
   const { t, id, tab } = await sheet(env);
+  await ensureHeader(t, id, tab);
   const url = "https://sheets.googleapis.com/v4/spreadsheets/" + id + "/values/" + encodeURIComponent(tab + "!A1") + ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS";
   const row = COLUMNS.map((c) => (rowObj[c] == null ? "" : String(rowObj[c])));
   const res = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ values: [row] }) });

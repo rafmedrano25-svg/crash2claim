@@ -20,9 +20,10 @@ function test(name, f) { cases.push([name, f]); }
 const PREVIEW = { origin: "https://deploy-preview-14--crash2claim.netlify.app", host: "deploy-preview-14--crash2claim.netlify.app" };
 const PROD = { origin: "https://crash2claim.com", host: "crash2claim.com" };
 let ipN = 0;
+let HOST = PREVIEW; // collecting() switches to PROD: only crash2claim.com stores
 function ev(body, headers) {
   ipN++;
-  return { httpMethod: "POST", headers: Object.assign({}, PREVIEW, { "x-nf-client-connection-ip": "198.51.100." + (ipN % 250), "user-agent": "test" }, headers || {}), body: JSON.stringify(body) };
+  return { httpMethod: "POST", headers: Object.assign({}, HOST, { "x-nf-client-connection-ip": "198.51.100." + (ipN % 250), "user-agent": "test" }, headers || {}), body: JSON.stringify(body) };
 }
 const ANSWERS = { state: "FL", accidentAge: "3_6m", fault: "no", treatment: "hospital", represented: "no", accidentType: "rear_end" };
 let n = 0;
@@ -45,13 +46,13 @@ submit._test.setAppend(async (env, row) => { rows.push(row); });
 // The sheet duplicate lookup reads the same fake rows.
 submit._test.setLookup(async (env, leadId, phone, days) => records.findIn(rows.map((r) => records.COLUMNS.map((c) => r[c])), leadId, phone, days));
 
-// What collection would need, with a consent version that is approved
-// only inside this test (the shipped one is a draft).
+// What production collection needs: the switch, the sheet and the
+// service account (the shipped consent version is approved), on
+// crash2claim.com.
 const COLLECT_ENV = { CLAIM_INQUIRY_COLLECTION: "enabled", CLAIM_LEADS_SHEET_ID: "x", GOOGLE_SERVICE_ACCOUNT_EMAIL: "x", GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: "x" };
 async function collecting(f) {
-  const v = CONSENT.get(CONSENT.current);
-  v.approved = true; submit._test.setEnv(COLLECT_ENV);
-  try { await f(); } finally { v.approved = false; submit._test.setEnv(null); }
+  submit._test.setEnv(COLLECT_ENV); HOST = PROD;
+  try { await f(); } finally { submit._test.setEnv(null); HOST = PREVIEW; }
 }
 
 function liveCampaign(over) {
@@ -70,9 +71,11 @@ test("flow order: state first, then date, fault, treatment, representation, type
   assert.strictEqual(CLAIM.question("state").title, "Where did your accident happen?");
   assert.strictEqual(CLAIM.optionValues("state").length, 51, "50 states + DC");
 });
-test("consent: first-party only, unapproved, opt-out and rates disclosures present", () => {
-  Object.values(CONSENT.versions).forEach((v) => {
-    assert.strictEqual(v.approved, false);
+test("consent: first-party only, opt-out and rates disclosures present; only the live version approved", () => {
+  assert.strictEqual(CONSENT.current, "claim-consent-v2");
+  assert.strictEqual(CONSENT.text("claim-consent-v2"), CONSENT.text("claim-consent-v2-draft"), "live wording = the reviewed draft");
+  Object.entries(CONSENT.versions).forEach(([k, v]) => {
+    assert.strictEqual(v.approved, k === CONSENT.current, k);
     assert.strictEqual(v.covers.shareWithThirdParties, false);
     assert.ok(/from Crash2Claim/.test(v.text) && /Reply STOP/.test(v.text) && /not a condition of purchase/.test(v.text) && /data rates/.test(v.text));
   });
@@ -127,9 +130,21 @@ test("not blocked when no advertiser matches (e.g. already represented)", async 
   const d = parse(await submit.handler(ev(body({ answers: Object.assign({}, ANSWERS, { represented: "yes" }) }))));
   assert.strictEqual(d.status, "accepted");
 });
-test("collection gates: switch, approved consent and records sheet all required", () => {
-  assert.deepStrictEqual(submit._test.collectionGates({}, CONSENT.current), ["collection_switch_off", "consent_not_approved", "inquiry_records_not_configured"]);
-  assert.deepStrictEqual(submit._test.collectionGates(COLLECT_ENV, CONSENT.current), ["consent_not_approved"]);
+test("collection gates: production host, switch, approved consent and records sheet all required", () => {
+  const g = submit._test.collectionGates;
+  assert.deepStrictEqual(g({}, "claim-consent-v2-draft", "deploy-preview-14--crash2claim.netlify.app"), ["not_production_host", "collection_switch_off", "consent_not_approved", "inquiry_records_not_configured"]);
+  assert.deepStrictEqual(g(COLLECT_ENV, CONSENT.current, "crash2claim.com"), []);
+  assert.deepStrictEqual(g(COLLECT_ENV, CONSENT.current, "www.crash2claim.com"), []);
+  assert.deepStrictEqual(g(COLLECT_ENV, CONSENT.current, "deploy-preview-14--crash2claim.netlify.app"), ["not_production_host"], "previews never store, even with the site's env vars");
+  assert.deepStrictEqual(g({}, CONSENT.current, "crash2claim.com"), ["collection_switch_off", "inquiry_records_not_configured"]);
+});
+test("preview with production env vars: still a dry run", async () => {
+  submit._test.setEnv(COLLECT_ENV);
+  try {
+    const r0 = rows.length;
+    const d = parse(await submit.handler(ev(body())));
+    assert.strictEqual(d.dryRun, true); assert.strictEqual(rows.length, r0);
+  } finally { submit._test.setEnv(null); }
 });
 
 // ---------------- submit: validation and abuse ----------------
@@ -182,12 +197,18 @@ test("collecting: ONE record holds answers, contact and consent evidence", () =>
   assert.strictEqual(row.utm_source, "test"); assert.strictEqual(row.sub1, "abc"); assert.ok(!("evil" in row));
   assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(row.delete_after));
 }));
-test("collecting: a matching campaign is only noted; distribution is blocked by the consent scope", () => collecting(async () => {
+test("collecting: nothing is distributed (no real campaign; demo campaign never on production)", () => collecting(async () => {
   rows = []; const f0 = fetchCalls;
   await submit.handler(ev(body()));
-  assert.strictEqual(rows[0].eligible_campaign, "demo-preview-mva");
-  assert.ok(/^blocked: .*consent_does_not_cover_attorney_sharing/.test(rows[0].distribution), rows[0].distribution);
+  assert.strictEqual(rows[0].eligible_campaign, "");
+  assert.strictEqual(rows[0].distribution, "no_eligible_campaign");
   assert.strictEqual(fetchCalls, f0);
+}));
+test("collecting: no IP address or browser data stored (privacy policy section 4)", () => collecting(async () => {
+  rows = [];
+  await submit.handler(ev(body()));
+  assert.ok(!records.COLUMNS.some((c) => /ip$|user_agent/.test(c)));
+  assert.ok(!JSON.stringify(rows[0]).includes("198.51.100."));
 }));
 test("collecting: idempotent (same submissionId = same answer, one record) and duplicates flagged", () => collecting(async () => {
   rows = [];
@@ -220,14 +241,8 @@ test("collecting: a storage failure is an error the person can retry", () => col
     const r = await submit.handler(ev(b));
     assert.strictEqual(r.statusCode, 502);
     submit._test.setAppend(async (env, row) => { rows.push(row); });
-// The sheet duplicate lookup reads the same fake rows.
-const records = require("../netlify/functions/_claim/records.js");
-submit._test.setLookup(async (env, leadId, phone, days) => records.findIn(rows.map((r) => records.COLUMNS.map((c) => r[c])), leadId, phone, days));
     assert.strictEqual(parse(await submit.handler(ev(b))).status, "accepted");
-  } finally { submit._test.setAppend(async (env, row) => { rows.push(row); });
-// The sheet duplicate lookup reads the same fake rows.
-const records = require("../netlify/functions/_claim/records.js");
-submit._test.setLookup(async (env, leadId, phone, days) => records.findIn(rows.map((r) => records.COLUMNS.map((c) => r[c])), leadId, phone, days)); }
+  } finally { submit._test.setAppend(async (env, row) => { rows.push(row); }); }
 }));
 test("logs never contain names, phone numbers, emails or answers", () => collecting(async () => {
   const lines = []; const orig = console.log; console.log = (...a) => lines.push(a.join(" "));
@@ -237,10 +252,35 @@ test("logs never contain names, phone numbers, emails or answers", () => collect
   for (const s of ["Testy", "Synthetic", b.contact.phone, "example.com", "hospital", "rear_end"]) assert.ok(!text.includes(s), "log contains " + s);
 }));
 
+// ---------------- records (Google Sheets calls, fetch stubbed) ----------------
+test("records: a new sheet gets the header row once, then rows are appended RAW", async () => {
+  const { privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const env = { CLAIM_LEADS_SHEET_ID: "SHEET", GOOGLE_SERVICE_ACCOUNT_EMAIL: "sa@example.iam.gserviceaccount.com", GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: privateKey.export({ type: "pkcs8", format: "pem" }) };
+  const calls = []; let sheetValues = [];
+  const orig = global.fetch;
+  global.fetch = async (url, opt) => {
+    opt = opt || {}; calls.push([opt.method || "GET", url]);
+    const ok = (j) => ({ ok: true, status: 200, json: async () => j });
+    if (url.includes("oauth2")) return ok({ access_token: "tok" });
+    if (url.includes("?fields=")) return ok({ sheets: [{ properties: { title: "Inquiries" } }] });
+    if (url.includes(":append")) { sheetValues.push(JSON.parse(opt.body).values[0]); return ok({}); }
+    if (opt.method === "PUT") { sheetValues.unshift(JSON.parse(opt.body).values[0]); return ok({}); }
+    return ok({ values: sheetValues.slice(0, 1).map((r) => [r[0]]) });
+  };
+  try {
+    await records.append(env, { lead_id: "A", first_name: "=HYPERLINK(1)" });
+    await records.append(env, { lead_id: "B" });
+  } finally { global.fetch = orig; }
+  assert.deepStrictEqual(sheetValues[0], records.COLUMNS, "header row first");
+  assert.strictEqual(sheetValues.length, 3, "header once + two rows");
+  assert.strictEqual(calls.filter((c) => c[0] === "PUT").length, 1);
+  assert.ok(calls.filter((c) => c[1].includes(":append")).every((c) => /valueInputOption=RAW/.test(c[1])), "never parsed as formulas");
+});
+
 // ---------------- delivery ----------------
 test("live gates: even with everything else approved, first-party consent blocks distribution", () => {
   const ok = { campaign: liveCampaign(), consentVersion: CONSENT.current, env: { CLAIM_LIVE_DELIVERY: "enabled" }, host: "crash2claim.com", store: { persistent: true }, recordsEnabled: true, test: false };
-  assert.deepStrictEqual(delivery.liveGates(ok), ["consent_not_approved", "consent_does_not_cover_attorney_sharing"]);
+  assert.deepStrictEqual(delivery.liveGates(ok), ["consent_does_not_cover_attorney_sharing"]);
   const g = (over) => delivery.liveGates(Object.assign({}, ok, over));
   assert.ok(g({ env: {} }).includes("live_delivery_switch_off"));
   assert.ok(g({ host: "deploy-preview-1--crash2claim.netlify.app" }).includes("not_production_host"));

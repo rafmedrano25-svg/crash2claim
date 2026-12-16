@@ -213,7 +213,7 @@
       '<p class="cc-free">Free to submit &middot; No obligation</p>' +
       "</form>" +
       '<p class="cc-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> | <a href="/terms" target="_blank" rel="noopener">Terms of Use</a></p>' +
-      (isProduction ? "" : '<p class="cc-preview">Preview: inquiry collection is off, so nothing you enter is stored or sent.</p>');
+      (isProduction ? "" : '<p class="cc-preview">Preview only: nothing you enter here is stored or sent.</p>');
   }
 
   function doneScreen() {
@@ -223,9 +223,9 @@
       '<h1 class="cc-q" id="cc-q" tabindex="-1">' + (dup ? "We already have your request." : "Your request has been received.") + "</h1>" +
       '<p class="cc-result-text">' + (dup
         ? "We received a request with this phone number recently, so there&rsquo;s no need to send it again."
-        : "Thanks, " + esc(S.contact.firstName.trim()) + ". Crash2Claim may contact you by phone or text about your accident inquiry and available attorney connection options.") + "</p>" +
+        : "Thanks, " + esc(S.contact.firstName.trim()) + ". We&rsquo;ve received your information. Crash2Claim may contact you by phone or text about your accident inquiry and the attorney connection options that may be available to you.") + "</p>" +
       (r.leadId ? '<p class="cc-ref">Reference: ' + esc(r.leadId) + "</p>" : "") +
-      (r.dryRun ? '<p class="cc-preview">Preview: inquiry collection is off, so nothing was stored or sent.</p>' : "") +
+      (r.dryRun ? '<p class="cc-preview">Preview only: nothing was stored or sent.</p>' : "") +
       '<div class="cc-links"><a class="cc-cta" href="/stories">Watch real accident stories</a>' +
       '<a class="cc-dark-btn" href="/resources/legal">Read our legal resources</a></div></div>';
   }

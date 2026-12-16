@@ -16,10 +16,15 @@
  * keep the old ones here so stored records stay interpretable. Never
  * edit the text of a version that was shown to anyone.
  *
- * `approved` becomes true only after legal review. Until `current`
- * is approved, no real inquiry is stored (claim-submit.js).
+ * Until `current` is approved, no real inquiry is stored
+ * (claim-submit.js). Approval here covers first-party calls and texts
+ * only; it never enables third-party distribution.
  *
- * Two drafts:
+ * Versions:
+ *   claim-consent-v2                  LIVE: the v2-draft wording,
+ *                                     approved for production
+ *                                     2026-12-16 (attorney review of
+ *                                     the wording still outstanding)
  *   claim-consent-v2-draft            calls and texts, no automated
  *                                     technology (default)
  *   claim-consent-v2-automated-draft  adds autodialed / prerecorded /
@@ -31,14 +36,27 @@
 (function (root) {
   "use strict";
 
+  var V2_TEXT =
+    "I agree to receive calls and text messages from Crash2Claim at the phone number I provided regarding my accident inquiry " +
+    "and available attorney connection options. Consent is not a condition of purchase. Message and data rates may apply. " +
+    "Message frequency varies. Reply STOP to opt out of texts or HELP for help.";
+
   var VERSIONS = {
+    // Live version. Same words as claim-consent-v2-draft, approved for
+    // production by the site owner on 2026-12-16. Attorney review of
+    // the wording is still outstanding (docs/claim-calculator.md).
+    "claim-consent-v2": {
+      approved: true,
+      approvedAt: "2026-12-16",
+      approvedBy: "site owner (business approval; attorney review pending)",
+      createdAt: "2026-12-16",
+      text: V2_TEXT,
+      covers: { calls: true, texts: true, automatedTechnology: false, prerecordedVoice: false, shareWithThirdParties: false },
+    },
     "claim-consent-v2-draft": {
       approved: false,
       createdAt: "2026-12-16",
-      text:
-        "I agree to receive calls and text messages from Crash2Claim at the phone number I provided regarding my accident inquiry " +
-        "and available attorney connection options. Consent is not a condition of purchase. Message and data rates may apply. " +
-        "Message frequency varies. Reply STOP to opt out of texts or HELP for help.",
+      text: V2_TEXT,
       covers: { calls: true, texts: true, automatedTechnology: false, prerecordedVoice: false, shareWithThirdParties: false },
     },
     "claim-consent-v2-automated-draft": {
@@ -54,7 +72,7 @@
   };
 
   var CONSENT = {
-    current: "claim-consent-v2-draft",
+    current: "claim-consent-v2",
     versions: VERSIONS,
     get: function (v) { return Object.prototype.hasOwnProperty.call(VERSIONS, v) ? VERSIONS[v] : null; },
     text: function (v) { var x = CONSENT.get(v); return x ? x.text : null; },
