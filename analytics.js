@@ -225,6 +225,12 @@
   }
   function gpc() { return navigator.globalPrivacyControl === true; }
   function choice() { return storedChoice() || (gpc() ? "denied" : null); }
+  // A returning visitor who already allowed analytics: grant consent
+  // now, before any page-load event (story_page_view, estimator_view)
+  // is pushed, so GTM doesn't block those events as "denied". GTM still
+  // loads in onReady().
+  var earlyChoice = choice();
+  if (earlyChoice === "granted" && enabled) gtag("consent", "update", { analytics_storage: "granted" });
 
   function removeGaCookies() {
     var parts = window.location.hostname.split(".");
@@ -334,7 +340,8 @@
     if (page === "resource-auto-insurance") track("insurance_resource_view", {});
     initVideoTracking();
     var c = choice();
-    if (c) apply(c);
+    if (c === "granted" && earlyChoice === "granted" && enabled) loadGtm();
+    else if (c) apply(c);
     else if (enabled) openBanner(false);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", onReady);

@@ -159,6 +159,16 @@ t("accepted: exactly one GTM container, after consent and page context", () => {
   assert.strictEqual(typeof b.win.gtag, "undefined", "no global gtag");
 });
 
+t("returning visitor who accepted: consent is granted before page-load events, sent once", () => {
+  const b = browser({ storage: consent("granted"), page: "story" });
+  b.win.C2C_TRACK("estimator_view", {}); // what a page script does right after analytics.js
+  const i = (pred) => b.dl.findIndex(pred);
+  const upd = i((m) => m[1] === "update"), story = i((m) => m.event === "story_page_view"), est = i((m) => m.event === "estimator_view");
+  assert(upd > -1 && upd < story && upd < est, "consent update before story_page_view and estimator_view");
+  assert.strictEqual(b.dl.filter((m) => m && m[1] === "update").length, 1, "one consent update");
+  assert.strictEqual(b.scripts().length, 1, "one GTM container");
+});
+
 t("a stale consent version asks again", () => {
   const b = browser({ storage: { c2c_consent: JSON.stringify({ analytics: "granted", version: "0" }) } });
   assert.strictEqual(b.scripts().length, 0);
