@@ -7,7 +7,10 @@
  *   2. the request came to crash2claim.com (never a deploy preview,
  *      branch deploy or localhost)
  *   3. the campaign is not a demo and has deliveryApproved: true
- *   4. the consent version is approved (consent.js)
+ *   4. the consent the person gave is approved AND covers sharing with
+ *      third-party attorneys. The Claim Calculator's current consent
+ *      (claim/consent.js) is first-party only, so this always fails
+ *      today: third-party distribution is off by design.
  *   5. a persistent lead store is configured (store.js)
  *   6. lead records are being kept (records.js) for consent evidence
  *   7. the lead is not a test lead (?test=1)
@@ -29,7 +32,7 @@
 "use strict";
 
 const crypto = require("crypto");
-const CONSENT = require("./consent.js");
+const CONSENT = require("../../../claim/consent.js");
 
 const PRODUCTION_HOSTS = /^(www\.)?crash2claim\.com$/i;
 const METHODS = ["http_post", "webhook"];
@@ -79,15 +82,16 @@ function deliveryUrl(d, env) {
 
 /** Every reason this lead may not be transmitted ([] = live). */
 function liveGates(o) {
-  const { campaign, env, host, store, recordsEnabled, test } = o;
+  const { campaign, consentVersion, env, host, store, recordsEnabled, test } = o;
   const d = campaign.delivery || {};
-  const consent = CONSENT.get(campaign.consentVersion);
+  const consent = CONSENT.get(consentVersion);
   const out = [];
   if ((env || {}).CLAIM_LIVE_DELIVERY !== "enabled") out.push("live_delivery_switch_off");
   if (!PRODUCTION_HOSTS.test(String(host || ""))) out.push("not_production_host");
   if (campaign.demo) out.push("demo_campaign");
   if (campaign.deliveryApproved !== true) out.push("campaign_not_approved");
   if (!consent || consent.approved !== true) out.push("consent_not_approved");
+  if (!consent || !consent.covers || consent.covers.shareWithThirdParties !== true) out.push("consent_does_not_cover_attorney_sharing");
   if (!store || store.persistent !== true) out.push("store_not_persistent");
   if (!recordsEnabled) out.push("lead_records_not_configured");
   if (test) out.push("test_lead");

@@ -1,19 +1,20 @@
 /**
  * Claim Calculator: qualification engine (pure functions, no I/O)
  * -----------------------------------------------------------------
- * Decides which advertiser campaign, if any, can receive a lead for
- * a set of answers. Runs only on the server (claim-match.js before
- * contact details are asked for, and again in claim-submit.js).
+ * Decides which advertiser campaign, if any, could receive a lead for
+ * a set of answers. Runs only on the server (claim-submit.js). Today
+ * the result is only written to the first-party inquiry record
+ * (eligible_campaign); nothing is distributed (see delivery.js).
  *
- * "Not eligible" here only means no participating advertiser accepts
- * these answers right now. It says nothing about whether the person
- * has a legal claim, and the page never says that it does.
+ * The contact form never depends on this: every completed
+ * questionnaire reaches it. "Not eligible" only means no advertiser
+ * takes these answers; it says nothing about whether the person has
+ * a legal claim.
  * -----------------------------------------------------------------
  */
 "use strict";
 
 const CLAIM = require("../../../claim/claim.config.js");
-const CONSENT = require("./consent.js");
 
 const ANSWER_IDS = CLAIM.questions.map((q) => q.id);
 // Campaign rule key for each answer.
@@ -39,7 +40,6 @@ function reasons(c, answers, ctx) {
   if (!c || c.active !== true) return ["inactive"];
   if (c.demo && !ctx.allowDemo) out.push("demo_not_allowed");
   if (!c.advertiser || !c.advertiser.name) out.push("no_recipient_name");
-  if (!CONSENT.get(c.consentVersion)) out.push("unknown_consent_version");
   const r = c.rules || {};
   if (list(r.states).length && r.states.indexOf(answers.state) === -1) out.push("state");
   if (list(r.excludeStates).indexOf(answers.state) !== -1) out.push("state_excluded");
@@ -67,29 +67,4 @@ function match(campaigns, answers, ctx) {
   return eligible(campaigns, answers, ctx)[0] || null;
 }
 
-/** What the page may know about a matched campaign. */
-function publicMatch(c) {
-  const consentText = CONSENT.render(c.consentVersion, c.advertiser.name);
-  return {
-    available: true,
-    matchKey: c.id,
-    recipient: { name: c.advertiser.name, privacyUrl: /^https:\/\//.test(c.advertiser.privacyUrl || "") ? c.advertiser.privacyUrl : "" },
-    consent: { version: c.consentVersion, text: consentText },
-    requireAccidentDate: !!c.requireAccidentDate,
-    demo: !!c.demo,
-  };
-}
-
-/** Is an exact date (YYYY-MM-DD) inside the chosen age range? */
-function dateFitsAge(date, age, now) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return false;
-  const t = Date.parse(date + "T12:00:00Z");
-  if (isNaN(t)) return false;
-  const days = Math.floor(((now || Date.now()) - t) / 86400000);
-  const r = CLAIM.ageDays[age];
-  if (!r || days < 0) return false;
-  // One day of slack on each side for time zones.
-  return days >= r[0] - 1 && days < r[1] + 1;
-}
-
-module.exports = { ANSWER_IDS, validateAnswers, reasons, eligible, match, publicMatch, dateFitsAge };
+module.exports = { ANSWER_IDS, validateAnswers, reasons, eligible, match };

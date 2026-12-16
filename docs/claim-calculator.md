@@ -1,13 +1,14 @@
 # Claim Calculator: MVA lead qualification funnel
 
 Page: `/tools/claim-calculator` (`tools/claim-calculator.html`).
-Status: **preview only. Live lead delivery is off** and can't switch on by
-accident: see [Delivery gates](#delivery-gates).
+Status: **preview only.** Real inquiry collection is off until the consent and
+privacy requirements are approved ([Collection gates](#collection-gates)), and
+third-party distribution is off by design ([Distribution gates](#distribution-gates)).
 
 Crash2Claim is not a law firm. The tool doesn't value claims or tell anyone
-whether they have a case. It finds out whether a participating advertiser
-(attorney) is available for an accident and, if so, lets the person ask that
-named attorney to review it.
+whether they have a case. It collects a **first-party inquiry**: the person's
+name, accident answers, phone, email and consent to calls and texts **from
+Crash2Claim** about their inquiry and available attorney connection options.
 
 ## Files
 
@@ -15,17 +16,16 @@ named attorney to review it.
 |---|---|---|
 | `tools/claim-calculator.html` | browser | Page, SEO metadata, static landing screen |
 | `claim/claim.config.js` | both | Questions, answer values, states, TrustedForm switch. **No advertiser rules.** |
+| `claim/consent.js` | both | Versioned consent wording (page shows it, server checks it word for word) |
 | `claim/app.js` | browser | Screens, navigation, contact form, analytics events |
 | `claim/claim.css` | browser | Styles (`cc-` prefix, site tokens) |
-| `netlify/functions/claim-match.js` | server | Is an advertiser available? (before contact details) |
-| `netlify/functions/claim-submit.js` | server | Validates and records the lead, then delivers it (dry run today) |
+| `netlify/functions/claim-submit.js` | server | Validates the inquiry and stores it as one record (dry run today) |
 | `netlify/functions/_claim/campaigns.js` | server | **Advertiser campaigns: the file to edit** |
 | `netlify/functions/_claim/engine.js` | server | Qualification engine (pure functions) |
-| `netlify/functions/_claim/consent.js` | server | Versioned consent wording |
 | `netlify/functions/_claim/delivery.js` | server | Delivery gates, field mapping, HTTP POST / webhook adapters |
 | `netlify/functions/_claim/store.js` | server | Idempotency, duplicates, caps, delivery log |
-| `netlify/functions/_claim/records.js` | server | Lead records in Google Sheets (consent evidence) |
-| `tests/claim-calculator.test.js` | CI | 25 tests (run by `.github/workflows/tests.yml`) |
+| `netlify/functions/_claim/records.js` | server | First-party inquiry records in a private Google Sheet |
+| `tests/claim-calculator.test.js` | CI | 23 tests (run by `.github/workflows/tests.yml`) |
 
 `netlify.toml` already blocks `/netlify/*` from being served, so advertiser rules,
 payouts and endpoints never reach the browser. This system is separate from the
@@ -38,31 +38,34 @@ the menu below 1024px (was 768px) because five links don't fit on tablets, and
 
 ## Consumer flow
 
+Step *n* of 8 (13% → 100%). The on-screen back arrow and the phone's Back
+button both step back, keeping earlier answers.
+
 1. **Landing**: "Every accident has a story. What's your next step?" with
    **Check My Claim**.
-2. **Six questions**, one per screen. Single-choice answers advance on tap. The
-   state is a searchable dropdown (50 states + DC) with **Continue**. The progress
-   bar reads Step *n* of 7. The on-screen back arrow and the phone's Back button
-   both step back, keeping earlier answers.
-3. **Availability check** (`claim-match`), shown as "Checking for participating
-   attorneys…".
-4. **Available** → **Connect with an attorney**. The recipient is named before
-   any field. First name, last name and phone are required. Email is optional.
-   (An exact accident date appears only if the campaign asks for it.) An
-   unchecked consent box contains the recipient's name, followed by Privacy
-   Policy and Terms links. **Request My Case Review**.
-   **Not available** → a neutral message. It never says the person has no case:
-   "We can't currently connect you with a participating attorney… This isn't a
-   judgment about your accident or whether you may have a claim." People who
-   already have an attorney are told their attorney is the best person to ask.
-5. **Confirmation**: "Your request has been received." No promises of
+2. **Step 1, name**: "What's your name?" First and last name, then **Continue**.
+   Kept for the rest of the flow and used to personalize the final screen.
+3. **Step 2, state**: "Where did your accident happen?" Searchable dropdown
+   (50 states + DC), then **Continue**.
+4. **Steps 3–7**: accident date, fault, medical treatment, attorney
+   representation, accident type. Tapping an answer moves to the next question.
+5. **Step 8, final screen**, shown to **everyone**, whether or not an advertiser
+   matches: "You're almost done!" / "Explore your settlement potential, [First
+   Name]." / supporting copy. Phone (required) and email (required) only. The
+   name isn't asked again, and there's no address, city, residential state or
+   ZIP. Then the unchecked consent box, **Connect Me With an Attorney**,
+   "Free to submit · No obligation", and Privacy Policy | Terms of Use.
+6. **Confirmation**: "Your request has been received." / "Thanks, [First
+   Name]. Crash2Claim may contact you by phone or text about your accident
+   inquiry and available attorney connection options." No promises of
    representation, money or response time. Links to stories and legal resources.
 
 ## Qualification engine
 
-`engine.js` runs only on the server, twice: in `claim-match` (before contact
-details are asked for) and again in `claim-submit` (the advertiser must still be
-available, so nobody can submit to a campaign they didn't qualify for).
+`engine.js` runs only on the server, in `claim-submit`. It **never blocks the
+form**. Today its only job is to write the best-matching campaign to the inquiry
+record (`eligible_campaign`), so you can see which inquiries an advertiser
+would take once distribution is approved.
 
 A campaign is eligible when **all** of these hold. A missing or empty list
 means "any".
@@ -71,7 +74,7 @@ means "any".
 |---|---|---|
 | Active | `active: true` | |
 | Demo | `demo: true` campaigns match only on deploy previews and localhost | |
-| Recipient | `advertiser.name` set (it goes into the consent text) | |
+| Recipient | `advertiser.name` set (legal name) | |
 | State | `rules.states`, `rules.excludeStates` | `FL`, `DC`, … |
 | Accident age | `rules.accidentAges` | `under_30d 1_3m 3_6m 6_12m 1_2y over_2y` |
 | Fault | `rules.fault` | `no yes partial unsure` |
@@ -81,12 +84,11 @@ means "any".
 | Caps | `caps.daily`, `caps.monthly` (accepted leads) | number or null |
 
 Eligible campaigns are tried by `priority`, highest first (ties keep file
-order). The page learns only `matchKey`, the recipient's name and privacy URL,
-the consent text and version, and whether an exact date is needed. It never
-learns why something didn't match.
+order). The page never learns whether or why anything matched.
 
-`requireAccidentDate: true` adds an "Accident date" field on the contact
-screen, checked server-side against the chosen range.
+The earlier "exact accident date" follow-up field was removed: the final screen
+now has only phone and email. If an advertiser needs an exact date, it can be
+added back as a question once one is signed.
 
 ## Example advertiser configuration
 
@@ -111,10 +113,8 @@ file ships with an inactive example (`example-direct-post`):
     represented: ["no"],
     accidentTypes: [],                    // any
   },
-  requireAccidentDate: false,
   caps: { daily: 25, monthly: 400 },
   duplicateWindowDays: 45,
-  consentVersion: "claim-consent-v1-draft",
   deliveryApproved: false,                // true only after legal review
   delivery: {
     method: "http_post",                  // or "webhook" (adds X-C2C-Signature)
@@ -141,8 +141,8 @@ lead.id  lead.submittedAt  lead.test  lead.source
 campaign.key  campaign.campaignId  campaign.sourceId  campaign.subId  campaign.advertiserId
 contact.firstName  contact.lastName  contact.phone (10 digits)  contact.email
 answers.accidentAge  answers.state  answers.fault  answers.treatment
-answers.represented  answers.accidentType  answers.accidentDate
-consent.text  consent.version  consent.timestamp  consent.receivedAt  consent.recipient
+answers.represented  answers.accidentType
+consent.text  consent.version  consent.timestamp
 consent.pageUrl  consent.ip  consent.userAgent  consent.trustedformCertUrl
 attribution.utm_source … utm_term  subid  subid2  gclid  fbclid  msclkid  ttclid
 attribution.campaign_id  source_id  sub1 … sub5
@@ -159,8 +159,11 @@ parameter names in `fieldMap` (`sub1`–`sub5`, `offer_id`, …). No code change
 
 ## Example lead POST payload (synthetic data)
 
-This is what `example-direct-post`'s field map produces. It was generated by
-`delivery.mapFields` from the shipped config; the names and number are fake.
+For **future** distribution only (blocked today). This is what
+`example-direct-post`'s field map produces, generated by `delivery.mapFields`
+from the shipped config with fake data. Its consent block shows the earlier
+attorney-sharing draft. A real payload would carry an approved
+attorney-sharing consent, which doesn't exist yet.
 
 ```json
 {
@@ -201,11 +204,9 @@ The browser sends `claim-submit` this (also synthetic):
 ```json
 {
   "submissionId": "6f1c2a9e-4b7d-4e21-9a3f-0c8d5e7b1a24",
-  "matchKey": "demo-preview-mva",
-  "answers": { "accidentAge": "3_6m", "state": "FL", "fault": "no", "treatment": "hospital", "represented": "no", "accidentType": "rear_end" },
-  "accidentDate": "",
-  "contact": { "firstName": "Testy", "lastName": "Synthetic", "phone": "3055550123", "email": "synthetic@example.com" },
-  "consent": { "agreed": true, "version": "claim-consent-v1-draft", "text": "<exact text from claim-match>", "checkedAt": "2026-12-16T15:03:58.112Z" },
+  "answers": { "state": "FL", "accidentAge": "3_6m", "fault": "no", "treatment": "hospital", "represented": "no", "accidentType": "rear_end" },
+  "contact": { "firstName": "John", "lastName": "Synthetic", "phone": "3055550123", "email": "synthetic@example.com" },
+  "consent": { "agreed": true, "version": "claim-consent-v2-draft", "text": "<exact text from claim/consent.js>", "checkedAt": "2026-12-16T15:03:58.112Z" },
   "pageUrl": "https://deploy-preview-14--crash2claim.netlify.app/tools/claim-calculator?utm_source=test",
   "referrer": "",
   "attribution": { "utm_source": "test" },
@@ -216,83 +217,111 @@ The browser sends `claim-submit` this (also synthetic):
 }
 ```
 
-Response: `{ "status": "accepted", "leadId": "C2C-MVA-…", "dryRun": true }`. Status
-can also be `duplicate`, `rejected`, `unavailable` (409) or `error` (502).
+Responses:
+* `{ "status": "accepted", "leadId": "C2C-MVA-…", "dryRun": true }` on previews today.
+* `"duplicate"` when the same phone was received within 30 days.
+* `503 { "status": "collection_disabled" }` on crash2claim.com while collection is
+  off. The page says requests can't be accepted yet, so nobody is told a
+  request was received when it wasn't.
+* `502 "error"` if storage fails; the person can retry.
 
 ## Consent configuration
 
-`netlify/functions/_claim/consent.js` holds versioned wording. The server
-renders it with the recipient's name, sends it to the page, and on submission
-requires the page to send back **exactly** that text and version. The stored
-record keeps that exact text.
+`claim/consent.js` is shared by the page and the server. The page shows the
+`current` version's text beside an unchecked box. The server requires the same
+version and **exactly** the same text, and the inquiry record stores that text.
 
-* **Change wording**: add a new version (for example `claim-consent-v2`), point
-  the campaigns at it and keep the old one. Never edit a version that was used.
-* `approved: false` on every version today. No lead can be transmitted under an
-  unapproved version.
-* `covers` documents what the wording allows. v1-draft covers sharing with the
-  named recipient and that recipient contacting the person about their own
-  request. It does **not** cover autodialed or prerecorded calls, marketing texts
-  or other regulated communications. Those need separately reviewed wording
-  and a separate, optional checkbox before use.
+| Version | Covers | Approved |
+|---|---|---|
+| `claim-consent-v2-draft` (current) | Calls and texts **from Crash2Claim** about the inquiry and attorney connection options. Not a condition of purchase, msg & data rates, frequency, STOP/HELP. | no |
+| `claim-consent-v2-automated-draft` | Same, plus calls/texts made with automated technology and prerecorded or artificial voice | no |
 
-Evidence recorded per lead (`records.js` columns): exact consent text, version,
-checkbox time (browser) and receipt time (server), recipient, submission URL,
-lead ID, IP, user agent, referrer, TrustedForm certificate (if enabled), and
-attribution.
+Neither version authorizes sharing with, or contact by, any attorney or other
+third party (`covers.shareWithThirdParties: false`). Distribution is blocked
+by that alone.
+
+* **Change wording**: add a new version, point `current` at it, keep the old
+  ones. Never edit a version that was shown to anyone.
+* **Automated communications**: switch `current` to the automated version only
+  if counsel approves its wording.
+* **Approval**: set `approved: true` on the current version after legal review.
+  That's one of the [collection gates](#collection-gates).
+
+Evidence on each record: exact consent text, version, scope
+(`first_party_calls_texts`), checkbox time, IP, user agent, submission URL,
+referrer, lead ID, TrustedForm certificate (if enabled) and attribution.
 
 **TrustedForm** is already used on `/apply`. Here it's off
 (`claim.config.js → trustedForm.enabled: false`). Turned on, the page loads the
-Certify script on the contact screen and the server records the certificate URL.
-No new paid service is added. Turn it on only if it's covered by the existing
-account.
+Certify script on the final screen and the server records the certificate URL.
+No new paid service is added.
 
-## Delivery gates
+## Collection gates
 
-`delivery.liveGates()` must return an empty list before **any** byte is sent to an
-advertiser. Otherwise the payload is built (so the mapping is exercised) and
-logged as a dry run. All of these are required:
+`claim-submit` stores a real inquiry only when **all** of these hold. None do
+today:
+
+1. `CLAIM_INQUIRY_COLLECTION=enabled` in Netlify's environment
+2. The current consent version has `approved: true`
+3. The records sheet is configured (`CLAIM_LEADS_SHEET_ID` plus the existing
+   service account)
+
+Otherwise: on deploy previews the inquiry is validated, logged by lead ID only
+and answered as a dry run. On crash2claim.com the person is told requests
+can't be accepted yet. **Nothing personal is stored or sent anywhere.**
+
+When collecting, each inquiry is **one row** in the private sheet: name, phone,
+email, all six answers, consent evidence, attribution, `eligible_campaign`,
+`distribution` (why it wasn't sent) and `delete_after`.
+
+## Distribution gates
+
+Third-party distribution is separate from collection and stays **off**.
+`delivery.liveGates()` must return an empty list before any byte goes to an
+advertiser. All of these are required:
 
 1. `CLAIM_LIVE_DELIVERY=enabled` in Netlify's environment (unset today)
 2. The request came to `crash2claim.com` (never a deploy preview or localhost)
 3. The campaign isn't `demo` and has `deliveryApproved: true`
-4. The consent version has `approved: true`
+4. The person's consent is approved **and covers sharing with attorneys**. The
+   current first-party consent never does, so this fails for every inquiry.
 5. A **persistent** store is plugged in (`store.js`; the built-in memory store
    isn't persistent, so this blocks today)
 6. Lead records are configured (`CLAIM_LEADS_SHEET_ID`)
 7. Not a test lead (`?test=1`)
 8. A delivery method and an https URL
 
-The shipped config has one active campaign, the preview-only demo with
-`method: "none"`. Production therefore shows the neutral "can't connect you"
-message to everyone until a real campaign is added.
+Enabling distribution later needs a separate, legally approved
+attorney-sharing consent that names the recipient before the person agrees.
+That's a new screen element, to be designed when an advertiser is signed.
 
 ## Security, abuse and privacy
 
 * Server-side validation of every answer, name, phone (US, valid area code and
-  exchange), email, date and consent field. Body size limits.
+  exchange), email and consent field. Body size limits.
 * Origin check (crash2claim.com, Netlify previews, localhost only).
-* Rate limits per IP: 30 availability checks and 5 submissions per 10 minutes.
+* Rate limit: 5 submissions per IP per 10 minutes.
 * Bots: hidden honeypot field, plus a minimum of 5 seconds from **Check My
   Claim** to submit. Bots get a fake success and nothing is stored.
-* Idempotency: the page makes one `submissionId` per contact form. The lead ID
-  is derived from it, so retries and double taps return the same lead and
-  nothing is sent twice.
-* Duplicates: the same phone to the same advertiser within `duplicateWindowDays`
-  (default 30) isn't sent again. Only a SHA-256 fingerprint is kept, not the
-  number.
+* Idempotency: the page makes one `submissionId` per questionnaire. The lead ID
+  is derived from it, so retries and double taps return the same answer and
+  write one record.
+* Duplicates: the same phone within 30 days is stored with `status: duplicate`
+  and the person is told it was already received. Only a SHA-256 fingerprint
+  is kept in memory, not the number.
 * Logs (`[claim-submit] {...}`) hold lead ID, campaign, mode, status and gate
   reasons only, never names, phone numbers, emails or answers. This is enforced
   by a test.
-* Nothing personal is stored on deploy previews unless `CLAIM_LEADS_SHEET_ID` is
-  set there. Memory state expires: results after 24h, fingerprints after 180 days.
+* Nothing personal is stored until the collection gates pass. Memory state
+  expires: results after 24h, fingerprints after 180 days.
 * Retention: each lead row gets `delete_after` (`CLAIM_RETENTION_DAYS`, default
   730, **pending legal sign-off**).
 * No AI APIs, no new dependencies, no new paid services. Netlify Functions and
   the existing Google service account only.
 
-**Caps, duplicates and idempotency are per function instance until a persistent
-store is added.** That's fine for previews and is the reason for gate 5. The
+**Caps, duplicate flags and idempotency are per function instance until a
+persistent store is added.** That's fine for previews, and distribution gate 5
+requires one. The
 recommended store is Netlify Blobs, included with Netlify (needs approval and
 the `@netlify/blobs` package). Implement the interface at the top of `store.js`
 and call `setStore()`.
@@ -304,15 +333,15 @@ Events (`window.C2C_TRACK` → `window.dataLayer`):
 | Event | Properties |
 |---|---|
 | `claim_calculator_start` | – |
-| `claim_step_completed` | `step` (1–6), `step_id` (question id, e.g. `fault`; never the answer) |
+| `claim_step_completed` | `step` (1–7), `step_id` (`name`, `accident_state`, `fault`, …; never the answer) |
 | `claim_questionnaire_completed` | `steps` |
 | `claim_contact_form_view` | – |
-| `claim_lead_submitted` | `campaign` (matchKey) |
-| `claim_lead_accepted` | `campaign` |
-| `claim_lead_rejected` | `reason`: `duplicate`, `unavailable`, `advertiser_rejected`, `validation`, `rate_limited`, `error` |
+| `claim_lead_submitted` | – |
+| `claim_lead_accepted` | – |
+| `claim_lead_rejected` | `reason`: `duplicate`, `collection_disabled`, `validation`, `rate_limited`, `error` |
 
-No names, phone numbers, emails, fault, treatment or other answers are ever
-sent (checked in the browser walkthrough). `claim_*` events also stay in
+No names (the first name in the headline included), phone numbers, emails,
+state, fault, treatment or other answers are ever sent (checked in the browser walkthrough). `claim_*` events also stay in
 `dataLayer` **only**. `analytics.js` doesn't forward them to GA4, Meta or
 Plausible until `site.config.js → analytics.forwardClaimEvents` is `true`.
 Review each platform's rules first (Meta restricts legal and health-related
@@ -326,63 +355,75 @@ landing URL, kept for the session and sent with the lead.
 
 | Variable | Needed for | Today |
 |---|---|---|
-| `CLAIM_LIVE_DELIVERY` | `enabled` = allow live delivery (gate 1) | unset |
-| `CLAIM_LEADS_SHEET_ID` | lead records sheet (new, separate sheet) | unset |
+| `CLAIM_INQUIRY_COLLECTION` | `enabled` = store real inquiries (collection gate 1) | unset |
+| `CLAIM_LEADS_SHEET_ID` | private inquiry sheet (new, separate sheet) | unset |
+| `CLAIM_LIVE_DELIVERY` | `enabled` = allow third-party distribution (distribution gate 1) | unset |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | already set for /apply | set |
 | `CLAIM_RETENTION_DAYS` | retention period for `delete_after` | default 730 |
 | per-advertiser `…_URL`, `…_TOKEN`, `…_SECRET` | delivery | none |
 
 ## Test results
 
-`node tests/claim-calculator.test.js`: **25/25 passed** (engine rules, caps,
-priority, demo gating, public match shape, date ranges, shipped-config safety,
-match and submit endpoints, dry run with no network, idempotency, duplicates,
-honeypot and timing, consent tampering, contact validation, unavailable and
-production demo, rate limit, no personal data in logs, every delivery gate,
-field mapping, adapter accept/reject/5xx/network, webhook HMAC). The existing
-suites still pass: estimate-feedback 11, lead-capture 15, offers 14, pricing
-33, video-structured-data 17.
+`node tests/claim-calculator.test.js`: **23/23 passed**. They cover:
+* question order and titles, and that the consent drafts are first-party,
+  unapproved and include the opt-out and rates disclosures
+* shipped-config safety (no active real campaign, no approvals, no credential
+  values) and engine rules
+* dry run on previews, `collection_disabled` on production, and that the form
+  isn't blocked when nothing matches
+* collection gates, contact and consent validation, honeypot and timing, origin
+  checks and rate limits
+* with collection switched on in-test: one record holding answers, contact and
+  consent evidence, campaign noted with distribution blocked by consent scope,
+  idempotency, duplicates, and retry after a storage failure
+* no personal data in logs, every distribution gate, field mapping, the
+  adapters and webhook HMAC
+
+The existing suites still pass: estimate-feedback 11, lead-capture 15, offers
+14, pricing 33, video-structured-data 17.
 
 Browser walkthrough (Playwright, iPhone 13 and 1280px desktop, local Netlify
-stand-in): full qualified flow to confirmation, duplicate on a second run with
-the same phone, the no-match path for an already-represented person, browser
-Back keeps answers, app back to the landing screen, all seven events in order,
-no personal data or answers in `dataLayer`, no console errors. The Repair
-Calculator loads with no errors, and the nav doesn't overflow at 800, 1024 or
-1100px.
+stand-in):
+* progress reads Step 1–8 of 8 (13% → 100%) and the headline is personalized
+  ("Explore your settlement potential, John.")
+* the final screen has only phone and email
+* answers that match no campaign (represented, >2 years, no injuries) still
+  reach the final screen
+* Back keeps answers, and empty names are blocked with inline errors
+* all events fire in order, with no personal data or answers in `dataLayer`
+  and no console errors
 
-## Outstanding legal and compliance requirements (before go-live)
+## Outstanding legal and compliance requirements (before collection)
 
-1. **Consent wording**: legal review of `claim-consent-v1-draft`, then publish an
-   approved version (`approved: true`). Confirm whether "contact me about my
-   request" by phone covers each advertiser's intended contact methods (TCPA and
-   state mini-TCPA rules, e.g. FL, OK, MD). Any autodialed or prerecorded calls
-   or texts need separate, optional consent.
-2. **Attorney advertising and referral rules**: review of the funnel copy, the
-   "participating attorney" description and each advertiser arrangement under
-   the advertising and referral rules of every state in `rules.states`
-   (e.g. Florida Bar Rule 4-7, lawyer referral service rules, pay-per-lead vs.
-   fee-sharing limits). Advertisers may need state-specific disclaimers.
+1. **Consent wording**: legal review of `claim-consent-v2-draft` (or the
+   automated variant if automated calls or texts will be used), then mark it
+   `approved: true`. Confirm TCPA and state mini-TCPA requirements (e.g. FL, OK,
+   MD, WA) and quiet-hours and frequency practices, and that STOP/HELP handling
+   exists on whatever number sends texts.
+2. **Headline copy**: "Explore your settlement potential" and "potential
+   compensation" should be reviewed under attorney advertising and consumer
+   protection rules. The original brief asked to avoid compensation claims;
+   counsel may prefer softer wording.
 3. **Privacy Policy and Terms**: add the Claim Calculator (data collected,
-   sharing with the named attorney, retention, deletion requests,
+   first-party use, calls and texts, retention, deletion requests,
    state-privacy-law rights). `/privacy` and `/terms` don't cover it yet.
-4. **Health-adjacent data**: treatment answers may be consumer health data under
-   laws like Washington's My Health My Data Act. Confirm the consent and
-   disclosures cover them, or stop sending treatment to advertisers in those states.
-5. **Retention**: confirm `CLAIM_RETENTION_DAYS` and a deletion procedure for
-   rows past `delete_after` and for consumer deletion requests.
-6. **Persistent store**: approve Netlify Blobs (or an alternative) for
-   caps, duplicates and idempotency (gate 5).
-7. **Lead records sheet**: create the sheet, share it with the service account
-   only, set `CLAIM_LEADS_SHEET_ID` in production.
-8. **Advertiser contracts**: written agreement for each advertiser (data use
-   limits, no resale, security, deletion), then their real legal name in
-   `advertiser.name` and `privacyUrl`.
+4. **Health-adjacent data**: treatment answers may be consumer health data
+   (e.g. Washington's My Health My Data Act). Confirm the disclosures cover
+   collecting them.
+5. **Retention**: confirm `CLAIM_RETENTION_DAYS` (default 730) and a deletion
+   procedure for rows past `delete_after` and for consumer requests.
+6. **Inquiry sheet**: create it, share it with the service account only, set
+   `CLAIM_LEADS_SHEET_ID`.
+7. **Already represented**: people who already have an attorney also reach the
+   final screen (as requested). Confirm that following up with them is
+   appropriate, or the flow can end for them earlier.
+8. **Before any distribution** (separate approval): an attorney-sharing consent
+   naming the recipient, a persistent store (e.g. Netlify Blobs), advertiser
+   contracts, and review of attorney advertising and referral rules for each
+   state.
 9. **TrustedForm**: decide whether to enable it here under the existing account.
-10. **Analytics**: review GA4 and Meta policies before setting `forwardClaimEvents`.
-11. **Bot protection**: if spam appears, consider Cloudflare Turnstile (free, but
-    a new service, so it needs approval).
+10. **Analytics**: review GA4 and Meta policies before setting
+    `forwardClaimEvents`.
 
-Go-live order: 1–8 → add the campaign with `deliveryApproved: false` → test on
-production with `?test=1` (dry run) → set `deliveryApproved: true`, mark the
-consent version approved → set `CLAIM_LIVE_DELIVERY=enabled`.
+Go-live order for collection: 1–6 → set `CLAIM_INQUIRY_COLLECTION=enabled` →
+test on production with `?test=1` (rows marked TEST) → review the sheet.

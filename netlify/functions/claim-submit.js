@@ -1,36 +1,45 @@
 /**
- * Claim Calculator: lead submission
+ * Claim Calculator: first-party inquiry submission
  * -----------------------------------------------------------------
  * POST {
  *   submissionId,             UUID made by the page per contact form
- *   matchKey,                 campaign id from claim-match
- *   answers: {...},           the six answers again
- *   accidentDate,             "YYYY-MM-DD", only if the campaign asks
+ *   answers: {...},           the six accident answers
  *   contact: { firstName, lastName, phone, email },
  *   consent: { agreed: true, version, text, checkedAt },
  *   pageUrl, referrer, attribution: {...}, trustedformCertUrl,
  *   test, elapsedMs, company (honeypot)
  * }
- * Response: { status: "accepted" | "rejected" | "duplicate" |
- *             "unavailable", leadId, dryRun }
+ * Response: { status: "accepted" | "duplicate", leadId, dryRun }
+ *           503 { status: "collection_disabled" } on crash2claim.com
+ *           while collection is off
  *
- * Order of checks: origin, size, bots (honeypot / too fast), rate
- * limit, idempotency (same submissionId = same answer, nothing sent
- * twice), validation, the qualification engine again (the advertiser
- * must still be available), consent text and version, duplicate
- * phone for the same advertiser, then delivery. Delivery is a dry
- * run unless every gate in _claim/delivery.js passes, which none can
- * today.
+ * Every completed questionnaire is accepted, whether or not an
+ * advertiser campaign matches. The inquiry (answers + contact +
+ * consent evidence) is ONE record in the first-party store
+ * (_claim/records.js), and is stored only when every collection gate
+ * passes (collectionGates below). None pass today:
+ *   - CLAIM_INQUIRY_COLLECTION=enabled (unset)
+ *   - the consent version is approved (claim/consent.js: draft)
+ *   - the inquiry records sheet is configured (CLAIM_LEADS_SHEET_ID)
+ * Until then a deploy preview gets a dry run (validated, logged by
+ * lead ID only, nothing stored) and crash2claim.com says requests
+ * can't be accepted yet, so nobody is told a request was received
+ * when it wasn't.
  *
- * Logs carry the lead ID, campaign and outcome only: never names,
- * phone numbers, email addresses or answers.
+ * Third-party distribution is separate and blocked: the consent is
+ * first-party only (Crash2Claim calls and texts), so
+ * delivery.liveGates() always fails. A matching campaign is only
+ * noted on the record (eligible_campaign).
+ *
+ * Logs carry the lead ID and outcome only: never names, phone
+ * numbers, email addresses or answers.
  * -----------------------------------------------------------------
  */
 "use strict";
 
 const crypto = require("crypto");
 const CAMPAIGNS = require("./_claim/campaigns.js");
-const CONSENT = require("./_claim/consent.js");
+const CONSENT = require("../../claim/consent.js");
 const engine = require("./_claim/engine.js");
 const delivery = require("./_claim/delivery.js");
 const records = require("./_claim/records.js");
@@ -38,14 +47,17 @@ const storeMod = require("./_claim/store.js");
 const http = require("./_claim/http.js");
 
 const MIN_FILL_MS = 5000; // elapsedMs counts from "Check My Claim"
+const DUPLICATE_DAYS = 30;
 const limited = http.limiter(5, 10 * 60 * 1000);
 const NAME_RE = /^[\p{L}][\p{L}' .-]{0,49}$/u;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TF_RE = /^https:\/\/cert\.trustedform\.com\/[A-Za-z0-9]+$/;
+const PRODUCTION_HOSTS = /^(www\.)?crash2claim\.com$/i;
 
 let fetchImpl = null; // tests replace fetch here
 let envOverride = null;
+let appendImpl = null; // tests replace the records store here
 function env() { return envOverride || process.env; }
 
 function log(entry) {
@@ -56,8 +68,7 @@ function log(entry) {
 /** US phone: 10 digits, valid area code and exchange (NANP). */
 function normPhone(v) {
   const d = String(v || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
-  if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(d)) return "";
-  if (/^(\d)\1{9}$/.test(d)) return "";
+  if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(d) || /^(\d)\1{9}$/.test(d)) return "";
   return d;
 }
 
@@ -70,8 +81,18 @@ function validateContact(c) {
   if (!NAME_RE.test(firstName)) return { error: "invalid_first_name" };
   if (!NAME_RE.test(lastName)) return { error: "invalid_last_name" };
   if (!phone) return { error: "invalid_phone" };
-  if (email && !EMAIL_RE.test(email)) return { error: "invalid_email" };
+  if (!EMAIL_RE.test(email)) return { error: "invalid_email" };
   return { contact: { firstName, lastName, phone, email } };
+}
+
+/** Every reason a real inquiry may not be stored ([] = collect). */
+function collectionGates(e, consentVersion) {
+  const out = [];
+  const c = CONSENT.get(consentVersion);
+  if ((e || {}).CLAIM_INQUIRY_COLLECTION !== "enabled") out.push("collection_switch_off");
+  if (!c || c.approved !== true) out.push("consent_not_approved");
+  if (!records.enabled(e || {})) out.push("inquiry_records_not_configured");
+  return out;
 }
 
 function cleanAttribution(a) {
@@ -86,8 +107,8 @@ function leadIdFor(submissionId) {
   return "C2C-MVA-" + h.slice(0, 8).toUpperCase() + "-" + h.slice(8, 16).toUpperCase();
 }
 
-function fingerprint(phone, advertiserId) {
-  return crypto.createHash("sha256").update("dup:" + advertiserId + ":" + phone).digest("hex");
+function fingerprint(phone) {
+  return crypto.createHash("sha256").update("inquiry:" + phone).digest("hex");
 }
 
 async function countsFor(store, campaigns) {
@@ -123,112 +144,91 @@ exports.handler = async function (event) {
   if (vc.error) return http.json(400, { error: vc.error });
   const contact = vc.contact;
 
-  // The advertiser must still be available for these answers.
-  const ctx = { allowDemo: http.allowDemo(headers), counts: await countsFor(store, CAMPAIGNS.campaigns) };
-  const campaign = engine.eligible(CAMPAIGNS.campaigns, answers, ctx).filter((c) => c.id === http.str(input.matchKey, 80))[0];
-  const leadId = leadIdFor(submissionId);
-  if (!campaign) {
-    log({ event: "unavailable", leadId });
-    return http.json(409, { status: "unavailable", leadId });
-  }
-
-  let accidentDate = "";
-  if (campaign.requireAccidentDate) {
-    accidentDate = http.str(input.accidentDate, 10);
-    if (!engine.dateFitsAge(accidentDate, answers.accidentAge)) return http.json(400, { error: "invalid_accident_date" });
-  }
-
-  // Consent: the exact text the server rendered for this recipient.
+  // Consent: the current version, word for word.
   const consent = input.consent && typeof input.consent === "object" ? input.consent : {};
-  const expected = CONSENT.render(campaign.consentVersion, campaign.advertiser.name);
-  if (consent.agreed !== true || consent.version !== campaign.consentVersion || consent.text !== expected) {
+  const version = CONSENT.current;
+  if (consent.agreed !== true || consent.version !== version || consent.text !== CONSENT.text(version)) {
     return http.json(400, { error: "consent_required" });
   }
 
-  const now = new Date();
   const e = env();
+  const host = http.host(headers);
+  const leadId = leadIdFor(submissionId);
+  const now = new Date();
   const test = input.test === true;
-  const fp = fingerprint(contact.phone, campaign.advertiser.id);
+
+  const gates = collectionGates(e, version);
+  if (gates.length) {
+    log({ event: "inquiry", leadId, mode: "dry_run", gates, test, at: now.toISOString() });
+    if (PRODUCTION_HOSTS.test(host)) return http.json(503, { status: "collection_disabled" });
+    const res = { status: "accepted", leadId, dryRun: true };
+    await store.saveResult(submissionId, res);
+    return http.json(200, res);
+  }
+
+  const duplicate = await store.seenWithin(fingerprint(contact.phone), DUPLICATE_DAYS);
   const attribution = cleanAttribution(input.attribution);
   const pageUrl = http.str(input.pageUrl, 500);
   const checkedAt = http.str(consent.checkedAt, 40);
   const tf = http.str(input.trustedformCertUrl, 200);
+  const userAgent = http.str(http.header(headers, "user-agent"), 300);
 
-  // Canonical lead: the source for every advertiser field map.
-  const lead = {
-    lead: { id: leadId, submittedAt: now.toISOString(), test, source: "claim_calculator" },
-    campaign: { key: campaign.id, campaignId: campaign.campaignId || "", sourceId: campaign.sourceId || "", subId: campaign.subId || "", advertiserId: campaign.advertiser.id },
-    contact,
-    answers: Object.assign({}, answers, { accidentDate }),
-    consent: {
-      agreed: true, version: campaign.consentVersion, text: expected,
-      timestamp: /^\d{4}-\d{2}-\d{2}T/.test(checkedAt) ? checkedAt : now.toISOString(),
-      receivedAt: now.toISOString(), recipient: campaign.advertiser.name,
-      pageUrl, ip, userAgent: http.str(http.header(headers, "user-agent"), 300),
-      trustedformCertUrl: TF_RE.test(tf) ? tf : "",
-    },
-    attribution,
-  };
-
-  let result;
-  let mode = "dry_run";
-  let gates = [];
-  if (await store.seenWithin(fp, campaign.duplicateWindowDays || 30)) {
-    result = { status: "duplicate" };
-    mode = "skipped";
-  } else {
-    gates = delivery.liveGates({ campaign, env: e, host: http.host(headers), store, recordsEnabled: records.enabled(e), test });
-    const payload = delivery.mapFields(lead, (campaign.delivery || {}).fieldMap);
-    if (gates.length === 0) {
-      mode = "live";
-      result = await delivery.send(campaign, payload, e, leadId, fetchImpl);
-    } else {
-      // Dry run: the payload is built (so mappings are exercised) but
-      // never transmitted. Only its field names are logged.
-      result = { status: "accepted", dryRun: true, payloadFields: Object.keys(payload).length };
+  // Which campaign would fit (recorded only). Distribution stays off:
+  // the first-party consent fails delivery.liveGates().
+  const ctx = { allowDemo: http.allowDemo(headers), counts: await countsFor(store, CAMPAIGNS.campaigns) };
+  const campaign = engine.match(CAMPAIGNS.campaigns, answers, ctx);
+  let distribution = "no_eligible_campaign";
+  if (campaign) {
+    const dg = delivery.liveGates({ campaign, consentVersion: version, env: e, host, store, recordsEnabled: true, test });
+    distribution = dg.length ? "blocked: " + dg.join(" ") : "eligible";
+    if (!dg.length) {
+      // Unreachable while the consent is first-party only. Kept so an
+      // approved attorney-sharing consent can enable it later.
+      const lead = {
+        lead: { id: leadId, submittedAt: now.toISOString(), test, source: "claim_calculator" },
+        campaign: { key: campaign.id, campaignId: campaign.campaignId || "", sourceId: campaign.sourceId || "", subId: campaign.subId || "", advertiserId: campaign.advertiser.id },
+        contact, answers,
+        consent: { agreed: true, version, text: CONSENT.text(version), timestamp: checkedAt || now.toISOString(), pageUrl, ip, userAgent, trustedformCertUrl: TF_RE.test(tf) ? tf : "" },
+        attribution,
+      };
+      const r = await delivery.send(campaign, delivery.mapFields(lead, (campaign.delivery || {}).fieldMap), e, leadId, fetchImpl);
+      distribution = "sent: " + r.status + (r.reason ? " " + r.reason : "");
+      if (r.status === "accepted") await store.countAccepted(campaign.id);
     }
   }
 
-  if (result.status === "accepted") {
-    await store.markSeen(fp);
-    await store.countAccepted(campaign.id);
+  const days = records.retentionDays(e);
+  const row = {
+    received_at: now.toISOString(), lead_id: leadId, status: duplicate ? "duplicate" : "new", test_lead: test ? "TEST" : "LIVE",
+    first_name: contact.firstName, last_name: contact.lastName, phone: contact.phone, email: contact.email,
+    accident_state: answers.state, accident_age: answers.accidentAge, fault: answers.fault, treatment: answers.treatment,
+    represented: answers.represented, accident_type: answers.accidentType,
+    consent_version: version, consent_text: CONSENT.text(version), consent_scope: "first_party_calls_texts",
+    consent_checked_at: /^\d{4}-\d{2}-\d{2}T/.test(checkedAt) ? checkedAt : now.toISOString(),
+    consent_ip: ip, consent_user_agent: userAgent, submission_url: pageUrl, referrer: http.str(input.referrer, 300),
+    trustedform_cert_url: TF_RE.test(tf) ? tf : "",
+    eligible_campaign: campaign ? campaign.id : "", distribution,
+    delete_after: new Date(now.getTime() + days * 86400000).toISOString().slice(0, 10),
+  };
+  records.ATTRIBUTION_KEYS.forEach((k) => { row[k] = attribution[k] || ""; });
+
+  try {
+    await (appendImpl || records.append)(e, row);
+  } catch (err) {
+    log({ event: "record_failed", leadId, error: err && err.message });
+    return http.json(502, { status: "error", leadId });
   }
+  await store.markSeen(fingerprint(contact.phone));
+  log({ event: "inquiry", leadId, mode: "stored", status: row.status, eligible: row.eligible_campaign, distribution, test, at: now.toISOString() });
 
-  log({
-    event: "delivery", leadId, campaign: campaign.id, campaignId: campaign.campaignId || "", mode,
-    status: result.status, httpStatus: result.httpStatus || null, reason: result.reason || "",
-    gates, ms: result.ms || 0, test, at: now.toISOString(),
-  });
-
-  if (records.enabled(e) && result.status !== "duplicate") {
-    const days = records.retentionDays(e);
-    const row = {
-      received_at: now.toISOString(), lead_id: leadId, status: result.status, delivery_mode: mode,
-      delivery_notes: mode === "live" ? (result.reason || "") : gates.join(" "), test_lead: test ? "TEST" : "LIVE",
-      campaign_key: campaign.id, advertiser_id: campaign.advertiser.id, recipient_name: campaign.advertiser.name,
-      campaign_id: campaign.campaignId || "", advertiser_lead_id: result.advertiserLeadId || "",
-      first_name: contact.firstName, last_name: contact.lastName, phone: contact.phone, email: contact.email,
-      accident_state: answers.state, accident_age: answers.accidentAge, accident_date: accidentDate,
-      fault: answers.fault, treatment: answers.treatment, represented: answers.represented, accident_type: answers.accidentType,
-      consent_version: lead.consent.version, consent_text: lead.consent.text, consent_checked_at: lead.consent.timestamp,
-      consent_ip: ip, consent_user_agent: lead.consent.userAgent, submission_url: pageUrl,
-      referrer: http.str(input.referrer, 300), trustedform_cert_url: lead.consent.trustedformCertUrl,
-      delete_after: new Date(now.getTime() + days * 86400000).toISOString().slice(0, 10),
-    };
-    records.ATTRIBUTION_KEYS.forEach((k) => { row[k] = attribution[k] || ""; });
-    try { await records.append(e, row); } catch (err) { log({ event: "record_failed", leadId, error: err && err.message }); }
-  }
-
-  // Delivery errors may be retried with the same submissionId, so
-  // they are not cached; final answers are.
-  if (result.status === "error") return http.json(502, { status: "error", leadId });
-  const response = { status: result.status, leadId, dryRun: mode === "dry_run" };
-  await store.saveResult(submissionId, response);
-  return http.json(200, response);
+  const res = { status: duplicate ? "duplicate" : "accepted", leadId, dryRun: false };
+  await store.saveResult(submissionId, res);
+  return http.json(200, res);
 };
 
 exports._test = {
-  validateContact, normPhone, leadIdFor, fingerprint,
+  validateContact, normPhone, leadIdFor, collectionGates,
   setFetch: (f) => { fetchImpl = f; },
   setEnv: (e) => { envOverride = e; },
+  setAppend: (f) => { appendImpl = f; },
 };

@@ -1,38 +1,41 @@
 /**
  * Claim Calculator: interface
  * -----------------------------------------------------------------
- * Landing -> six questions (one per screen, single-choice answers
- * advance automatically) -> availability check on the server
- * (claim-match) -> contact screen (only if a participating advertiser
- * is available) -> confirmation. Otherwise a neutral "no attorney
- * available" screen. No advertiser rules live in this file.
+ * Landing -> name -> six accident questions (one per screen; single-
+ * choice answers advance automatically) -> phone, email and consent
+ * -> confirmation. Every completed questionnaire reaches the contact
+ * screen; no advertiser rules live in this file.
  *
  * Tracking (analytics.js; no personal data, no answers):
  *   claim_calculator_start, claim_step_completed {step, step_id},
  *   claim_questionnaire_completed, claim_contact_form_view,
  *   claim_lead_submitted, claim_lead_accepted,
  *   claim_lead_rejected {reason}
- * Answers (fault, treatment, ...) are never sent to analytics.
+ * Names, contact details and answers (fault, treatment, ...) are
+ * never sent to analytics.
  * -----------------------------------------------------------------
  */
 (function () {
   "use strict";
 
   var CFG = window.C2C_CLAIM;
+  var CONSENT = window.C2C_CLAIM_CONSENT;
   var root = document.getElementById("cc");
-  if (!CFG || !root) return;
+  if (!CFG || !CONSENT || !root) return;
 
   var Q = CFG.questions;
-  var TOTAL = Q.length + 1; // + contact screen
+  var TOTAL = Q.length + 2; // name + questions + contact
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var landingHtml = root.innerHTML;
+  var isProduction = /^(www\.)?crash2claim\.com$/i.test(window.location.hostname);
   var track = function (e, p) { if (window.C2C_TRACK) window.C2C_TRACK(e, p || {}); };
 
   var S = freshState();
   function freshState() {
     return {
-      screen: "landing", // landing | q0..q5 | checking | contact | nomatch | done
-      answers: {}, match: null, startedAt: 0, submissionId: "", contact: { firstName: "", lastName: "", phone: "", email: "", accidentDate: "" },
+      screen: "landing", // landing | name | q0..q5 | contact | done
+      answers: {}, startedAt: 0, submissionId: "",
+      contact: { firstName: "", lastName: "", phone: "", email: "" },
       consent: false, consentAt: "", touched: {}, sending: false, result: null, formError: "",
     };
   }
@@ -42,9 +45,8 @@
     chev: '<svg class="cc-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
     down: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
     checkCircle: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.3l2.7 2.7L16 9.6"/></svg>',
+    almost: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.3l2.7 2.7L16 9.6"/></svg>',
     done: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-    info: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5M12 7.6v.4"/></svg>',
-    person: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M7 20h10M5 7h14M5 7l-2.5 6a2.6 2.6 0 0 0 5 0zM19 7l-2.5 6a2.6 2.6 0 0 0 5 0z"/></svg>',
   };
 
   function esc(s) {
@@ -78,7 +80,8 @@
   // ---------------------------------------------------------------
   // Navigation (browser Back button steps back through the funnel)
   // ---------------------------------------------------------------
-  var ORDER = ["landing"].concat(Q.map(function (q, i) { return "q" + i; })).concat(["contact"]);
+  var ORDER = ["landing", "name"].concat(Q.map(function (q, i) { return "q" + i; })).concat(["contact"]);
+  function stepOf(screen) { var i = ORDER.indexOf(screen); return i > 0 ? i : 0; }
   function go(screen, dir, opts) {
     S.screen = screen;
     opts = opts || {};
@@ -86,14 +89,22 @@
     else if (opts.replace) history.replaceState({ cc: screen }, "");
     render(dir || "fwd", opts.focus !== false);
   }
+  // A screen can be shown only once everything before it is answered.
+  function reachable(screen) {
+    var i = qIndex(screen);
+    if (screen === "landing") return true;
+    if (!S.startedAt) return false;
+    if (screen === "name") return true;
+    if (nameError("firstName") || nameError("lastName")) return false;
+    var upto = screen === "contact" ? Q.length : i;
+    for (var k = 0; k < upto; k++) if (!S.answers[Q[k].id]) return false;
+    return true;
+  }
   window.addEventListener("popstate", function (e) {
     var target = (e.state && e.state.cc) || "landing";
-    if (S.screen === "done" || S.screen === "nomatch") { S = freshState(); go("landing", "back", { replace: true }); return; }
+    if (S.screen === "done") { S = freshState(); go("landing", "back", { replace: true }); return; }
     if (S.sending) { history.pushState({ cc: S.screen }, ""); return; }
-    if (target === "checking") target = "q" + (Q.length - 1);
-    if (ORDER.indexOf(target) === -1) target = "landing";
-    if (target === "contact" && !S.match) target = "q" + (Q.length - 1);
-    if (target !== "landing" && !S.startedAt) target = "landing";
+    if (ORDER.indexOf(target) === -1 || !reachable(target)) target = "landing";
     go(target, ORDER.indexOf(target) < ORDER.indexOf(S.screen) ? "back" : "fwd");
   });
   history.replaceState({ cc: "landing" }, "");
@@ -101,6 +112,31 @@
   function back() {
     if (history.state && history.state.cc && history.state.cc !== "landing") history.back();
     else go("landing", "back");
+  }
+
+  // ---------------------------------------------------------------
+  // Validation
+  // ---------------------------------------------------------------
+  var NAME_RE = /^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ' .-]{0,49}$/;
+  function phoneDigits(v) { return String(v || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""); }
+  function nameError(id) {
+    var v = String(S.contact[id] || "").trim();
+    var label = id === "firstName" ? "first" : "last";
+    return NAME_RE.test(v) ? "" : v ? "Please enter a valid " + label + " name." : "Please enter your " + label + " name.";
+  }
+  function contactError(id) {
+    var v = String(S.contact[id] || "").trim();
+    if (id === "phone") { var d = phoneDigits(v); return /^[2-9]\d{2}[2-9]\d{6}$/.test(d) && !/^(\d)\1{9}$/.test(d) ? "" : v ? "Please enter a valid 10-digit US phone number." : "Please enter your phone number."; }
+    if (id === "email") return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : v ? "Please enter a valid email address." : "Please enter your email address.";
+    return nameError(id);
+  }
+  function formatPhone(v) {
+    var d = String(v).replace(/\D/g, "");
+    if (d.length === 11 && d[0] === "1") d = d.slice(1);
+    d = d.slice(0, 10);
+    if (d.length < 4) return d;
+    if (d.length < 7) return "(" + d.slice(0, 3) + ") " + d.slice(3);
+    return "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6);
   }
 
   // ---------------------------------------------------------------
@@ -113,6 +149,23 @@
       '<div class="cc-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>';
   }
 
+  function field(id, label, attrs) {
+    var err = S.touched[id] ? contactError(id) : "";
+    return '<div class="cc-field"><label for="cc-' + id + '">' + label + "</label>" +
+      '<input class="cc-input" id="cc-' + id + '" name="' + id + '" ' + attrs + ' value="' + esc(S.contact[id]) + '" aria-describedby="cc-' + id + '-err"' + (err ? ' aria-invalid="true"' : "") + ">" +
+      '<p class="cc-err" id="cc-' + id + '-err">' + esc(err) + "</p></div>";
+  }
+
+  function nameScreen() {
+    var ready = !nameError("firstName") && !nameError("lastName");
+    return stepHeader(stepOf("name")) +
+      '<h1 class="cc-q" id="cc-q" tabindex="-1">What&rsquo;s your name?</h1>' +
+      '<form class="cc-form cc-form--name" novalidate><div class="cc-row">' +
+      field("firstName", "First name", 'type="text" autocomplete="given-name" autocapitalize="words" maxlength="50" placeholder="First name"') +
+      field("lastName", "Last name", 'type="text" autocomplete="family-name" autocapitalize="words" maxlength="50" placeholder="Last name"') +
+      '</div><button class="cc-dark-btn" type="submit"' + (ready ? "" : ' aria-disabled="true"') + ">Continue</button></form>";
+  }
+
   function choiceScreen(i) {
     var q = Q[i];
     var current = S.answers[q.id];
@@ -121,7 +174,7 @@
       return '<button class="cc-opt" type="button" role="radio" aria-checked="' + on + '" data-value="' + esc(o[0]) + '">' +
         '<span class="cc-dot">' + (on ? ICON.checkCircle : "") + '</span><span class="cc-opt-label">' + esc(o[1]) + "</span>" + ICON.chev + "</button>";
     }).join("");
-    return stepHeader(i + 1) +
+    return stepHeader(stepOf("q" + i)) +
       '<h1 class="cc-q" id="cc-q" tabindex="-1">' + esc(q.title) + "</h1>" +
       '<p class="cc-hint">' + esc(q.hint || "Select an answer to continue.") + "</p>" +
       '<div class="cc-opts" role="radiogroup" aria-labelledby="cc-q">' + opts + "</div>";
@@ -130,7 +183,7 @@
   function stateScreen(i) {
     var q = Q[i];
     var label = S.answers[q.id] ? CFG.label(q.id, S.answers[q.id]) : "";
-    return stepHeader(i + 1) +
+    return stepHeader(stepOf("q" + i)) +
       '<h1 class="cc-q" id="cc-q" tabindex="-1">' + esc(q.title) + "</h1>" +
       '<p class="cc-hint" id="cc-state-hint">Select an answer to continue.</p>' +
       '<div class="cc-combo">' +
@@ -141,54 +194,26 @@
       '<button class="cc-dark-btn" type="button" data-action="state-continue"' + (S.answers[q.id] ? "" : " disabled") + ">Continue</button>";
   }
 
-  function checkingScreen() {
-    return stepHeader(Q.length) + '<div class="cc-checking" role="status"><div class="cc-spin" aria-hidden="true"></div><p>Checking for participating attorneys&hellip;</p></div>';
-  }
-
-  function dateBounds() {
-    var r = CFG.ageDays[S.answers.accidentAge] || [0, 36500];
-    var d = function (days) { var t = new Date(Date.now() - days * 86400000); return t.toISOString().slice(0, 10); };
-    return { min: d(r[1]), max: d(r[0]) };
-  }
-
-  function field(id, label, attrs, opt) {
-    var v = S.contact[id];
-    var err = fieldError(id);
-    var show = S.touched[id] && err;
-    return '<div class="cc-field"><label for="cc-' + id + '">' + label + (opt ? " <small>(optional)</small>" : "") + "</label>" +
-      '<input class="cc-input" id="cc-' + id + '" name="' + id + '" ' + attrs + ' value="' + esc(v) + '" aria-describedby="cc-' + id + '-err"' + (show ? ' aria-invalid="true"' : "") + ">" +
-      '<p class="cc-err" id="cc-' + id + '-err">' + (show ? esc(err) : "") + "</p></div>";
-  }
+  function contactReady() { return S.consent && !contactError("phone") && !contactError("email"); }
 
   function contactScreen() {
-    var m = S.match;
-    var b = dateBounds();
-    var privacy = m.recipient.privacyUrl ? ' <a href="' + esc(m.recipient.privacyUrl) + '" target="_blank" rel="noopener">Their privacy policy</a>.' : "";
     return stepHeader(TOTAL) +
-      '<h1 class="cc-q" id="cc-q" tabindex="-1">Connect with an attorney</h1>' +
-      '<p class="cc-hint">Request a review of your accident details from a participating attorney.</p>' +
-      '<div class="cc-recipient">' + ICON.person + "<span>Your request goes only to <b>" + esc(m.recipient.name) + "</b>, a participating attorney." + privacy + "</span></div>" +
+      '<p class="cc-almost">' + ICON.almost + " You&rsquo;re almost done!</p>" +
+      '<h1 class="cc-q cc-q--final" id="cc-q" tabindex="-1">Explore your settlement potential, ' + esc(S.contact.firstName.trim()) + ".</h1>" +
+      '<p class="cc-lede">An attorney can help you understand your legal options and potential compensation following an accident.</p>' +
+      '<hr class="cc-rule">' +
       '<form class="cc-form" novalidate>' +
-      '<div class="cc-row">' +
-      field("firstName", "First name", 'type="text" autocomplete="given-name" autocapitalize="words" maxlength="50" placeholder="First name"') +
-      field("lastName", "Last name", 'type="text" autocomplete="family-name" autocapitalize="words" maxlength="50" placeholder="Last name"') +
-      "</div>" +
       field("phone", "Phone number", 'type="tel" inputmode="tel" autocomplete="tel-national" maxlength="14" placeholder="(555) 000-0000"') +
-      field("email", "Email address", 'type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="Email address"', true) +
-      (m.requireAccidentDate ? field("accidentDate", "Accident date", 'type="date" min="' + b.min + '" max="' + b.max + '"') : "") +
-      '<label class="cc-consent"><input type="checkbox" name="consent"' + (S.consent ? " checked" : "") + "><span>" + esc(m.consent.text) + "</span></label>" +
+      field("email", "Email address", 'type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="Email address"') +
+      '<label class="cc-consent"><input type="checkbox" name="consent"' + (S.consent ? " checked" : "") + "><span>" + esc(CONSENT.text(CONSENT.current)) + "</span></label>" +
       '<div class="cc-hp" aria-hidden="true"><label>Company <input type="text" name="company" tabindex="-1" autocomplete="off"></label></div>' +
       '<p class="cc-formerr" role="alert">' + esc(S.formError) + "</p>" +
-      '<button class="cc-cta" type="submit"' + (formReady() ? "" : ' aria-disabled="true"') + ">" +
-      (S.sending ? '<span class="cc-sending" aria-hidden="true"></span> Sending&hellip;' : 'Request My Case Review <span aria-hidden="true">&rarr;</span>') + "</button>" +
+      '<button class="cc-cta" type="submit"' + (contactReady() ? "" : ' aria-disabled="true"') + ">" +
+      (S.sending ? '<span class="cc-sending" aria-hidden="true"></span> Sending&hellip;' : 'Connect Me With an Attorney <span aria-hidden="true">&rarr;</span>') + "</button>" +
+      '<p class="cc-free">Free to submit &middot; No obligation</p>' +
       "</form>" +
-      '<p class="cc-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> &middot; <a href="/terms" target="_blank" rel="noopener">Terms of Use</a> &middot; No attorney-client relationship is created by submitting this request.</p>' +
-      (m.demo ? '<p class="cc-preview">Preview: this is a sample attorney for review only. Live lead delivery is off, so nothing will be sent.</p>' : "");
-  }
-
-  function resultLinks() {
-    return '<div class="cc-links"><a class="cc-cta" href="/stories">Watch real accident stories</a>' +
-      '<a class="cc-dark-btn" href="/resources/legal">Read our legal resources</a></div>';
+      '<p class="cc-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> | <a href="/terms" target="_blank" rel="noopener">Terms of Use</a></p>' +
+      (isProduction ? "" : '<p class="cc-preview">Preview: inquiry collection is off, so nothing you enter is stored or sent.</p>');
   }
 
   function doneScreen() {
@@ -197,38 +222,22 @@
     return '<div class="cc-result"><div class="cc-result-ic" aria-hidden="true">' + ICON.done + "</div>" +
       '<h1 class="cc-q" id="cc-q" tabindex="-1">' + (dup ? "We already have your request." : "Your request has been received.") + "</h1>" +
       '<p class="cc-result-text">' + (dup
-        ? "A request with this phone number was already submitted for review. There&rsquo;s no need to send it again."
-        : "Your information has been submitted for review by the identified participating attorney. They may contact you regarding your request.") + "</p>" +
+        ? "We received a request with this phone number recently, so there&rsquo;s no need to send it again."
+        : "Thanks, " + esc(S.contact.firstName.trim()) + ". Crash2Claim may contact you by phone or text about your accident inquiry and available attorney connection options.") + "</p>" +
       (r.leadId ? '<p class="cc-ref">Reference: ' + esc(r.leadId) + "</p>" : "") +
-      (r.dryRun ? '<p class="cc-preview">Preview: live lead delivery is off, so nothing was sent to an attorney.</p>' : "") +
-      resultLinks() + "</div>";
-  }
-
-  function noMatchScreen() {
-    var represented = S.answers.represented === "yes";
-    var rejected = S.result && S.result.status === "rejected";
-    var text = represented
-      ? "Because you already have an attorney for this accident, they&rsquo;re the best person to talk to about your claim."
-      : rejected
-        ? "We weren&rsquo;t able to complete your request with this attorney, so your details were not passed on further. This isn&rsquo;t a judgment about your accident or whether you may have a claim."
-        : "We can&rsquo;t currently connect you with a participating attorney through Crash2Claim. This isn&rsquo;t a judgment about your accident or whether you may have a claim.";
-    return '<div class="cc-result"><div class="cc-result-ic cc-result-ic--muted" aria-hidden="true">' + ICON.info + "</div>" +
-      '<h1 class="cc-q" id="cc-q" tabindex="-1">Thanks for your answers.</h1>' +
-      '<p class="cc-result-text">' + text + "</p>" +
-      (represented ? "" : '<p class="cc-result-text">You can still contact an attorney licensed in your state directly. Our legal resources explain what to document and what to ask.</p>') +
-      resultLinks() +
-      '<button class="cc-restart" type="button" data-action="restart">Start over</button></div>';
+      (r.dryRun ? '<p class="cc-preview">Preview: inquiry collection is off, so nothing was stored or sent.</p>' : "") +
+      '<div class="cc-links"><a class="cc-cta" href="/stories">Watch real accident stories</a>' +
+      '<a class="cc-dark-btn" href="/resources/legal">Read our legal resources</a></div></div>';
   }
 
   function render(dir, focus) {
     var s = S.screen, html;
     var i = qIndex(s);
     if (s === "landing") html = landingHtml;
+    else if (s === "name") html = nameScreen();
     else if (i >= 0) html = Q[i].type === "state" ? stateScreen(i) : choiceScreen(i);
-    else if (s === "checking") html = checkingScreen();
     else if (s === "contact") html = contactScreen();
-    else if (s === "done") html = doneScreen();
-    else html = noMatchScreen();
+    else html = doneScreen();
     // The About text is for the landing page only: minimal copy in the funnel.
     document.body.classList.toggle("cc-in-funnel", s !== "landing");
     if (s === "landing") root.innerHTML = html;
@@ -245,44 +254,65 @@
   }
 
   // ---------------------------------------------------------------
-  // Questions
+  // Steps
   // ---------------------------------------------------------------
-  function answered(i) {
-    var q = Q[i];
-    track("claim_step_completed", { step: i + 1, step_id: q.name });
-    if (i + 1 < Q.length) go("q" + (i + 1), "fwd", { push: true });
-    else checkAvailability();
+  function completed(screen, stepId) {
+    track("claim_step_completed", { step: stepOf(screen), step_id: stepId });
   }
 
-  function checkAvailability() {
-    track("claim_questionnaire_completed", { steps: Q.length });
-    go("checking", "fwd", { replace: true });
-    var minWait = new Promise(function (r) { setTimeout(r, reduceMotion ? 0 : 700); });
-    var req = fetch(CFG.matchEndpoint, {
-      method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
-      body: JSON.stringify({ answers: S.answers }),
-    }).then(function (r) { if (!r.ok) throw new Error("match_" + r.status); return r.json(); });
-    Promise.all([req, minWait]).then(function (res) {
-      if (S.screen !== "checking") return;
-      var m = res[0];
-      if (m && m.available && m.consent && m.consent.text && m.recipient && m.recipient.name) {
-        S.match = m;
-        S.submissionId = uuid();
-        S.consent = false;
-        history.replaceState({ cc: "q" + (Q.length - 1) }, "");
-        go("contact", "fwd", { push: true });
-        track("claim_contact_form_view", {});
-        loadTrustedForm();
-      } else {
-        S.match = null;
-        go("nomatch", "fwd", { replace: true });
+  function answered(i) {
+    completed("q" + i, Q[i].name);
+    if (i + 1 < Q.length) { go("q" + (i + 1), "fwd", { push: true }); return; }
+    track("claim_questionnaire_completed", { steps: TOTAL - 1 });
+    if (!S.submissionId) S.submissionId = uuid();
+    go("contact", "fwd", { push: true });
+    track("claim_contact_form_view", {});
+    loadTrustedForm();
+  }
+
+  // Shared input wiring: live error updates once a field was touched.
+  function wireFields(form, ids, onChange) {
+    ids.forEach(function (id) {
+      var input = form.querySelector("#cc-" + id);
+      function showErr() {
+        var err = S.touched[id] ? contactError(id) : "";
+        form.querySelector("#cc-" + id + "-err").textContent = err;
+        if (err) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
       }
-    }).catch(function () {
-      if (S.screen !== "checking") return;
-      S.screen = "q" + (Q.length - 1);
-      render("back", true);
-      var hint = root.querySelector(".cc-hint");
-      if (hint) { hint.textContent = "We couldn’t check availability. Please check your connection and select an answer again."; hint.setAttribute("role", "alert"); }
+      input.addEventListener("input", function (e) {
+        if (id === "phone" && !/^delete/.test(e.inputType || "")) input.value = formatPhone(input.value);
+        S.contact[id] = input.value;
+        if (S.touched[id]) showErr();
+        onChange();
+      });
+      input.addEventListener("blur", function () {
+        if (id === "phone") { input.value = formatPhone(input.value); S.contact.phone = input.value; }
+        if (input.value) S.touched[id] = true;
+        showErr();
+        onChange();
+      });
+      input._showErr = showErr;
+    });
+  }
+  function touchAll(form, ids) {
+    ids.forEach(function (id) { S.touched[id] = true; form.querySelector("#cc-" + id)._showErr(); });
+    var bad = ids.filter(function (id) { return contactError(id); })[0];
+    if (bad) form.querySelector("#cc-" + bad).focus();
+    return !bad;
+  }
+
+  function bindName() {
+    var form = root.querySelector(".cc-form--name");
+    var btn = form.querySelector(".cc-dark-btn");
+    var ids = ["firstName", "lastName"];
+    wireFields(form, ids, function () {
+      if (!nameError("firstName") && !nameError("lastName")) btn.removeAttribute("aria-disabled"); else btn.setAttribute("aria-disabled", "true");
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!touchAll(form, ids)) return;
+      completed("name", "name");
+      go("q0", "fwd", { push: true });
     });
   }
 
@@ -391,74 +421,23 @@
     cont.addEventListener("click", function () { if (S.answers[q.id]) answered(i); });
   }
 
-  // ---------------------------------------------------------------
-  // Contact form
-  // ---------------------------------------------------------------
-  var NAME_RE = /^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ' .-]{0,49}$/;
-  function phoneDigits(v) { return String(v || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""); }
-  function fieldError(id) {
-    var v = String(S.contact[id] || "").trim();
-    if (id === "firstName") return NAME_RE.test(v) ? "" : v ? "Please enter a valid first name." : "Please enter your first name.";
-    if (id === "lastName") return NAME_RE.test(v) ? "" : v ? "Please enter a valid last name." : "Please enter your last name.";
-    if (id === "phone") { var d = phoneDigits(v); return /^[2-9]\d{2}[2-9]\d{6}$/.test(d) && !/^(\d)\1{9}$/.test(d) ? "" : v ? "Please enter a valid 10-digit US phone number." : "Please enter your phone number."; }
-    if (id === "email") return !v || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : "Please enter a valid email address or leave it blank.";
-    if (id === "accidentDate") {
-      if (!S.match || !S.match.requireAccidentDate) return "";
-      var b = dateBounds();
-      return v && v >= b.min && v <= b.max ? "" : "Please enter a date that matches when the accident happened.";
-    }
-    return "";
-  }
-  var FIELDS = ["firstName", "lastName", "phone", "email", "accidentDate"];
-  function formReady() { return S.consent && FIELDS.every(function (f) { return !fieldError(f); }); }
-  function formatPhone(v) {
-    var d = String(v).replace(/\D/g, "");
-    if (d.length === 11 && d[0] === "1") d = d.slice(1);
-    d = d.slice(0, 10);
-    if (d.length < 4) return d;
-    if (d.length < 7) return "(" + d.slice(0, 3) + ") " + d.slice(3);
-    return "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6);
-  }
-
   function bindContact() {
     var form = root.querySelector(".cc-form");
     var btn = form.querySelector(".cc-cta");
-    function refreshBtn() { if (formReady()) btn.removeAttribute("aria-disabled"); else btn.setAttribute("aria-disabled", "true"); }
-    function showErr(id) {
-      var input = form.querySelector("#cc-" + id);
-      if (!input) return;
-      var err = S.touched[id] ? fieldError(id) : "";
-      form.querySelector("#cc-" + id + "-err").textContent = err;
-      if (err) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
-    }
-    FIELDS.forEach(function (id) {
-      var input = form.querySelector("#cc-" + id);
-      if (!input) return;
-      input.addEventListener("input", function (e) {
-        if (id === "phone" && !/^delete/.test(e.inputType || "")) input.value = formatPhone(input.value);
-        S.contact[id] = input.value;
-        if (S.touched[id]) showErr(id);
-        refreshBtn();
-      });
-      input.addEventListener("blur", function () {
-        if (id === "phone") { input.value = formatPhone(input.value); S.contact.phone = input.value; }
-        if (input.value) S.touched[id] = true;
-        showErr(id);
-        refreshBtn();
-      });
-    });
+    var ids = ["phone", "email"];
+    function refreshBtn() { if (contactReady()) btn.removeAttribute("aria-disabled"); else btn.setAttribute("aria-disabled", "true"); }
+    wireFields(form, ids, refreshBtn);
     form.querySelector('input[name="consent"]').addEventListener("change", function (e) {
       S.consent = e.target.checked;
       S.consentAt = S.consent ? new Date().toISOString() : "";
+      if (S.consent) setFormError("");
       refreshBtn();
     });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       if (S.sending) return;
-      FIELDS.forEach(function (f) { S.touched[f] = true; showErr(f); });
-      var firstBad = FIELDS.filter(function (f) { return fieldError(f) && form.querySelector("#cc-" + f); })[0];
-      if (firstBad) { form.querySelector("#cc-" + firstBad).focus(); return; }
-      if (!S.consent) { setFormError("Please check the box to agree before requesting your case review."); return; }
+      if (!touchAll(form, ids)) return;
+      if (!S.consent) { setFormError("Please check the box to agree before continuing."); return; }
       submit(form);
     });
   }
@@ -475,15 +454,14 @@
     var btn = form.querySelector(".cc-cta");
     btn.innerHTML = '<span class="cc-sending" aria-hidden="true"></span> Sending&hellip;';
     btn.setAttribute("aria-busy", "true");
-    track("claim_lead_submitted", { campaign: S.match.matchKey });
+    track("claim_lead_submitted", {});
     var tf = document.querySelector('input[name="xxTrustedFormCertUrl"]');
+    var version = CONSENT.current;
     var body = {
       submissionId: S.submissionId,
-      matchKey: S.match.matchKey,
       answers: S.answers,
-      accidentDate: S.match.requireAccidentDate ? S.contact.accidentDate : "",
       contact: { firstName: S.contact.firstName.trim(), lastName: S.contact.lastName.trim(), phone: phoneDigits(S.contact.phone), email: S.contact.email.trim() },
-      consent: { agreed: true, version: S.match.consent.version, text: S.match.consent.text, checkedAt: S.consentAt },
+      consent: { agreed: true, version: version, text: CONSENT.text(version), checkedAt: S.consentAt },
       pageUrl: window.location.href.split("#")[0],
       referrer: document.referrer || "",
       attribution: attribution(),
@@ -501,22 +479,21 @@
       var d = res.data;
       if (d.status === "accepted" || d.status === "duplicate") {
         S.result = d;
-        if (d.status === "accepted") track("claim_lead_accepted", { campaign: S.match.matchKey });
+        if (d.status === "accepted") track("claim_lead_accepted", {});
         else track("claim_lead_rejected", { reason: "duplicate" });
         go("done", "fwd", { replace: true });
-      } else if (d.status === "rejected" || d.status === "unavailable") {
-        S.result = d;
-        track("claim_lead_rejected", { reason: d.status === "rejected" ? "advertiser_rejected" : "unavailable" });
-        go("nomatch", "fwd", { replace: true });
-      } else {
-        track("claim_lead_rejected", { reason: res.http === 429 ? "rate_limited" : d.error ? "validation" : "error" });
-        render(null, false);
-        setFormError(res.http === 429
+        return;
+      }
+      var reason = d.status === "collection_disabled" ? "collection_disabled" : res.http === 429 ? "rate_limited" : d.error ? "validation" : "error";
+      track("claim_lead_rejected", { reason: reason });
+      render(null, false);
+      setFormError(reason === "collection_disabled"
+        ? "We can’t accept requests online just yet. Please check back soon."
+        : reason === "rate_limited"
           ? "Too many attempts. Please wait a few minutes and try again."
           : d.error === "consent_required"
             ? "The consent wording has changed. Please refresh the page and try again."
             : d.error ? "Please check your details and try again." : "Something went wrong. Please try again.");
-      }
     }).catch(function () {
       S.sending = false;
       render(null, false);
@@ -556,13 +533,12 @@
         S = freshState();
         S.startedAt = Date.now();
         track("claim_calculator_start", {});
-        go("q0", "fwd", { push: true });
+        go("name", "fwd", { push: true });
       });
     }
     var b = root.querySelector('[data-action="back"]');
     if (b) b.addEventListener("click", back);
-    var r = root.querySelector('[data-action="restart"]');
-    if (r) r.addEventListener("click", function () { S = freshState(); go("landing", "back", { replace: true }); });
+    if (s === "name") bindName();
     if (i >= 0) { if (Q[i].type === "state") bindState(i); else bindChoice(i); }
     if (s === "contact") bindContact();
   }

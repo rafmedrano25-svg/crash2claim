@@ -1,9 +1,12 @@
 /**
  * Claim Calculator: questions and public settings
  * -----------------------------------------------------------------
- * Shared by the page (claim/app.js) and the server functions
- * (netlify/functions/claim-match.js, claim-submit.js), which accept
- * only the answer values listed here.
+ * Shared by the page (claim/app.js) and the server function
+ * (netlify/functions/claim-submit.js), which accepts only the answer
+ * values listed here.
+ *
+ * Flow: landing -> name -> the questions below, in this order ->
+ * phone, email and consent -> confirmation (steps = questions + 2).
  *
  * Public file: no advertiser rules, credentials or payouts. Which
  * answers an advertiser accepts lives server-side in
@@ -28,12 +31,11 @@
   ];
 
   var CLAIM = {
-    matchEndpoint: "/.netlify/functions/claim-match",
     submitEndpoint: "/.netlify/functions/claim-submit",
 
-    // One question per screen, in this order. The contact screen is the
-    // final step (steps = questions + 1).
+    // One question per screen, in this order.
     questions: [
+      { id: "state", name: "accident_state", type: "state", title: "Where did your accident happen?" },
       {
         id: "accidentAge", name: "accident_date", type: "choice",
         title: "When did the accident happen?",
@@ -46,7 +48,6 @@
           ["over_2y", "More than 2 years ago"],
         ],
       },
-      { id: "state", name: "accident_state", type: "state", title: "Where did the accident happen?" },
       {
         id: "fault", name: "fault", type: "choice",
         title: "Were you at fault for the accident?",
@@ -87,13 +88,6 @@
     ],
 
     states: STATES,
-
-    // Accident age ranges in days [min, max), used to check an exact
-    // accident date when a campaign asks for one.
-    ageDays: {
-      under_30d: [0, 30], "1_3m": [30, 92], "3_6m": [92, 183],
-      "6_12m": [183, 366], "1_2y": [366, 731], over_2y: [731, 36500],
-    },
 
     // TrustedForm (ActiveProspect) is already used on /apply. Off here
     // until approved for this funnel; when true, the page loads the

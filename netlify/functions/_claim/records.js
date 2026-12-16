@@ -1,14 +1,16 @@
 /**
- * Claim Calculator: lead records (consent evidence)
+ * Claim Calculator: first-party inquiry records
  * -----------------------------------------------------------------
- * Appends one row per submission to a dedicated Google Sheet, with
+ * One row per inquiry (all answers, contact details and consent
+ * evidence) in a dedicated, private Google Sheet, with
  * the same service account the site already uses for /apply and
  * lead-capture (no new service or cost). Enabled only when all of
  *   CLAIM_LEADS_SHEET_ID
  *   GOOGLE_SERVICE_ACCOUNT_EMAIL
  *   GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY
- * are set. Leave CLAIM_LEADS_SHEET_ID unset on deploy previews: then
- * no personal data is stored anywhere (logs carry the lead ID only).
+ * are set; even then nothing is written until the other collection
+ * gates in claim-submit.js pass (switch on, consent approved). Share
+ * the sheet with the service account only.
  *
  * Each row carries delete_after (received + CLAIM_RETENTION_DAYS,
  * default 730 days, pending legal sign-off) so rows past their
@@ -23,12 +25,12 @@ const crypto = require("crypto");
 const ATTRIBUTION_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "subid", "subid2", "fbclid", "gclid", "msclkid", "ttclid", "campaign_id", "source_id", "sub1", "sub2", "sub3", "sub4", "sub5"];
 
 const COLUMNS = [
-  "received_at", "lead_id", "status", "delivery_mode", "delivery_notes", "test_lead",
-  "campaign_key", "advertiser_id", "recipient_name", "campaign_id", "advertiser_lead_id",
+  "received_at", "lead_id", "status", "test_lead",
   "first_name", "last_name", "phone", "email",
-  "accident_state", "accident_age", "accident_date", "fault", "treatment", "represented", "accident_type",
-  "consent_version", "consent_text", "consent_checked_at", "consent_ip", "consent_user_agent",
-  "submission_url", "referrer", "trustedform_cert_url", "delete_after",
+  "accident_state", "accident_age", "fault", "treatment", "represented", "accident_type",
+  "consent_version", "consent_text", "consent_scope", "consent_checked_at", "consent_ip", "consent_user_agent",
+  "submission_url", "referrer", "trustedform_cert_url",
+  "eligible_campaign", "distribution", "delete_after",
 ].concat(ATTRIBUTION_KEYS);
 
 function enabled(env) {

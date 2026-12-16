@@ -1,6 +1,6 @@
 /**
- * Claim Calculator: request helpers shared by claim-match and
- * claim-submit (origin check, rate limiting, host context).
+ * Claim Calculator: request helpers for claim-submit (origin check,
+ * rate limiting, host context).
  */
 "use strict";
 

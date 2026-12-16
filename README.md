@@ -195,9 +195,10 @@ buttons link to `/apply`.
 
 ## Claim Calculator (`/tools/claim-calculator`)
 
-MVA lead qualification funnel: six questions, a server-side check for a
-participating attorney, then a contact and consent screen. Advertiser
-campaigns live in `netlify/functions/_claim/campaigns.js`. Live lead delivery
-is off and gated (see `netlify/functions/_claim/delivery.js`). Full
+MVA inquiry funnel: name, six accident questions, then phone, email and
+first-party call/text consent. Inquiries are stored only once collection is
+approved (`CLAIM_INQUIRY_COLLECTION`, approved consent, records sheet), and
+third-party distribution to advertisers
+(`netlify/functions/_claim/campaigns.js`) stays blocked. Full
 documentation, example config and payload, consent setup and the go-live
 checklist: `docs/claim-calculator.md`.
