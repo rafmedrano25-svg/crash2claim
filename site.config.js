@@ -90,6 +90,12 @@
       // phone, address detection) features: blocked here as a backup to
       // the GA4 Admin settings, which must also stay off.
       gtmBlocklist: ["customScripts", "customPixels", "nonGoogleScripts", "nonGooglePixels", "nonGoogleIframes", "j", "jsm", "d", "ogt_auto_events", "ogt_1p_data_v2"],
+      // Claim Calculator events (claim_*) are never sent to analytics: they are
+      // dropped before the dataLayer (analytics.js), and only an
+      // allowlisted claim_* event with this set to true could be sent.
+      // Review each platform's restrictions first (legal services and
+      // health-related data); see docs/claim-calculator.md.
+      forwardClaimEvents: false,
     },
   };
 
