@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- CHALLENGER 04: Casting Call. Being featured is the hook; the $50 is secondary. -->
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="_shared/base.css">
+<style>
+  .ad { background: radial-gradient(800px 600px at 50% 40%, #1a2230 0%, #0b0f15 75%); color: #fff; }
+  .frame { position: absolute; left: 44px; right: 44px; top: 94px; bottom: 30px; }
+  .frame i { position: absolute; width: 54px; height: 54px; border-color: rgba(255,255,255,0.75); border-style: solid; border-width: 0; }
+  .frame i:nth-child(1) { left: 0; top: 0; border-left-width: 4px; border-top-width: 4px; }
+  .frame i:nth-child(2) { right: 0; top: 0; border-right-width: 4px; border-top-width: 4px; }
+  .frame i:nth-child(3) { left: 0; bottom: 0; border-left-width: 4px; border-bottom-width: 4px; }
+  .frame i:nth-child(4) { right: 0; bottom: 0; border-right-width: 4px; border-bottom-width: 4px; }
+  .rec { position: absolute; right: 90px; top: 130px; display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 800; letter-spacing: 0.14em; }
+  .rec b { width: 18px; height: 18px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 6px rgba(255,90,54,0.25); }
+  .col { position: absolute; left: 96px; right: 96px; top: 130px; bottom: 74px; display: flex; flex-direction: column; }
+  .wordmark { color: #fff; font-size: 32px; }
+  h1 { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; line-height: 0.94; margin-top: 40px; width: 820px; --fill-max: 190; }
+  h1 .accent { color: var(--orange); }
+  .sub { font-size: 28px; font-weight: 500; color: #c9d3df; line-height: 1.32; margin-top: 24px; max-width: 840px; }
+  .inc { display: flex; align-items: center; gap: 22px; margin-top: 30px; }
+  .gc { --w: 150px; }
+  .inc p { font-size: 27px; font-weight: 700; } .inc p em { font-style: normal; color: var(--orange); }
+  .row { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 30px; }
+  .cta { background: var(--orange); color: #fff; border-radius: 999px; font-size: 32px; padding: 22px 46px; flex: none; }
+  .disclaimer { font-size: 17.5px; color: rgba(213,223,234,0.8); text-wrap: initial; }
+</style></head><body><div class="ad"><div class="ribbon" data-copy="ribbon"></div>
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
+  <div class="rec"><b></b><span data-copy="rec"></span></div>
+  <div class="col">
+    <span class="wordmark" data-fit="logo">Crash<b>2</b>Claim</span>
+    <h1 data-copy="headline" data-fill data-fit="headline"></h1>
+    <p class="sub" data-copy="sub" data-fit="sub"></p>
+    <div class="inc" data-fit="incentive"><div data-card="amazon"></div><p data-copy="incentive"></p></div>
+    <div class="row" data-fit="footer"><span class="cta"><span data-copy="cta"></span></span><p class="disclaimer" data-disclaimer="amazon"></p></div>
+  </div>
+</div><script src="_shared/ad.js"></script></body></html>

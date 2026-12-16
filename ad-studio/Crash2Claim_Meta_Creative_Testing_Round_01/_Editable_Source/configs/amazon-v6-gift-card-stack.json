@@ -1,0 +1,16 @@
+{
+  "id": "AMAZON V6",
+  "name": "Gift Card Stack",
+  "template": "amazon-v6-gift-card-stack.html",
+  "folder": "05_Amazon_V6_GiftCardStack",
+  "file_name": "C2C_Amazon_V6_GiftCardStack",
+  "copy": {
+    "kicker": "SHARE YOUR STORY",
+    "amount_big": "$50",
+    "label": "AMAZON\nGIFT CARD",
+    "badge": "card per published story",
+    "sub": "One short recorded interview.",
+    "cta": "APPLY NOW",
+    "disclosure": "One $50 gift card per published story."
+  }
+}

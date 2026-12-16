@@ -1,0 +1,14 @@
+{
+  "id": "AMAZON V4",
+  "name": "Accident Photo",
+  "template": "amazon-v4-accident-photo.html",
+  "folder": "03_Amazon_V4_AccidentPhoto",
+  "file_name": "C2C_Amazon_V4_AccidentPhoto",
+  "copy": {
+    "headline": "Every crash\nhas a story.\n[[Share yours.]]",
+    "offer_1": "[[$50]] Amazon\ngift card",
+    "offer_2": "For published stories",
+    "cta": "APPLY NOW",
+    "disclosure": "Gift card for published stories only. Recorded interview required. Illustrative photo, not a participant."
+  }
+}

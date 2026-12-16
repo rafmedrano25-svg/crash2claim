@@ -1,0 +1,13 @@
+{
+  "id": "CHALLENGER 05", "name": "Time Commitment", "status": "Uses the current $50 Amazon offer; concept for review",
+  "template": "challenger-05-time-commitment.html", "folder": "06_Future_Challengers",
+  "file_name": "C2C_Challenger05_TimeCommitment_MOCKUP", "sizes": ["1x1"],
+  "copy": {
+    "ribbon": "Concept mockup · For review · Not for launch",
+    "headline": "5–7 minutes.\nOne real story.\n[[$50 if published.]]",
+    "steps": ["Apply", "Record your interview", "Receive $50 if published"],
+    "card_note": "The $50 is an Amazon gift card,\ngiven only for published stories.",
+    "cta": "APPLY NOW",
+    "disclosure": "Not every story is selected."
+  }
+}

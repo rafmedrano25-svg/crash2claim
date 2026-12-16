@@ -1,0 +1,13 @@
+{
+  "id": "CHALLENGER 02", "name": "Target", "status": "Proposed offer, pending business approval",
+  "template": "challenger-02-target.html", "folder": "06_Future_Challengers",
+  "file_name": "C2C_Challenger02_Target_MOCKUP", "sizes": ["1x1"],
+  "copy": {
+    "ribbon": "Concept mockup · Offer pending approval · Not for launch",
+    "kicker": "SHARE YOUR STORY.",
+    "label": "$50 TARGET GIFT CARD",
+    "sub": "For each published story. One short recorded interview.",
+    "cta": "APPLY NOW",
+    "disclosure": "Gift card for published stories only."
+  }
+}

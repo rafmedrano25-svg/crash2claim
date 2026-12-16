@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!-- AMAZON V3: Dark Background. Navy field, oversized orange $50, tilted card, orange CTA. -->
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="_shared/base.css">
+<style>
+  body { background: var(--navy); color: #fff; }
+  .ad { background: radial-gradient(700px 520px at 78% 52%, rgba(255,90,54,0.30), rgba(255,90,54,0) 70%), linear-gradient(160deg, #143457 0%, #0f2540 45%, #0a1a2e 100%); }
+  .wordmark { color: #fff; position: absolute; }
+  .head { position: absolute; }
+  .kicker { font-weight: 850; letter-spacing: 0.02em; line-height: 1.02; color: #fff; }
+  .amt { font-weight: 900; color: var(--orange); letter-spacing: -0.05em; line-height: 0.98; }
+  .label { font-weight: 800; letter-spacing: 0.07em; color: #fff; line-height: 1.05; }
+  .cardwrap { position: absolute; transform: rotate(-9deg); }
+  .cardwrap .gc-face { box-shadow: 0 0.1em 0.2em rgba(0,0,0,0.4), 0 0.9em 2em rgba(0,0,0,0.55), 0 0 3em rgba(255,90,54,0.25); }
+  .foot { position: absolute; }
+  .sub { font-weight: 500; color: #d5dfea; line-height: 1.3; }
+  .cta { background: var(--orange); color: #fff; border-radius: 999px; box-shadow: 0 14px 34px rgba(255,90,54,0.4); }
+  .disclaimer { color: rgba(213,223,234,0.8); }
+
+  .s-1x1 .wordmark { left: 72px; top: 62px; font-size: 36px; }
+  .s-1x1 .head { left: 72px; top: 150px; width: 490px; }
+  .s-1x1 .kicker { font-size: 58px; }
+  .s-1x1 .amt { font-size: 250px; margin-top: 6px; }
+  .s-1x1 .label { font-size: 44px; }
+  .s-1x1 .cardwrap { left: 615px; top: 300px; } .s-1x1 .gc { --w: 420px; }
+  .s-1x1 .foot { left: 72px; right: 72px; bottom: 44px; }
+  .s-1x1 .sub { font-size: 30px; max-width: 620px; }
+  .s-1x1 .cta { font-size: 38px; padding: 28px 64px; margin-top: 30px; }
+  .s-1x1 .disclaimer { font-size: 20px; margin-top: 22px; text-wrap: initial; }
+
+  .s-4x5 .wordmark { left: 76px; top: 70px; font-size: 40px; }
+  .s-4x5 .head { left: 76px; top: 170px; right: 76px; }
+  .s-4x5 .kicker { font-size: 68px; }
+  .s-4x5 .amt { font-size: 270px; margin-top: 6px; }
+  .s-4x5 .label { font-size: 54px; }
+  .s-4x5 .cardwrap { left: 470px; top: 700px; } .s-4x5 .gc { --w: 470px; }
+  .s-4x5 .foot { left: 76px; right: 76px; bottom: 50px; }
+  .s-4x5 .sub { font-size: 34px; max-width: 760px; }
+  .s-4x5 .cta { font-size: 42px; padding: 30px 0; margin-top: 34px; width: 100%; }
+  .s-4x5 .disclaimer { font-size: 21px; margin-top: 22px; text-wrap: initial; }
+
+  .s-9x16 .wordmark { left: 76px; top: 290px; font-size: 42px; }
+  .s-9x16 .head { left: 76px; right: 76px; top: 370px; }
+  .s-9x16 .kicker { font-size: 74px; }
+  .s-9x16 .amt { font-size: 300px; margin-top: 4px; }
+  .s-9x16 .label { font-size: 54px; }
+  .s-9x16 .cardwrap { left: 50%; top: 950px; margin-left: -200px; } .s-9x16 .gc { --w: 470px; }
+  .s-9x16 .foot { left: 76px; right: 76px; bottom: 350px; }
+  .s-9x16 .sub { font-size: 34px; }
+  .s-9x16 .cta { font-size: 44px; padding: 30px 0; margin-top: 26px; width: 100%; }
+  .s-9x16 .disclaimer { font-size: 22px; margin-top: 18px; text-wrap: initial; }
+</style></head><body>
+<div class="ad">
+  <span class="wordmark" data-fit="logo">Crash<b>2</b>Claim</span>
+  <div class="head" data-fit="headline">
+    <div class="kicker" data-copy="kicker"></div>
+    <div class="amt" data-copy="amount_big"></div>
+    <div class="label" data-copy="label"></div>
+  </div>
+  <div class="cardwrap" data-fit="card"><div data-card="amazon"></div></div>
+  <div class="foot" data-fit="foot">
+    <p class="sub" data-copy="sub"></p>
+    <span class="cta"><span data-copy="cta"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    <p class="disclaimer" data-disclaimer="amazon"></p>
+  </div>
+</div>
+<script src="_shared/ad.js"></script>
+</body></html>

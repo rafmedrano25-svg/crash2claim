@@ -1,0 +1,52 @@
+/* Crash2Claim recruitment ads, round 01: shared tokens, fonts and the gift card.
+   Sizes: body.s-1x1 (1080x1080), body.s-4x5 (1080x1350), body.s-9x16 (1080x1920). */
+@font-face { font-family: "Inter"; font-weight: 100 900; src: url("../../assets/fonts/inter-var.woff2") format("woff2"); }
+@font-face { font-family: "Anton"; font-weight: 400; src: url("../../assets/fonts/anton.woff2") format("woff2"); }
+@font-face { font-family: "Caveat"; font-weight: 600; src: url("../../assets/fonts/caveat-600.woff2") format("woff2"); }
+
+:root {
+  /* brand: navy/orange from the site's styles-site.css; light blue from the control background */
+  --navy: #0f2540;
+  --navy-2: #16324f;
+  --orange: #ff5a36;
+  --orange-dark: #e8482a;
+  --control-bg: #eaf0f7;
+  --ink: #0f2540;
+  --grey: #4a5668;
+  --white: #ffffff;
+  --sans: "Inter", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; overflow: hidden; -webkit-font-smoothing: antialiased; }
+body { position: relative; font-family: var(--sans); color: var(--ink); }
+body.s-1x1 { height: 1080px; } body.s-4x5 { height: 1350px; } body.s-9x16 { height: 1920px; }
+.ad { position: absolute; inset: 0; overflow: hidden; }
+.s-1x1 [data-size]:not([data-size~="1x1"]), .s-4x5 [data-size]:not([data-size~="4x5"]), .s-9x16 [data-size]:not([data-size~="9x16"]) { display: none !important; }
+
+.wordmark { font-weight: 800; letter-spacing: -0.025em; line-height: 1; white-space: nowrap; }
+.wordmark b { color: var(--orange); font-weight: 800; }
+.accent { color: var(--orange); font-style: inherit; }
+.cta { display: inline-flex; align-items: center; justify-content: center; gap: 0.5em; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1; white-space: nowrap; }
+.cta svg { width: 0.9em; height: 0.9em; flex: none; }
+.disclaimer { font-weight: 500; line-height: 1.35; text-wrap: balance; }
+
+/* ---- gift card (built by ad.js from campaign.json "cards") ---------------
+   Set the size with --w on the .gc element. If a card has an "image"
+   (official artwork), that image is shown instead of the generic face. */
+.gc { --w: 500px; position: relative; width: var(--w); height: calc(var(--w) / 1.586); font-size: calc(var(--w) / 10); flex: none; }
+.gc-face { position: absolute; inset: 0; border-radius: 0.5em; overflow: hidden; color: #fff;
+  box-shadow: 0 0.06em 0.1em rgba(0,0,0,0.18), 0 0.5em 1.1em rgba(10,20,40,0.28), 0 1.4em 2.6em rgba(10,20,40,0.22); }
+.gc-face::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0.025em rgba(255,255,255,0.22); pointer-events: none; z-index: 3; }
+.gc-face::after { content: ""; position: absolute; inset: -20%; background: linear-gradient(112deg, transparent 32%, rgba(255,255,255,0.16) 44%, rgba(255,255,255,0.04) 52%, transparent 60%); z-index: 2; pointer-events: none; }
+.gc-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gc-top { position: absolute; left: 7%; top: 9%; font-size: 0.32em; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.8; }
+.gc-amt { position: absolute; left: 6.4%; top: 27%; font-size: 1.9em; font-weight: 850; letter-spacing: -0.035em; line-height: 1; }
+.gc-brand { position: absolute; left: 7%; bottom: 9%; font-size: 0.5em; font-weight: 750; letter-spacing: 0.01em; }
+.gc-bar { position: absolute; right: 7%; bottom: 11.5%; width: 1.1em; height: 0.16em; border-radius: 0.1em; }
+.gc-icon { position: absolute; right: 7%; top: 8%; width: 0.8em; height: 0.8em; opacity: 0.9; }
+
+[hidden] { display: none !important; }
+
+/* review ribbon on challenger mockups: keeps unapproved offers from being mistaken for live ads */
+.ribbon { position: absolute; left: 0; right: 0; top: 0; height: 50px; z-index: 50; display: flex; align-items: center; justify-content: center; gap: 14px;
+  background: repeating-linear-gradient(-45deg, #ffd23f 0 22px, #ffc61a 22px 44px); color: #0f2540; font-weight: 800; font-size: 19px; letter-spacing: 0.12em; text-transform: uppercase; }

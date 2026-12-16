@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!-- AMAZON V4: Accident Photo. Non-graphic damaged-vehicle photo with overlay headline,
+     white incentive sheet below (card + "$50 for published stories"), orange CTA. -->
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="_shared/base.css">
+<style>
+  body { background: #fff; }
+  .photo { position: absolute; left: 0; top: 0; width: 1080px; object-fit: cover; filter: saturate(0.9) contrast(1.04); }
+  .shade { position: absolute; left: 0; top: 0; width: 1080px; background: linear-gradient(180deg, rgba(10,26,46,0.55) 0%, rgba(10,26,46,0) 24%, rgba(10,26,46,0) 40%, rgba(10,26,46,0.9) 100%); }
+  .wordmark { position: absolute; color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,0.45); }
+  .tag { position: absolute; font-weight: 600; color: rgba(255,255,255,0.85); text-shadow: 0 1px 8px rgba(0,0,0,0.6); }
+  h1 { position: absolute; font-weight: 900; text-transform: uppercase; letter-spacing: -0.025em; line-height: 0.98; color: #fff; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; }
+  .inner { position: absolute; display: flex; flex-direction: column; }
+  .offer { display: flex; align-items: center; }
+  .offer .t1 { font-weight: 900; color: var(--navy); letter-spacing: -0.02em; line-height: 1; }
+  .offer .t1 em { font-style: normal; color: var(--orange); }
+  .offer .t2 { font-weight: 700; color: var(--grey); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 0.4em; }
+  .cta { background: var(--orange); color: #fff; border-radius: 14px; width: 100%; box-shadow: 0 10px 24px rgba(255,90,54,0.3); }
+  .disclaimer { color: #4a5668; text-wrap: initial; }
+
+  .s-1x1 .photo, .s-1x1 .shade { height: 640px; } .s-1x1 .photo { object-position: 50% 30%; }
+  .s-1x1 .wordmark { left: 64px; top: 52px; font-size: 36px; }
+  .s-1x1 h1 { left: 64px; right: 64px; top: 382px; font-size: 76px; }
+  .s-1x1 .sheet { top: 640px; }
+  .s-1x1 .inner { left: 64px; right: 64px; top: 676px; bottom: 34px; justify-content: space-between; }
+  .s-1x1 .offer { gap: 34px; } .s-1x1 .gc { --w: 250px; }
+  .s-1x1 .offer .t1 { font-size: 50px; } .s-1x1 .offer .t2 { font-size: 22px; }
+  .s-1x1 .cta { font-size: 38px; padding: 24px 0; }
+  .s-1x1 .disclaimer { font-size: 19px; margin-top: -14px; }
+
+  .s-4x5 .photo, .s-4x5 .shade { height: 820px; } .s-4x5 .photo { object-position: 50% 25%; }
+  .s-4x5 .wordmark { left: 70px; top: 60px; font-size: 40px; }
+  .s-4x5 h1 { left: 70px; right: 70px; top: 486px; font-size: 98px; }
+  .s-4x5 .sheet { top: 820px; }
+  .s-4x5 .inner { left: 70px; right: 70px; top: 864px; bottom: 44px; justify-content: space-between; }
+  .s-4x5 .offer { gap: 38px; } .s-4x5 .gc { --w: 280px; }
+  .s-4x5 .offer .t1 { font-size: 56px; } .s-4x5 .offer .t2 { font-size: 24px; }
+  .s-4x5 .cta { font-size: 42px; padding: 28px 0; }
+  .s-4x5 .disclaimer { font-size: 20px; margin-top: -12px; }
+
+  .s-9x16 .photo, .s-9x16 .shade { height: 1120px; } .s-9x16 .photo { object-position: 40% 20%; }
+  .s-9x16 .wordmark { right: 72px; top: 286px; font-size: 42px; }
+  .s-9x16 h1 { left: 72px; right: 72px; top: 750px; font-size: 104px; }
+  .s-9x16 .sheet { top: 1120px; }
+  .s-9x16 .inner { left: 72px; right: 72px; top: 1160px; bottom: 344px; justify-content: space-between; }
+  .s-9x16 .offer { gap: 36px; } .s-9x16 .gc { --w: 270px; }
+  .s-9x16 .offer .t1 { font-size: 54px; } .s-9x16 .offer .t2 { font-size: 24px; }
+  .s-9x16 .cta { font-size: 42px; padding: 28px 0; }
+  .s-9x16 .disclaimer { font-size: 21px; margin-top: -10px; }
+</style></head><body>
+<div class="ad">
+  <img class="photo" src="../assets/images/illustrative-driver.jpg" alt="">
+  <div class="shade"></div>
+  <span class="wordmark" data-fit="logo">Crash<b>2</b>Claim</span>
+  <h1 data-copy="headline" data-fit="headline"></h1>
+  <div class="sheet"></div>
+  <div class="inner">
+    <div class="offer" data-fit="offer">
+      <div data-card="amazon"></div>
+      <div><div class="t1" data-copy="offer_1"></div><div class="t2" data-copy="offer_2"></div></div>
+    </div>
+    <span class="cta" data-fit="cta"><span data-copy="cta"></span></span>
+    <p class="disclaimer" data-disclaimer="amazon" data-fit="disclosure"></p>
+  </div>
+</div>
+<script src="_shared/ad.js"></script>
+</body></html>

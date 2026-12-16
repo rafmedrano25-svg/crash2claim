@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!-- AMAZON V6: Gift Card Stack. One hero card in 3D perspective on a soft-focus stack,
+     oversized type, explicit "one card per published story" badge. -->
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="_shared/base.css">
+<style>
+  body { background: #f3f6fa; }
+  .ad { background: radial-gradient(900px 520px at 50% 64%, #ffffff 0%, rgba(255,255,255,0) 70%), linear-gradient(180deg, #f6f8fb 0%, #e8eef5 100%); }
+  .col { position: absolute; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .wordmark { color: var(--navy); }
+  .kicker { font-weight: 900; color: var(--navy); letter-spacing: -0.01em; line-height: 1; }
+  .lock { display: flex; align-items: center; justify-content: center; }
+  .lock .amt { font-weight: 900; color: var(--orange); letter-spacing: -0.05em; line-height: 0.9; }
+  .lock .lbl { text-align: left; font-weight: 900; color: var(--navy); line-height: 0.95; letter-spacing: -0.01em; }
+  .stage { position: relative; perspective: 1600px; }
+  .stack { position: relative; transform-style: preserve-3d; transform: rotateX(28deg) rotateZ(-8deg); }
+  .stack .ghost { position: absolute; left: 0; top: 0; filter: blur(1.2px) brightness(0.92); }
+  .stack .ghost.g1 { transform: translate3d(-9%, 10%, -40px) rotateZ(-9deg); opacity: 0.8; }
+  .stack .ghost.g2 { transform: translate3d(10%, 15%, -80px) rotateZ(8deg); opacity: 0.6; filter: blur(2px) brightness(0.88); }
+  .stack .hero { position: relative; }
+  .stack .hero .gc-face { box-shadow: 0 0.05em 0.1em rgba(0,0,0,0.25), 0 0.8em 1.6em rgba(15,37,64,0.35), 0 1.8em 3em rgba(15,37,64,0.25); }
+  .floor { position: absolute; left: 10%; right: 10%; bottom: -12%; height: 18%; border-radius: 50%; background: radial-gradient(closest-side, rgba(15,37,64,0.28), rgba(15,37,64,0)); filter: blur(10px); }
+  .badge { display: inline-flex; align-items: center; gap: 0.5em; font-weight: 800; color: var(--navy); background: #fff; border: 2.5px solid var(--orange); border-radius: 999px; box-shadow: 0 8px 20px rgba(15,37,64,0.1); }
+  .badge b { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--orange); color: #fff; font-size: 0.9em; }
+  .sub { font-weight: 600; color: var(--grey); }
+  .cta { background: var(--orange); color: #fff; border-radius: 999px; width: 100%; box-shadow: 0 14px 30px rgba(255,90,54,0.35); }
+  .disclaimer { color: #3f4a5a; }
+
+  .s-1x1 .col { left: 80px; right: 80px; top: 54px; bottom: 34px; justify-content: space-between; }
+  .s-1x1 .wordmark { font-size: 34px; }
+  .s-1x1 .kicker { font-size: 56px; }
+  .s-1x1 .lock { gap: 22px; } .s-1x1 .lock .amt { font-size: 160px; } .s-1x1 .lock .lbl { font-size: 52px; }
+  .s-1x1 .gc { --w: 370px; }
+  .s-1x1 .badge { font-size: 25px; padding: 10px 22px 10px 12px; margin-top: 46px; }
+  .s-1x1 .sub { font-size: 29px; }
+  .s-1x1 .cta { font-size: 38px; padding: 26px 0; }
+  .s-1x1 .disclaimer { font-size: 20px; margin-top: 12px; }
+
+  .s-4x5 .col { left: 84px; right: 84px; top: 64px; bottom: 44px; justify-content: space-between; }
+  .s-4x5 .wordmark { font-size: 38px; }
+  .s-4x5 .kicker { font-size: 72px; }
+  .s-4x5 .lock { gap: 24px; } .s-4x5 .lock .amt { font-size: 200px; } .s-4x5 .lock .lbl { font-size: 62px; }
+  .s-4x5 .gc { --w: 520px; }
+  .s-4x5 .badge { font-size: 27px; padding: 11px 24px 11px 13px; margin-top: 60px; }
+  .s-4x5 .sub { font-size: 32px; }
+  .s-4x5 .cta { font-size: 42px; padding: 30px 0; }
+  .s-4x5 .disclaimer { font-size: 21px; margin-top: 14px; }
+
+  .s-9x16 .col { left: 84px; right: 84px; top: 280px; bottom: 346px; justify-content: space-between; }
+  .s-9x16 .wordmark { font-size: 40px; }
+  .s-9x16 .kicker { font-size: 76px; }
+  .s-9x16 .lock { gap: 24px; } .s-9x16 .lock .amt { font-size: 210px; } .s-9x16 .lock .lbl { font-size: 64px; }
+  .s-9x16 .gc { --w: 560px; }
+  .s-9x16 .badge { font-size: 28px; padding: 11px 24px 11px 13px; margin-top: 64px; }
+  .s-9x16 .sub { font-size: 33px; }
+  .s-9x16 .cta { font-size: 44px; padding: 30px 0; }
+  .s-9x16 .disclaimer { font-size: 22px; margin-top: 16px; }
+</style></head><body>
+<div class="ad"><div class="col">
+  <span class="wordmark" data-fit="logo">Crash<b>2</b>Claim</span>
+  <div data-fit="headline">
+    <div class="kicker" data-copy="kicker"></div>
+    <div class="lock"><span class="amt" data-copy="amount_big"></span><span class="lbl" data-copy="label"></span></div>
+  </div>
+  <div class="stage" data-fit="card" data-3d>
+    <div class="floor"></div>
+    <div class="stack">
+      <div class="ghost g1" data-card="amazon"></div>
+      <div class="ghost g2" data-card="amazon"></div>
+      <div class="hero" data-card="amazon"></div>
+    </div>
+  </div>
+  <span class="badge" data-fit="badge"><b>1</b><span data-copy="badge"></span></span>
+  <p class="sub" data-copy="sub" data-fit="sub"></p>
+  <div style="width:100%" data-fit="cta-block">
+    <span class="cta"><span data-copy="cta"></span></span>
+    <p class="disclaimer" data-disclaimer="amazon"></p>
+  </div>
+</div></div>
+<script src="_shared/ad.js"></script>
+</body></html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!-- AMAZON V5: Native Social. Plain off-white "call for stories" post, natural type,
+     one handwritten accent, subtle branding. No platform UI, no engagement counts. -->
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="_shared/base.css">
+<style>
+  body { background: #fbf8f2; }
+  .ad { background: #fbf8f2; }
+  .col { position: absolute; display: flex; flex-direction: column; }
+  .by { display: flex; align-items: center; gap: 14px; color: #6b7380; font-weight: 550; }
+  .by .wordmark { color: var(--navy); }
+  .by i { width: 5px; height: 5px; border-radius: 50%; background: #b9bfc8; }
+  h1 { font-weight: 760; color: #15202e; letter-spacing: -0.035em; line-height: 1.04; }
+  h1 .accent { color: inherit; position: relative; white-space: nowrap; }
+  h1 .accent::after { content: ""; position: absolute; left: -4%; right: -4%; bottom: -0.06em; height: 0.2em;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 24' preserveAspectRatio='none'><path d='M3 15 C 40 6, 90 5, 196 9 M 12 20 C 60 13, 120 12, 188 16' fill='none' stroke='%23ff5a36' stroke-width='5' stroke-linecap='round'/></svg>") no-repeat center / 100% 100%; }
+  .list { list-style: none; }
+  .list li { display: flex; gap: 0.6em; color: #2b3644; font-weight: 520; line-height: 1.25; }
+  .list li::before { content: ""; flex: none; width: 0.42em; height: 0.42em; margin-top: 0.42em; border-radius: 50%; background: var(--orange); }
+  .list b { font-weight: 750; color: #15202e; }
+  .cardzone { position: absolute; }
+  .cardzone { transform: rotate(5deg); }
+  .row { display: flex; align-items: center; gap: 28px; }
+  .cta { background: var(--navy); color: #fff; border-radius: 12px; }
+  .disclaimer { color: #5d6470; text-wrap: initial; }
+
+  .s-1x1 .col { left: 72px; right: 72px; top: 64px; bottom: 40px; }
+  .s-1x1 .by { font-size: 22px; } .s-1x1 .by .wordmark { font-size: 28px; }
+  .s-1x1 h1 { font-size: 80px; margin-top: 44px; }
+  .s-1x1 .list { margin-top: 44px; width: 520px; } .s-1x1 .list li { font-size: 31px; } .s-1x1 .list li + li { margin-top: 18px; }
+  .s-1x1 .cardzone { left: 640px; top: 560px; } .s-1x1 .gc { --w: 330px; }
+  .s-1x1 .cta { font-size: 34px; padding: 26px 48px; margin-top: auto; align-self: flex-start; }
+  .s-1x1 .disclaimer { font-size: 19px; margin-top: 22px; }
+
+  .s-4x5 .col { left: 76px; right: 76px; top: 76px; bottom: 50px; }
+  .s-4x5 .by { font-size: 23px; } .s-4x5 .by .wordmark { font-size: 30px; }
+  .s-4x5 h1 { font-size: 92px; margin-top: 54px; }
+  .s-4x5 .list { margin-top: 50px; } .s-4x5 .list li { font-size: 34px; } .s-4x5 .list li + li { margin-top: 20px; }
+  .s-4x5 .cardzone { left: 50%; margin-left: -230px; top: 700px; } .s-4x5 .gc { --w: 460px; }
+  .s-4x5 .cta { font-size: 38px; padding: 28px 54px; margin-top: auto; align-self: flex-start; }
+  .s-4x5 .disclaimer { font-size: 20px; margin-top: 24px; }
+
+  .s-9x16 .col { left: 76px; right: 76px; top: 290px; bottom: 344px; }
+  .s-9x16 .by { font-size: 24px; } .s-9x16 .by .wordmark { font-size: 32px; }
+  .s-9x16 h1 { font-size: 98px; margin-top: 60px; }
+  .s-9x16 .list { margin-top: 54px; } .s-9x16 .list li { font-size: 37px; } .s-9x16 .list li + li { margin-top: 22px; }
+  .s-9x16 .cardzone { left: 50%; margin-left: -230px; top: 990px; } .s-9x16 .gc { --w: 460px; }
+  .s-9x16 .cta { font-size: 40px; padding: 30px 0; margin-top: auto; width: 100%; }
+  .s-9x16 .disclaimer { font-size: 21px; margin-top: 22px; }
+</style></head><body>
+<div class="ad">
+  <div class="col">
+    <div class="by" data-fit="byline"><span class="wordmark">Crash<b>2</b>Claim</span><i></i><span data-copy="byline"></span></div>
+    <h1 data-copy="headline" data-fit="headline"></h1>
+    <ul class="list" data-copy="points" data-fit="points"><template><li><span data-item="text"></span></li></template></ul>
+    <span class="cta" data-fit="cta"><span data-copy="cta"></span></span>
+    <p class="disclaimer" data-disclaimer="amazon" data-fit="disclosure"></p>
+  </div>
+  <div class="cardzone" data-fit="card"><div data-card="amazon"></div></div>
+</div>
+<script src="_shared/ad.js"></script>
+</body></html>

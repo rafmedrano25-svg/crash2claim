@@ -1,0 +1,18 @@
+{
+  "id": "AMAZON V3",
+  "name": "Dark Background",
+  "template": "amazon-v3-dark.html",
+  "folder": "02_Amazon_V3_DarkBackground",
+  "file_name": "C2C_Amazon_V3_DarkBackground",
+  "copy": {
+    "kicker": "SHARE YOUR\nCRASH STORY",
+    "kicker@9x16": "SHARE YOUR\nCRASH STORY",
+    "amount_big": "$50",
+    "label": "AMAZON\nGIFT CARD",
+    "label@9x16": "AMAZON GIFT CARD",
+    "label@4x5": "AMAZON GIFT CARD",
+    "sub": "Participate in a short recorded video interview.",
+    "cta": "APPLY NOW",
+    "disclosure": "Only published stories receive a gift card."
+  }
+}

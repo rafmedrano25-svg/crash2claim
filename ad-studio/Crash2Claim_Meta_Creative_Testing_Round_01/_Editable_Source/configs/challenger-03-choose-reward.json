@@ -1,0 +1,14 @@
+{
+  "id": "CHALLENGER 03", "name": "Choose Your Reward", "status": "Proposed offer, pending business approval",
+  "template": "challenger-03-choose-reward.html", "folder": "06_Future_Challengers",
+  "file_name": "C2C_Challenger03_ChooseYourReward_MOCKUP", "sizes": ["1x1"],
+  "copy": {
+    "ribbon": "Concept mockup · Offer pending approval · Not for launch",
+    "kicker": "SHARE YOUR STORY.",
+    "headline": "Pick your [[$50]] gift card.",
+    "one_tag": "ONE",
+    "one": "gift card of your choice per published story",
+    "cta": "APPLY NOW",
+    "disclosure": "Recorded interview required. Gift card for published stories only."
+  }
+}

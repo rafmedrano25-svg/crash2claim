@@ -1,0 +1,19 @@
+{
+  "_about": "Shared settings for every round-01 recruitment creative. Creative configs inherit this and override only what changes.",
+  "campaign": "Crash2Claim story recruitment (Meta Instant Form leads)",
+  "amount": "$50",
+  "sizes": ["1x1", "4x5", "9x16"],
+  "sponsor_note": {
+    "amazon": "Amazon is not a sponsor of this promotion.",
+    "walmart": "Walmart is not a sponsor of this promotion.",
+    "target": "Target is not a sponsor of this promotion.",
+    "choice": "Amazon, Walmart and the gas retailer are not sponsors of this promotion.",
+    "none": ""
+  },
+  "cards": {
+    "amazon": { "name": "Amazon", "label": "Gift Card", "bg": "linear-gradient(140deg, #3a3f47 0%, #15181d 48%, #0b0d10 100%)", "bar": "#ff9900", "image": "" },
+    "walmart": { "name": "Walmart", "label": "Gift Card", "bg": "linear-gradient(140deg, #1d8fe6 0%, #0071ce 50%, #005aa6 100%)", "bar": "#ffc220", "image": "" },
+    "target": { "name": "Target", "label": "Gift Card", "bg": "linear-gradient(140deg, #e3262b 0%, #cc0000 55%, #a30000 100%)", "bar": "#ffffff", "image": "" },
+    "gas": { "name": "Gas", "label": "Gift Card", "bg": "linear-gradient(140deg, #2f8a5b 0%, #1f6f4a 55%, #15573a 100%)", "bar": "#ffd23f", "icon": "fuel", "image": "" }
+  }
+}

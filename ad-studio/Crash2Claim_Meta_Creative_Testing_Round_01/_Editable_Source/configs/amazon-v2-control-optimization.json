@@ -1,0 +1,15 @@
+{
+  "id": "AMAZON V2",
+  "name": "Control Optimization",
+  "template": "amazon-v2-control-optimization.html",
+  "folder": "01_Amazon_V2_ControlOptimization",
+  "file_name": "C2C_Amazon_V2_ControlOptimization",
+  "copy": {
+    "kicker": "SHARE YOUR STORY",
+    "amount_big": "$50",
+    "label": "AMAZON GIFT CARD",
+    "sub": "Share your car accident experience in a short recorded interview.",
+    "cta": "APPLY NOW",
+    "disclosure": "$50 Amazon gift card for published stories only."
+  }
+}

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- CHALLENGER 03: Choose your reward (Amazon / Walmart / Gas). Proposed offer. -->
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="_shared/base.css">
+<style>
+  .ad { background: linear-gradient(160deg, #143457 0%, #0f2540 50%, #0a1a2e 100%); color: #fff; }
+  .col { position: absolute; left: 70px; right: 70px; top: 96px; bottom: 36px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .wordmark { color: #fff; font-size: 34px; }
+  .kicker { font-size: 52px; font-weight: 850; margin-top: 30px; line-height: 1; }
+  .big { font-size: 80px; font-weight: 900; line-height: 1; letter-spacing: -0.02em; margin-top: 12px; }
+  .cards { display: flex; align-items: flex-start; justify-content: center; gap: 22px; margin-top: 70px; }
+  .opt { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .opt:nth-child(1) { transform: rotate(-4deg) translateY(10px); } .opt:nth-child(3) { transform: rotate(4deg) translateY(10px); }
+  .opt > span { font-size: 25px; font-weight: 700; color: #d5dfea; }
+  .gc { --w: 290px; }
+  .one { margin-top: 50px; font-size: 28px; font-weight: 700; color: #fff; display: inline-flex; gap: 12px; align-items: center; }
+  .one b { background: var(--orange); border-radius: 999px; padding: 6px 16px; font-size: 22px; letter-spacing: 0.08em; }
+  .cta { margin-top: auto; width: 100%; background: var(--orange); color: #fff; border-radius: 999px; font-size: 38px; padding: 26px 0; box-shadow: 0 14px 30px rgba(255,90,54,0.35); }
+  .disclaimer { font-size: 18.5px; color: rgba(213,223,234,0.82); margin-top: 16px; }
+</style></head><body><div class="ad"><div class="ribbon" data-copy="ribbon"></div>
+  <div class="col">
+    <span class="wordmark" data-fit="logo">Crash<b>2</b>Claim</span>
+    <div data-fit="headline"><div class="kicker" data-copy="kicker"></div><div class="big" data-copy="headline"></div></div>
+    <div class="cards" data-fit="cards" data-3d>
+      <div class="opt"><div data-card="amazon"></div><span>Amazon</span></div>
+      <div class="opt"><div data-card="walmart"></div><span>Walmart</span></div>
+      <div class="opt"><div data-card="gas"></div><span>Gas</span></div>
+    </div>
+    <div class="one" data-fit="one"><b data-copy="one_tag"></b><span data-copy="one"></span></div>
+    <span class="cta" data-fit="cta"><span data-copy="cta"></span></span>
+    <p class="disclaimer" data-disclaimer="choice" data-fit="disclosure"></p>
+  </div>
+</div><script src="_shared/ad.js"></script></body></html>

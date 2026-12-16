@@ -100,3 +100,10 @@ segs, _ = m.transcribe(audio_float32_16k, word_timestamps=True, language="en")
 Static image ads for Facebook and Instagram (six concepts × 1:1, 4:5 and 9:16 = 18 PNGs, plus
 contact sheets, the Meta copy deck and editable templates) live in [`static-ads/`](static-ads/README.md).
 They are rendered from HTML/CSS templates with Playwright and don't share code with the video pipeline.
+
+## Recruitment creative testing
+
+Static Meta ads for the story-recruitment ($50 Amazon gift card) campaign, Round 01: five Amazon variations ×
+three placements, five challenger mockups, comparison boards, ad copy and the testing strategy. They're in
+[`Crash2Claim_Meta_Creative_Testing_Round_01/`](Crash2Claim_Meta_Creative_Testing_Round_01/README.md).
+They're kept separate from `static-ads/` (the attorney-connection campaign).

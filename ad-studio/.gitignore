@@ -3,3 +3,5 @@ output/
 cache/
 __pycache__/
 *.pyc
+*.zip
+Crash2Claim_Meta_Creative_Testing_Round_01/_tests/
