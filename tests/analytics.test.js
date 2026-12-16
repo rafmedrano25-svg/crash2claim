@@ -128,6 +128,9 @@ t("no consent yet: GTM does not load, the banner shows, consent defaults to deni
   assert.strictEqual(def[2].analytics_storage, "denied");
   assert.strictEqual(def[2].ad_storage, "denied");
   assert.deepStrictEqual(Array.from(b.dl.find((m) => m["gtm.blocklist"])["gtm.blocklist"]), SITE.analytics.gtmBlocklist);
+  for (const name of ["customScripts", "nonGoogleScripts", "nonGooglePixels", "ogt_auto_events", "ogt_1p_data_v2"]) {
+    assert(SITE.analytics.gtmBlocklist.includes(name), "gtm.blocklist includes " + name);
+  }
 });
 
 t("declined: GTM never loads, no banner", () => {

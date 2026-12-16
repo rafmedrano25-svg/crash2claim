@@ -37,7 +37,7 @@ const VIDEO = require("./video-schema.js");
 const ROOT = path.join(__dirname, "..");
 const LIB = UI.library;
 const esc = UI.esc;
-const V = "20261216-1"; // asset cache-busting version
+const V = "20261216-2"; // asset cache-busting version
 // Netlify sets CONTEXT; only deploy previews show scheduled articles.
 const PREVIEW = process.env.CONTEXT === "deploy-preview";
 const ART_V = "20261215-1"; // styles-article.css (story pages with an article only)

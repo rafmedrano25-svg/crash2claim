@@ -19,7 +19,7 @@
      
      The context also includes `c2c_page_type` and `c2c_intake_page`.
    - **Consent Mode v2 defaults:** everything `denied` except `security_storage`.
-   - **`gtm.blocklist`** (`analytics.gtmBlocklist`): custom HTML, custom JavaScript, non-Google tags and pixels, and JavaScript and DOM variables can never run, whatever is added to the container later.
+   - **`gtm.blocklist`** (`analytics.gtmBlocklist`): custom HTML, custom JavaScript, non-Google tags and pixels, and JavaScript and DOM variables can never run, whatever is added to the container later. It also blocks the Google tag's own Enhanced Measurement (`ogt_auto_events`) and automatic user-provided data detection (`ogt_1p_data_v2`), as a backup to the GA4 Admin settings below, which must stay off.
 3. **Consent is opt-in.** A banner offers **Accept** and **Decline** with equal weight. **Cookie settings** in the footer reopens it.
    - The choice is stored in `localStorage` (`c2c_consent`, versioned by `analytics.consentVersion`).
    - Accepting sends `consent update analytics_storage: granted` and only then loads GTM. Ad consent stays `denied`.
@@ -166,7 +166,8 @@ Both triggers use the same three conditions. All three must be true, so a variab
    - Add others only as needed (the standard limit is 50).
 5. **Key events** (conversions): mark `estimate_completed`, `advertiser_click`, `commercial_cta_click` and `share_story_click` once they first appear. Add `application_submit_success` later, if you enable `/apply`.
 6. **Data filters:** add an internal-traffic filter for your own IP, if you like.
-7. **Never** enable User-ID or user-provided data collection.
+7. **Never** enable User-ID or user-provided data collection. Keep all three off: **Data collection → User-provided data collection**, and in **Data streams → Web → Configure tag settings**, **Allow user-provided data capabilities** (with any automatic detection).
+8. **Check that Google has applied these settings.** Google serves the Google tag's settings in `https://www.googletagmanager.com/gtag/js?id=G-WN35YGRGPP`. After changing them, that file should show `"vtp_enableScroll":false` (and the other `vtp_enable…` flags false) under `__ogt_auto_events`, and `"vtp_isAutoEnabled":false` / `"vtp_autoEmailEnabled":false` under `__ogt_1p_data_v2`, or those entries should be gone. The site's `gtm.blocklist` blocks both features as a backup, but the Admin settings are the main control.
 
 ## Testing
 1. **GTM Preview:** open `https://crash2claim.com/?gtm_debug=x` (Tag Assistant adds this for you). Then:

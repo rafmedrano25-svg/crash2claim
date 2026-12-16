@@ -22,7 +22,9 @@
  *     GA4 page_location / page_referrer settings in GTM.
  *   - gtm.blocklist (analytics.gtmBlocklist) stops custom HTML, custom
  *     JavaScript, non-Google tags and DOM-reading variables, whatever
- *     the GTM container holds.
+ *     the GTM container holds, plus the Google tag's own Enhanced
+ *     Measurement (ogt_auto_events) and automatic user-provided data
+ *     detection (ogt_1p_data_v2).
  *
  * Events
  *   story_card_click {story, placement}  story_page_view {story, status}

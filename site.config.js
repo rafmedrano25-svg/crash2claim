@@ -83,7 +83,11 @@
       // whatever the container holds: custom HTML/JavaScript, non-Google
       // tags (remove the nonGoogle* entries only after reviewing a
       // vetted tag such as Meta Pixel), JavaScript and DOM variables.
-      gtmBlocklist: ["customScripts", "customPixels", "nonGoogleScripts", "nonGooglePixels", "nonGoogleIframes", "j", "jsm", "d"],
+      // ogt_auto_events and ogt_1p_data_v2 are the Google tag's own
+      // Enhanced Measurement and automatic user-provided data (email,
+      // phone, address detection) features: blocked here as a backup to
+      // the GA4 Admin settings, which must also stay off.
+      gtmBlocklist: ["customScripts", "customPixels", "nonGoogleScripts", "nonGooglePixels", "nonGoogleIframes", "j", "jsm", "d", "ogt_auto_events", "ogt_1p_data_v2"],
     },
   };
 
