@@ -4,3 +4,5 @@ cache/
 __pycache__/
 *.pyc
 control/*.mp4
+participants/*/transcript_*.json
+participants/*/words_*.json
