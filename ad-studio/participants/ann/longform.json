@@ -1,6 +1,6 @@
 {
   "_note": "Ann long-form (16:9 YouTube). All times are seconds in the Zoom recording (speaker view and mixed audio share one clock). Each clip is Ann's own words, in the order shown; 'gap' is the pause before the clip.",
-  "out": "output/ann/Ann_Crash2Claim_Longform_v1.mp4",
+  "out": "output/ann/Ann_Crash2Claim_Longform.mp4",
   "video": "media/ann/ann_speaker_avo.mp4",
   "audio": "media/ann/ann_mix.m4a",
   "strip": [437, 0, 404, 720],

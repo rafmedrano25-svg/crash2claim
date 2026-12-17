@@ -154,10 +154,10 @@ def render_shot(cfg, seg, out, tmp, vis):
           + (f",tpad=start={hold}:start_mode=clone" if hold else ""))
     graph = (f"[0:v]{crop},{fg},eq=contrast=1.03:saturation=1.04,split[a][b];"
              f"[a]scale={fw}:{OH}:flags=lanczos,unsharp=5:5:0.35[fg];"
-             f"[b]scale={OW}:-2:flags=bilinear,crop={OW}:{OH},gblur=sigma=38,"
-             f"eq=brightness=-0.10:saturation=0.75[bl];"
+             f"[b]scale={OW}:-2:flags=bilinear,crop={OW}:{OH},gblur=sigma=60,"
+             f"eq=brightness=-0.16:saturation=0.6[bl];"
              f"color=c=0x0F2540:s={OW}x{OH}:r={fps}[navy];"
-             f"[bl][navy]blend=all_mode=normal:all_opacity=0.55:shortest=1[bg];"
+             f"[bl][navy]blend=all_mode=normal:all_opacity=0.68:shortest=1[bg];"
              f"[bg][fg]overlay=(W-w)/2:0:shortest=1,format=yuv420p[v]")
     run(["ffmpeg", "-nostdin", "-v", "error", "-y", *src, "-filter_complex", graph, "-map", "[v]",
          "-frames:v", str(seg["n"]), "-r", str(fps), "-c:v", "libx264", "-preset", "medium",
@@ -222,14 +222,22 @@ def lower_third(cfg, path):
     im = Image.new("RGBA", (OW, OH), (0, 0, 0, 0))
     name = O.text_img(lt["name"], 64, 800)
     line = O.text_img(lt["line"], 30, 600, fill=(225, 232, 242))
-    w = max(name.width, line.width) + 80
+    w = max(name.width, line.width) + 110
     panel = O.pill(w, 160, C.NAVY, radius=14).copy()
     panel.putalpha(panel.getchannel("A").point(lambda v: int(v * 0.88)))
     x0, y0 = 150, OH - 300
-    im.alpha_composite(O.with_shadow(panel, radius=16, opacity=0.35), (x0 - 16, y0 - 12))
-    im.alpha_composite(O.pill(8, 112, C.ORANGE, radius=4), (x0 + 26, y0 + 24))
-    im.alpha_composite(name, (x0 + 52, y0 + 16))
-    im.alpha_composite(line, (x0 + 54, y0 + 16 + name.height + 2))
+    sh = Image.new("RGBA", (OW, OH), (0, 0, 0, 0))
+    sh.alpha_composite(O.pill(w, 160, C.INK, radius=14), (x0, y0 + 6))
+    sh.putalpha(sh.getchannel("A").point(lambda v: int(v * 0.35)))
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(14)))
+    im.alpha_composite(panel, (x0, y0))
+    bb_n, bb_l = name.getbbox(), line.getbbox()
+    gap = 10
+    block = (bb_n[3] - bb_n[1]) + gap + (bb_l[3] - bb_l[1])
+    top = y0 + (160 - block) // 2
+    im.alpha_composite(O.pill(8, block + 8, C.ORANGE, radius=4), (x0 + 28, top - 4))
+    im.alpha_composite(name, (x0 + 56, top - bb_n[1]))
+    im.alpha_composite(line, (x0 + 58, top + (bb_n[3] - bb_n[1]) + gap - bb_l[1]))
     im.save(path)
 
 
@@ -300,7 +308,14 @@ def build_audio(cfg, seq, total, out_wav, tmp):
     ln2 = (f"{ln}:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}"
            f":measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true")
     run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", pre,
-         "-af", f"{ln2},aresample={SR}", "-ac", "2", "-c:a", "pcm_s24le", out_wav])
+         "-af", f"{ln2},aresample={SR}", "-ac", "2", "-c:a", "pcm_s24le", out_wav + ".pre.wav"])
+    m = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", out_wav + ".pre.wav", "-af", "ebur128=peak=true",
+                        "-f", "null", "-"], capture_output=True, text=True).stderr
+    i_now = float(m[m.rindex("I:"):].split()[1])
+    tp_now = float(m[m.rindex("Peak:"):].split()[1])
+    gain = min(-14.0 - i_now, -1.5 - tp_now)                    # reach -14 LUFS without passing -1.5 dBTP
+    run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", out_wav + ".pre.wav", "-af", f"volume={gain:.2f}dB",
+         "-c:a", "pcm_s24le", out_wav])
 
 
 # ---- main ------------------------------------------------------------------------
