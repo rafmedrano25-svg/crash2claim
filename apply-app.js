@@ -36,6 +36,10 @@
   // ?incentive=1, a paid-ad click ID (fbclid, gclid, ttclid, msclkid),
   // a paid-social utm_source, or a paid utm_medium. Remembered for the
   // browser session. Does not change any answer, field or payload.
+  // What this applicant was shown at the opening step (defaults to the
+  // campaign version if, unexpectedly, it was never set).
+  function incentiveShown() { return STATE.answers.incentive_terms_shown !== false; }
+
   function isIncentiveApplicant() {
     var KEY = "c2c_incentive";
     try { if (sessionStorage.getItem(KEY) === "1") return true; } catch (e) {}
@@ -136,6 +140,10 @@
     applicantId: null,
     webhookWarning: false,
     answers: {
+      // true/false once the opening step renders: whether this applicant
+      // saw the paid-campaign incentive terms. Internal only (picks the
+      // consent text and record); not a Sheet column.
+      incentive_terms_shown: null,
       payment_intent: "",
       first_name: "",
       is_18: null, // derived from date_of_birth as of this revision — see bindQ2()
@@ -677,6 +685,24 @@
   // 2x2 icon grid, 4 options (an intentional exception to the
   // 2–3 option guideline used everywhere else in this application).
   function qPaymentIntentTemplate() {
+    // Decided once per visit to this step and kept on STATE so Q8, the
+    // consent step, the stored consent record and the thank-you screen
+    // all match what this applicant was shown.
+    STATE.answers.incentive_terms_shown = isIncentiveApplicant();
+    if (!STATE.answers.incentive_terms_shown) {
+      // Organic visitors: neutral start screen, no compensation copy.
+      // Same step, same TrustedForm start point (see bindQPaymentIntent),
+      // payment_intent stays blank. Campaign recruits whose link lost
+      // its tracking can switch to the campaign version here.
+      return (
+        '<p class="apply-question">Let\'s begin.</p>' +
+        '<p class="apply-subtext">A few short questions about you and your accident. It takes about two minutes.</p>' +
+        '<div class="apply-step-actions">' +
+        '<button type="button" class="apply-btn apply-btn-primary" id="qBeginBtn">Let\'s Begin</button>' +
+        "</div>" +
+        '<p class="apply-subtext" style="margin-top:14px;font-size:14px;">Responding to one of our recruitment ads? <button type="button" id="qCampaignLink" style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;">Continue here</button></p>'
+      );
+    }
     var optionsHtml = PAYMENT_INTENT_OPTIONS.map(function (opt, i) {
       return (
         '<button type="button" class="apply-icon-answer-btn" id="qPaymentIntentOpt' + i + '">' +
@@ -701,6 +727,24 @@
     // legitimate re-answer after Back, since that gets its own fresh
     // `advancing` from a fresh bindQPaymentIntent() call.
     var advancing = false;
+    var beginBtn = document.getElementById("qBeginBtn");
+    if (beginBtn) {
+      // Organic version: same advance + TrustedForm start, no answer.
+      beginBtn.addEventListener("click", function () {
+        if (advancing) return;
+        advancing = true;
+        STATE.answers.payment_intent = "";
+        initTrustedForm(function () {
+          STATE.step = STATE.step + 1;
+          render();
+        });
+      });
+      document.getElementById("qCampaignLink").addEventListener("click", function () {
+        try { sessionStorage.setItem("c2c_incentive", "1"); } catch (e) {}
+        render();
+      });
+      return;
+    }
     PAYMENT_INTENT_OPTIONS.forEach(function (opt, i) {
       document.getElementById("qPaymentIntentOpt" + i).addEventListener("click", function () {
         if (advancing) return;
@@ -1271,7 +1315,7 @@
       "</div>" +
       '<p class="apply-error-text" id="q8Error"></p>' +
       // Incentive requirements: paid-campaign applicants only.
-      (!isIncentiveApplicant() ? "" : (
+      (!incentiveShown() ? "" : (
         '<div class="apply-info-card" style="padding:16px 16px 14px;margin-bottom:0;">' +
         '<h2 style="font-size:14px;">To receive the $50:</h2>' +
         '<ol style="margin:0;">' + stepsHtml + "</ol>" +
@@ -1380,7 +1424,9 @@
       '<p class="apply-question">Almost done &mdash; one final step</p>' +
       '<p class="apply-subtext">Review the options below, then submit your application.</p>' +
       attorneyParagraph +
-      '<p class="apply-consent-text" data-tf-element-role="consent-language" style="margin:0 0 10px;">I confirm that I am 18 or older, the information I provided is accurate, and I understand that applying does not guarantee an interview, publication, or payment. The $50 payment is earned only if Crash2Claim accepts my completed recorded interview for publication. Crash2Claim is not a law firm and does not provide legal advice.</p>' +
+      // Text comes from config so the stored consent record
+      // (apply-payload.js) is always exactly what was shown.
+      '<p class="apply-consent-text" data-tf-element-role="consent-language" style="margin:0 0 10px;">' + escapeHtml(incentiveShown() ? APPLY_CONFIG.RECRUITMENT_CONSENT : APPLY_CONFIG.RECRUITMENT_CONSENT_GENERAL) + '</p>' +
       '<div class="apply-field-group">' +
       '<div class="apply-consent-row">' +
       '<input type="checkbox" id="qConsentAgreement" data-tf-element-role="consent-opt-in"' + (STATE.answers.consent === true ? " checked" : "") + '>' +
@@ -1577,7 +1623,7 @@
       '<div class="apply-card">' +
       '<h2 class="apply-thankyou-title">Application received.</h2>' +
       '<p class="apply-thankyou-body">Thanks for applying to share your story. We review applications on a rolling basis. If we\'re interested in moving forward, we\'ll reach out by phone or email to schedule a short pre-screen conversation.</p>' +
-      '<p class="apply-thankyou-body">' + (isIncentiveApplicant() ? "Applying doesn\'t guarantee selection or payment, and not everyone who applies will be contacted." : "Applying doesn\'t guarantee selection, and not everyone who applies will be contacted.") + '</p>' +
+      '<p class="apply-thankyou-body">' + (incentiveShown() ? "Applying doesn\'t guarantee selection or payment, and not everyone who applies will be contacted." : "Applying doesn\'t guarantee selection, and not everyone who applies will be contacted.") + '</p>' +
       '<p class="apply-thankyou-note">Reference ID: ' + escapeHtml(STATE.applicantId || "") + "</p>" +
       "</div>"
     );

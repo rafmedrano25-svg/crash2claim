@@ -76,6 +76,14 @@ var APPLY_CONFIG = {
 
   RECRUITMENT_CONSENT_VERSION: "v8",
 
+  // Same agreement for organic visitors (no paid-campaign incentive
+  // shown): identical to v8 minus the $50 payment sentence. Stored
+  // verbatim with its own version so the record matches what was shown.
+  RECRUITMENT_CONSENT_GENERAL:
+    "I confirm that I am 18 or older, the information I provided is accurate, and I understand that applying does not guarantee an interview, publication, or payment. Crash2Claim is not a law firm and does not provide legal advice.",
+
+  RECRUITMENT_CONSENT_GENERAL_VERSION: "v9-general",
+
   // Four-step "how it works" strip. Keeps "Verify" (the pre-screen step
   // still exists in the process). Display copy only.
   HOW_IT_WORKS: [
