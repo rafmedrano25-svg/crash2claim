@@ -57,6 +57,7 @@ const PAGES = [
   "resources/auto-insurance.html",
   "tools/repair-estimator.html",
   "tools/claim-calculator.html",
+  "legal-options.html",
 ];
 const SITEMAP_PAGES = ["/", "/stories", "/tools/repair-estimator", "/tools/claim-calculator", "/resources/legal", "/resources/auto-insurance", ...(NL_ON ? ["/newsletter"] : []), "/contact", "/privacy", "/terms"];
 

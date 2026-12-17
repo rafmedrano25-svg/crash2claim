@@ -64,7 +64,10 @@ function buildApplicationPayload(answers, applicantId, isTest) {
     // apply-app.js.
     payment_intent: answers.payment_intent || "",
 
+    // First name only (last name has its own column, appended at the
+    // end of the Sheet).
     first_name: answers.first_name || "",
+    last_name: answers.last_name || "",
     // is_18 is unchanged in shape (still true/false/null -> "Yes"/"No"/"")
     // — only how it gets set changed. As of this revision it's derived
     // from date_of_birth (see bindQ2() in apply-app.js) instead of a
@@ -76,34 +79,26 @@ function buildApplicationPayload(answers, applicantId, isTest) {
     date_of_birth: answers.date_of_birth || "",
     state: answers.state || "",
     accident_timeframe: answers.accident_timeframe || "",
-    story_summary: answers.story_summary || "",
+    // The free-text story box was replaced by answer cards. This keeps
+    // the existing story_summary column filled for the team and the
+    // interview workflow: "<type> — <what happened>[. <details>]".
+    story_summary: storySummary(answers),
     situation_status: answers.situation_status || "",
-    // Only asked (and only ever true/false) when recency is within the
-    // last 12 months AND situation_status is "Still ongoing" — "Not
-    // sure" was removed as a case-status answer as of this revision,
-    // see isAttorneyRepQualified() in apply-app.js. Stays "" otherwise.
-    has_hired_attorney: answers.has_hired_attorney === true ? "Yes" : answers.has_hired_attorney === false ? "No" : "",
-    // Only asked (and only ever true/false) when the applicant is also
-    // unrepresented (has_hired_attorney === "No") — see
-    // isAttorneyInterestQualified() in apply-app.js. Stays "" otherwise.
-    interested_in_attorney: answers.interested_in_attorney === true ? "Yes" : answers.interested_in_attorney === false ? "No" : "",
-    // Only asked when the applicant also wants a free review
-    // (interested_in_attorney === "Yes") — see isLiabilityQualified()
-    // in apply-app.js. Stays "" otherwise. "Other person" is the only
-    // value that satisfies the liability leg of HOT LEAD.
+    // Every answer below is now asked of every applicant and stored
+    // as the label they chose (see legal-qualification.js OPTIONS).
+    has_hired_attorney: answers.has_hired_attorney || "",
+    // Question retired (legal assistance is now offered only after
+    // submission, separately). Column kept, always blank.
+    interested_in_attorney: "",
     primary_fault: answers.primary_fault || "",
-    // HOT LEAD-only follow-up questions (see isHotLead() in
-    // apply-app.js). Empty/blank for every non-HOT-LEAD applicant.
-    // injuries is sent as a raw array — submit-story-application.js's
-    // buildRow() already joins arrays with ", " when writing to Sheets.
-    injuries: Array.isArray(answers.injuries) ? answers.injuries : [],
+    // Retired multi-select injury list; "injured" below replaces it.
+    injuries: [],
     medical_treatment_timing: answers.medical_treatment_timing || "",
-    // The "Did you have car insurance...?" question was removed as of
-    // this revision — answers.had_car_insurance is now permanently ""
-    // (nothing in apply-app.js ever sets it anymore). Kept here
-    // unchanged so the field/Sheet column continues to exist and stay
-    // aligned; it just always submits blank now.
-    had_car_insurance: answers.had_car_insurance || "",
+    had_car_insurance: "",
+    accident_type: answers.accident_type || "",
+    accident_circumstance: answers.accident_circumstance || "",
+    accident_details: answers.accident_details || "",
+    injured: answers.injured || "",
     // NOTE: lead_status is intentionally NOT included here. It is
     // computed server-side in submit-story-application.js from
     // accident_timeframe + situation_status + interested_in_attorney,
@@ -179,7 +174,18 @@ function buildApplicationPayload(answers, applicantId, isTest) {
     // server-side step — see netlify/functions/submit-story-application.js —
     // and does not affect what's sent here.
     trustedform_cert_url: answers.trustedform_cert_url || "",
+
+    // Version of the "optional resources" notice shown on the consent
+    // step ("" when it was not shown). potential_legal_candidate and
+    // qualification_version are computed server-side, never sent.
+    personalization_notice_version: answers.personalization_notice_version || "",
   };
+}
+
+function storySummary(answers) {
+  var parts = [answers.accident_type, answers.accident_circumstance].filter(Boolean).join(" — ");
+  var details = String(answers.accident_details || "").trim();
+  return details ? (parts ? parts + ". " : "") + details : parts;
 }
 
 /**
@@ -228,6 +234,7 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     generateApplicantId: generateApplicantId,
     buildApplicationPayload: buildApplicationPayload,
+    storySummary: storySummary,
     sendApplicationPayload: sendApplicationPayload,
   };
 }

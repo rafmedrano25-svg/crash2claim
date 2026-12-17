@@ -226,8 +226,34 @@
         : "Thanks, " + esc(S.contact.firstName.trim()) + ". We&rsquo;ve received your information. Crash2Claim may contact you by phone or text about your accident inquiry and the attorney connection options that may be available to you.") + "</p>" +
       (r.leadId ? '<p class="cc-ref">Reference: ' + esc(r.leadId) + "</p>" : "") +
       (r.dryRun ? '<p class="cc-preview">Preview only: nothing was stored or sent.</p>' : "") +
+      // Optional click-to-call (legal-call.js): filled only when an
+      // active campaign accepts this visitor, otherwise stays empty.
+      '<div class="cc-legal-call" id="ccLegalCall" hidden></div>' +
       '<div class="cc-links"><a class="cc-cta" href="/stories">Watch real accident stories</a>' +
       '<a class="cc-dark-btn" href="/resources/legal">Read our legal resources</a></div></div>';
+  }
+
+  // Shared click-to-call component, same as /legal-options. Shown only
+  // where legal-funnel.config.js allows it (not crash2claim.com until
+  // approved), never for duplicates or people already represented,
+  // and only when the server reports an active campaign for a Claim
+  // Calculator visitor in this state. Nothing is sent to analytics
+  // and no answers go to the advertiser.
+  function mountLegalCall() {
+    var el = root.querySelector("#ccLegalCall");
+    var LF = window.C2C_LEGAL_FUNNEL;
+    var r = S.result || {};
+    if (!el || !LF || !window.C2C_LEGAL_CALL || !LF.offerAllowed(window.location.hostname)) return;
+    if (r.status === "duplicate" || S.answers.represented === "yes") return;
+    window.C2C_LEGAL_CALL.mount(el, {
+      source: LF.sources.claim,
+      state: S.answers.state || "",
+      applicantId: "",
+      page: "claim-calculator",
+      whenUnavailable: "hide",
+      sticky: true,
+      onDecline: function () { el.hidden = true; el.innerHTML = ""; },
+    });
   }
 
   function render(dir, focus) {
@@ -245,6 +271,7 @@
     var screen = root.firstElementChild;
     if (!reduceMotion && dir && screen) screen.classList.add(dir === "back" ? "cc-in-back" : "cc-in-fwd");
     bind();
+    if (s === "done") mountLegalCall();
     if (focus) {
       var h = root.querySelector("#cc-q");
       if (h) h.focus({ preventScroll: true });

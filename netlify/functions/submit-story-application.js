@@ -21,6 +21,10 @@
  */
 
 const crypto = require("crypto");
+// Shared answer options + potential_legal_candidate rules (also used
+// by /apply in the browser). Recomputed here so the stored value never
+// trusts the browser.
+const LEGAL_QUAL = require("../../legal-qualification.js");
 
 const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -172,6 +176,17 @@ const COLUMNS = [
   // passed the COMPLETE gate, including the privacy check that
   // us_verification_passed above does not cover.
   "full_us_verification_passed", // "TRUE" for every row in this Sheet — only ever set once runUsVerification() (IP + privacy + phone, in that order) has fully passed.
+  // NEW (mobile funnel revision) — appended at the very end, same
+  // append-only pattern. Add these header names to the Sheet in this
+  // order, right after full_us_verification_passed.
+  "last_name", // first_name now holds the first name only
+  "accident_type", // "Car accident", "Truck accident", ...
+  "accident_circumstance", // "Rear-end collision", ... (replaces the free-text story box)
+  "accident_details", // optional short note, only offered for "Other"
+  "injured", // "Yes" / "No" / "Not sure"
+  "potential_legal_candidate", // "Yes" / "No" — server-computed, internal marketing indicator, NOT a legal determination
+  "qualification_version", // rules version used (legal-qualification.js VERSION)
+  "personalization_notice_version", // "pn-v1" when the optional-resources notice was shown on the consent step, else ""
 ];
 
 // Duplicate-detection is keyed off these two columns. Resolved by
@@ -844,6 +859,12 @@ function flattenColumn(valueRange) {
 // never read from the client payload, so there is nothing for a
 // tampered/spoofed browser value to override. Every other applicant
 // gets "" (never "Cold Lead", "Not Qualified", or any other label).
+// RETIRED (mobile funnel revision): the application no longer asks
+// "interested in an attorney?" and the answer labels changed, so this
+// can no longer return "HOT LEAD" for new rows (lead_status stays
+// blank, and the HOT-LEAD-only TrustedForm Retain call does not run).
+// Kept unchanged so historical behavior is documented and the column
+// stays in place. potential_legal_candidate replaces it.
 function computeLeadStatus(applicant) {
   var isAdult = applicant.age_18_confirmation === "Yes";
   var recentEnough = applicant.accident_timeframe === "Within the last 6 months" || applicant.accident_timeframe === "Within the last year";
@@ -1011,6 +1032,23 @@ function formatEasternTimestamp(isoString) {
   return map.month + "/" + map.day + "/" + map.year + " " + map.hour + ":" + map.minute + " " + map.dayPeriod;
 }
 
+// potential_legal_candidate (authoritative): 18+ from the DOB, accident
+// within two years, claim still ongoing, explicitly injured, explicitly
+// no attorney. Unknown/blank/"Not sure" never qualifies. Rules live in
+// legal-qualification.js. A preliminary marketing indicator only.
+function computeLegalCandidate(applicant) {
+  return LEGAL_QUAL.classify({
+    date_of_birth: applicant.date_of_birth,
+    state: applicant.state,
+    accident_timeframe: applicant.accident_timeframe,
+    situation_status: applicant.situation_status,
+    injured: applicant.injured,
+    has_hired_attorney: applicant.has_hired_attorney,
+    primary_fault: applicant.primary_fault,
+    medical_treatment_timing: applicant.medical_treatment_timing,
+  }).qualified;
+}
+
 function buildRow(applicant, serverSubmissionId, serverReceivedAt) {
   return COLUMNS.map(function (key) {
     if (key === "test_submission_label") {
@@ -1019,6 +1057,8 @@ function buildRow(applicant, serverSubmissionId, serverReceivedAt) {
     if (key === "server_submission_id") return serverSubmissionId;
     if (key === "server_received_at") return formatEasternTimestamp(serverReceivedAt);
     if (key === "lead_status") return computeLeadStatus(applicant);
+    if (key === "potential_legal_candidate") return computeLegalCandidate(applicant) ? "Yes" : "No";
+    if (key === "qualification_version") return LEGAL_QUAL.VERSION;
     var value = applicant[key];
     if (Array.isArray(value)) return value.join(", ");
     if (value === undefined || value === null) return "";
@@ -1185,6 +1225,7 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports.COLUMNS = COLUMNS;
   module.exports.formatEasternTimestamp = formatEasternTimestamp;
   module.exports.buildRow = buildRow;
+  module.exports.computeLegalCandidate = computeLegalCandidate;
   module.exports.retainTrustedFormCertificate = retainTrustedFormCertificate;
   module.exports.getClientIp = getClientIp;
   module.exports.verifyUsIp = verifyUsIp;

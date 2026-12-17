@@ -1,0 +1,221 @@
+/**
+ * Crash2Claim — reusable legal click-to-call component
+ * -----------------------------------------------------------------
+ * One component for every place the optional legal call appears:
+ *   - /legal-options (story referrals, organic visitors, direct links)
+ *   - the Claim Calculator's result screen
+ *
+ *   C2C_LEGAL_CALL.mount(element, {
+ *     source:      "c2c_story_referral" | "c2c_claim_direct" | "c2c_organic",
+ *     state:       accident state (name or two-letter code), optional
+ *     candidate:   true when /apply classified the applicant as a
+ *                  potential legal candidate (story referrals only)
+ *     applicantId: APP-... reference (story referrals), optional
+ *     page:        short page name for internal tracking
+ *     storyReferral: true adds the "calling is optional and does not
+ *                  affect your interview..." statement
+ *     whenUnavailable: "hide" (default) | "fallback" (show the
+ *                  campaign's fallback note/link)
+ *     askState:    true = ask for the state if a campaign needs it
+ *     sticky:      true = sticky call bar on mobile once the main
+ *                  button scrolls out of view
+ *     declineHref / onDecline: shows "No thanks, continue" (a link,
+ *                  or a callback that e.g. hides the component)
+ *   })
+ *
+ * The campaign (advertiser, tracking number, hours, verified benefits,
+ * acknowledgment text) comes from the server (legal-route). The call
+ * button appears ONLY when a campaign is active for this visitor;
+ * otherwise nothing commercial is shown. The green availability
+ * indicator appears only when the advertiser has confirmed live
+ * availability and the campaign is inside its hours. No timers, no
+ * scarcity claims.
+ *
+ * Consent: when the campaign requires it, an UNCHECKED acknowledgment
+ * must be checked before the dialer opens. It covers this visitor-
+ * initiated call only: not marketing calls, texts or data sharing.
+ * Nothing about the visitor is sent to the advertiser.
+ *
+ * Tracking: first-party funnel-event only (never Google or Meta):
+ * legal_consent_captured and legal_call_initiated, with the source
+ * and the original utm_* / click IDs.
+ *
+ * Demo (preview-only) campaigns never open the dialer.
+ * -----------------------------------------------------------------
+ */
+(function () {
+  "use strict";
+
+  var LF = window.C2C_LEGAL_FUNNEL;
+  var STATES = ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"];
+
+  var PHONE_ICON = '<svg class="lc-phone-ic" viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z"/></svg>';
+  var CHECK = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function attribution() {
+    var a = {};
+    try { a = (typeof getAttribution === "function") ? getAttribution() : JSON.parse(sessionStorage.getItem("c2c_attribution") || "{}"); } catch (e) {}
+    return a || {};
+  }
+
+  function sendEvent(opts, name, extra) {
+    if (!LF || typeof fetch !== "function") return;
+    var body = {
+      event: name,
+      test: /[?&]test=1\b/.test(window.location.search),
+      page: opts.page || "",
+      source: opts.source,
+      applicant_id: opts.applicantId || "",
+      attribution: attribution(),
+    };
+    Object.keys(extra || {}).forEach(function (k) { body[k] = extra[k]; });
+    try {
+      fetch(LF.eventsEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function route(opts) {
+    return fetch(LF.routeEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source: opts.source, state: opts.state || "", candidate: opts.candidate === true }),
+    })
+      .then(function (r) { return r.ok ? r.json() : { available: false, reason: "error" }; })
+      .catch(function () { return { available: false, reason: "error" }; });
+  }
+
+  // Future Retreaver number pools plug in here (phone.provider
+  // "retreaver"); until then the static tracking number is used.
+  function resolveNumber(campaign) {
+    return { tel: campaign.phone.tel, display: campaign.phone.display };
+  }
+
+  function fallbackHtml(result) {
+    if (result.fallback === "message") {
+      return '<div class="lc lc--fallback"><p class="lc-copy">Phone consultations aren&rsquo;t available right now. Please check back later.</p></div>';
+    }
+    return '<div class="lc lc--fallback"><p class="lc-copy">Phone consultations aren&rsquo;t available right now. You can still read our free guide to your legal options after an accident.</p>' +
+      '<a class="lc-secondary" href="/resources/legal">Read the legal resources guide</a></div>';
+  }
+
+  function stateHtml() {
+    return '<div class="lc lc--state"><label class="lc-state-label" for="lcState">Which state did your accident happen in?</label>' +
+      '<select id="lcState" class="lc-select"><option value="">Select your state</option>' +
+      STATES.map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("") +
+      '</select><p class="lc-note">We use this only to check which legal professionals can take your call.</p></div>';
+  }
+
+  function callHtml(c, opts) {
+    var num = resolveNumber(c);
+    var adv = c.advertiser || {};
+    var consent = c.consent && c.consent.required
+      ? '<label class="lc-consent"><input type="checkbox" id="lcConsent"><span>' + esc(c.consent.text) + "</span></label>" +
+        '<p class="lc-err" id="lcConsentErr" role="alert"></p>'
+      : "";
+    return '<div class="lc" data-campaign="' + esc(c.id) + '">' +
+      // Optional advertiser-approved image (campaign.image); none by default.
+      (c.image && c.image.src ? '<img class="lc-img" src="' + esc(c.image.src) + '" alt="' + esc(c.image.alt || "") + '" width="640" height="360" decoding="async">' : "") +
+      '<h1 class="lc-h" tabindex="-1">Ready to Explore Your <span class="lc-hl">Legal Options</span>?</h1>' +
+      '<p class="lc-copy">Connect with an independent legal professional to discuss your accident and explore your options.</p>' +
+      '<p class="lc-tap">Tap to call</p>' +
+      '<a class="lc-call" id="lcCall" href="tel:' + esc(num.tel) + '" aria-label="Call now: ' + esc(num.display) + '" aria-describedby="lcDisclosure">' + PHONE_ICON +
+      '<span class="lc-call-txt"><span class="lc-call-now">Call Now</span><span class="lc-call-num">' + esc(num.display) + "</span></span></a>" +
+      (c.availableNow ? '<p class="lc-avail"><span class="lc-dot" aria-hidden="true"></span>Available to take your call</p>' : "") +
+      (c.hoursLabel ? '<p class="lc-hours">Hours: ' + esc(c.hoursLabel) + "</p>" : "") +
+      consent +
+      (c.benefits && c.benefits.length ? '<ul class="lc-benefits">' + c.benefits.map(function (b) { return "<li>" + CHECK + "<span>" + esc(b) + "</span></li>"; }).join("") + "</ul>" : "") +
+      '<div class="lc-disclosure" id="lcDisclosure">' +
+      "<p><strong>Advertisement.</strong> Your call will be answered by " + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
+      ". Crash2Claim may be paid by this advertiser for calls from this page. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>" +
+      // Story applicants: paid-campaign recruits see their gift card
+      // terms named; organic applicants never see incentive wording.
+      (opts.storyReferral ? "<p><strong>Legal assistance is optional</strong> and unrelated to your Crash2Claim interview selection, publication or " + (opts.storyIncentive ? "gift card" : "reward") + " eligibility.</p>" : "") +
+      "<p>We don&rsquo;t send your application or calculator answers to the advertiser, and calling does not sign you up for marketing calls or texts.</p>" +
+      '<p><a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms of Use</a>' + (adv.privacyUrl ? ' &middot; <a href="' + esc(adv.privacyUrl) + '" rel="noopener" target="_blank">' + esc(adv.name) + " privacy policy</a>" : "") + "</p>" +
+      "</div>" +
+      (c.demo ? '<p class="lc-demo" id="lcDemo">Preview only: this is a sample campaign. No call will be placed.</p>' : "") +
+      (opts.declineHref || opts.onDecline ? '<a class="lc-decline" id="lcDecline" href="' + esc(opts.declineHref || "#") + '">No thanks, continue</a>' : "") +
+      "</div>" +
+      (opts.sticky ? '<div class="lc-sticky" id="lcSticky" hidden><a class="lc-call lc-call--sticky" href="tel:' + esc(num.tel) + '" aria-label="Call now: ' + esc(num.display) + '">' + PHONE_ICON + '<span class="lc-call-txt"><span class="lc-call-now">Call Now</span><span class="lc-call-num">' + esc(num.display) + "</span></span></a></div>" : "");
+  }
+
+  function bindCall(el, c, opts) {
+    var consentBox = el.querySelector("#lcConsent");
+    var consentLogged = false;
+    if (consentBox) {
+      consentBox.addEventListener("change", function () {
+        el.querySelector("#lcConsentErr").textContent = "";
+        if (consentBox.checked && !consentLogged) {
+          consentLogged = true;
+          sendEvent(opts, "legal_consent_captured", { campaign_id: c.id, demo: !!c.demo, consent_version: c.consent.version, consent_at: new Date().toISOString() });
+        }
+      });
+    }
+    function onCall(e) {
+      if (consentBox && !consentBox.checked) {
+        e.preventDefault();
+        el.querySelector("#lcConsentErr").textContent = "Please check the box above to continue to your call.";
+        consentBox.scrollIntoView({ block: "center" });
+        consentBox.focus();
+        return;
+      }
+      sendEvent(opts, "legal_call_initiated", { campaign_id: c.id, demo: !!c.demo });
+      if (c.demo) {
+        // Never dial from a preview.
+        e.preventDefault();
+        var d = el.querySelector("#lcDemo");
+        if (d) d.textContent = "Preview only: no call placed. On the live site this opens the phone dialer.";
+      }
+    }
+    Array.prototype.forEach.call(el.querySelectorAll(".lc-call"), function (a) { a.addEventListener("click", onCall); });
+
+    var decline = el.querySelector("#lcDecline");
+    if (decline) decline.addEventListener("click", function (e) {
+      sendEvent(opts, "legal_call_declined", { campaign_id: c.id, demo: !!c.demo });
+      if (opts.onDecline) { e.preventDefault(); opts.onDecline(); }
+    });
+
+    var sticky = el.querySelector("#lcSticky");
+    var main = el.querySelector("#lcCall");
+    if (sticky && main && "IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) {
+        sticky.hidden = entries[0].isIntersecting || entries[0].boundingClientRect.top > 0;
+      }).observe(main);
+    }
+  }
+
+  function mount(el, opts) {
+    if (!el || !LF) return Promise.resolve({ available: false });
+    opts = opts || {};
+    el.setAttribute("aria-busy", "true");
+    return route(opts).then(function (result) {
+      el.removeAttribute("aria-busy");
+      if (result.available && result.campaign && result.campaign.type === "call") {
+        el.innerHTML = callHtml(result.campaign, opts);
+        el.hidden = false;
+        bindCall(el, result.campaign, opts);
+      } else if (result.reason === "state_needed" && opts.askState && !opts.state) {
+        el.innerHTML = stateHtml();
+        el.hidden = false;
+        el.querySelector("#lcState").addEventListener("change", function (e) {
+          if (e.target.value) mount(el, Object.assign({}, opts, { state: e.target.value }));
+        });
+      } else if (opts.whenUnavailable === "fallback") {
+        el.innerHTML = fallbackHtml(result);
+        el.hidden = false;
+      } else {
+        el.innerHTML = "";
+        el.hidden = true; // no eligible campaign: no call CTA at all
+      }
+      return result;
+    });
+  }
+
+  window.C2C_LEGAL_CALL = { mount: mount };
+})();

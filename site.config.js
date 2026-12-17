@@ -73,7 +73,7 @@
       // own dataLayer. /tools/claim-calculator is the Free Claim
       // Calculator (names, contact details, accident, treatment and
       // representation answers), developed separately.
-      intakePaths: ["/apply", "/tools/claim-calculator"],
+      intakePaths: ["/apply", "/tools/claim-calculator", "/legal-options"],
       gtmOnIntakePages: false,
       // GTM tag types and variables that may never run on this site,
       // whatever the container holds: custom HTML/JavaScript, non-Google

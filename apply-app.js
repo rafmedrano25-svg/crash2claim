@@ -3,31 +3,34 @@
  * -----------------------------------------------------------------
  * Fully independent from js/app.js (the case-evaluation funnel's
  * flow controller). Different STATE shape, different questions,
- * different submission target, different Sheet. Does NOT read,
- * write, or feed into the case-evaluation survey's qualification
- * logic, lead scoring, or Sheet in any way.
+ * different submission target, different Sheet.
  *
- * The application flow is entered via a STATIC "Start Your
- * Application" button that lives directly in apply.html's hero
- * (id="startApplyBtn") — this file no longer renders its own intro
- * card. Clicking that button sets STATE.step = 1 and renders the
- * opening payment-intent question (see qPaymentIntentTemplate()).
+ * Entered via the STATIC "Start Your Application" button in
+ * apply.html's hero (id="startApplyBtn"). Mobile-first: one question
+ * per screen (name and contact details are grouped), large stacked
+ * answer cards that advance on tap, a coral progress bar and a Back
+ * button that keeps every answer.
+ *
+ * Question order (currentSequence()):
+ *   begin (Let's Begin, or the paid-campaign opening question)
+ *   accident type, name, date of birth, state, when, claim status,
+ *   what happened, fault, injured, medical treatment, attorney
+ *   (the last accident question), on-camera comfort, contact,
+ *   consent + submit.
+ *
+ * Answer options and the internal potential_legal_candidate rules
+ * live in legal-qualification.js (shared with the server). The
+ * optional legal-assistance offer appears only AFTER a successful
+ * submission, never changes the application, and is controlled by
+ * legal-funnel.config.js (off on crash2claim.com until approved).
  * -----------------------------------------------------------------
  */
-
 (function () {
   "use strict";
 
-  // Base step count is 7 (opening payment-intent question + the 6
-  // fixed questions: name, DOB, state, timeframe, story, situation)
-  // plus the 2 trailing questions (on-camera comfort, contact/consent)
-  // = 9 for every applicant. It's 10 when the attorney-interest
-  // question qualifies (see isAttorneyQuestionQualified()), and 12 for
-  // a HOT LEAD applicant (attorney question + injuries + treatment —
-  // the former "insurance" HOT LEAD-only question was removed as of
-  // this revision). Nothing in this file assumes a fixed total — see
-  // getTotalSteps() and currentSequence() below.
   var applyRoot = document.getElementById("applyRoot");
+  var QUAL = window.C2C_LEGAL_QUAL;
+  var LF = window.C2C_LEGAL_FUNNEL;
 
   // Paid-incentive campaign applicants (display only). Incentive terms
   // stay visible to applicants who arrived from a paid campaign; the
@@ -39,7 +42,6 @@
   // What this applicant was shown at the opening step (defaults to the
   // campaign version if, unexpectedly, it was never set).
   function incentiveShown() { return STATE.answers.incentive_terms_shown !== false; }
-
   function isIncentiveApplicant() {
     var KEY = "c2c_incentive";
     try { if (sessionStorage.getItem(KEY) === "1") return true; } catch (e) {}
@@ -58,42 +60,9 @@
   var params = new URLSearchParams(window.location.search);
   var isTestMode = params.get("test") === "1";
 
-  // Answer choices kept to 2–3 options per question (state selector is
-  // exempt) so the application is fast to complete on mobile.
-  // TIMEFRAME_OPTIONS is intentionally a strict 2-year boundary (not a
-  // range) — it exists purely to segment applicants by whether the
-  // accident falls inside the relevant 2-year window (see
-  // isAttorneyQuestionQualified() below).
-  // Recency options — updated from the old 2-year boundary to a
-  // tighter 12-month qualification window (see isRecencyQualified()).
-  // "Over a year ago" never disqualifies from Crash2Claim storytelling
-  // — it only means the applicant skips the attorney/liability
-  // qualification branch below.
-  var TIMEFRAME_OPTIONS = ["Within the last 6 months", "Within the last year", "Over a year ago"];
-  // "Not sure" removed as of this revision — only "Settled" and "Still
-  // ongoing" remain. "Still ongoing" is the only value that satisfies
-  // the case-status leg of the attorney/liability qualification branch
-  // and of HOT LEAD (see isAttorneyRepQualified()/isHotLead() below).
-  var SITUATION_OPTIONS = ["Still ongoing", "Settled"];
-  // "Maybe" removed — only Yes/No going forward. Existing on_camera_comfort
-  // field/column is unchanged; only the accepted answer set shrank. Prior
-  // Sheet rows that already contain "Maybe" are historical data and are
-  // not touched by this change.
-  var COMFORT_OPTIONS = ["Yes", "No"];
-  var ATTORNEY_REP_OPTIONS = ["No", "Yes"];
-  var ATTORNEY_INTEREST_OPTIONS = ["Yes", "No"];
-  // "Not sure" removed as of this revision — only "Other person" and
-  // "Me" remain. "Other person" is the only value that satisfies the
-  // liability leg of HOT LEAD (see isHotLead() below); "Me" does not.
-  var LIABILITY_OPTIONS = ["Other person", "Me"];
   var NEW_YORK = "New York";
-  var STILL_ONGOING = "Still ongoing";
-  var OTHER_PERSON = "Other person";
 
-  // Opening question — asked of EVERY applicant, before anything else.
-  // Intentionally 4 options (an explicit exception to the general
-  // 2–3 option guideline). Icons are small inline SVGs (dark navy line
-  // work, no emojis, no external icon library) rendered in a 2x2 grid.
+  // Opening question for paid-campaign applicants (unchanged).
   var PAYMENT_INTENT_OPTIONS = [
     { label: "Take my family to lunch", icon: "meal" },
     { label: "Pay a bill", icon: "bill" },
@@ -106,70 +75,72 @@
     bill: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="28" height="28" aria-hidden="true"><path d="M6 2h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5V2z"/><path d="M9 7h6M9 10.5h6M9 14h4"/></svg>',
     shopping: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="28" height="28" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
     piggy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="28" height="28" aria-hidden="true"><path d="M4 12a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1a2 2 0 0 1-2 2h-1v3h-3v-2H9v2H6v-3a6 6 0 0 1-2-3z"/><circle cx="9" cy="9" r="0.6" fill="currentColor" stroke="none"/><path d="M11 6V4"/></svg>',
+    back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>',
+    chev: '<svg class="apply-opt-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.3l2.7 2.7L16 9.6"/></svg>',
+    down: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
   };
 
-  // HOT LEAD-only questions (see isHotLead()) — kept short by design.
-  // The former INSURANCE_OPTIONS / "had you have car insurance"
-  // question was removed as of this revision (see the removal note
-  // near clearHotLeadAnswers() further down) — no options array
-  // needed for it anymore.
-  var INJURY_OPTIONS = ["Back or neck pain", "Broken bones", "Cuts or bruises", "Head injury", "Other"];
-  // Simple Yes/No as of this revision — replaces the former 3-option
-  // "how soon after the accident" timing question. The field/key
-  // (medical_treatment_timing) and its Sheet column are unchanged; only
-  // the question text and the set of possible answers changed. See
-  // qTreatmentTemplate()/bindQTreatment() below.
-  var TREATMENT_OPTIONS = ["Yes", "No"];
+  // Single-choice questions. `field` is the answer/Sheet field; the
+  // options come from legal-qualification.js (on_camera_comfort keeps
+  // its existing Yes/No). `sensitive` masks the answer in TrustedForm
+  // session replay.
+  var CHOICES = {
+    accidentType: { field: "accident_type", q: "What type of accident were you involved in?" },
+    timeframe: { field: "accident_timeframe", q: "When did the accident happen?" },
+    claimStatus: { field: "situation_status", q: "What's the status of your claim?" },
+    circumstance: { field: "accident_circumstance", q: "Which best describes what happened?" },
+    fault: { field: "primary_fault", q: "Who was at fault for the accident?" },
+    injured: { field: "injured", q: "Were you injured in the accident?", sensitive: true },
+    treatment: { field: "medical_treatment_timing", q: "Did you receive medical treatment?", sensitive: true },
+    attorney: { field: "has_hired_attorney", q: "Do you currently have an attorney for this accident?" },
+    camera: { field: "on_camera_comfort", q: "Are you comfortable being on camera for a short recorded interview?", options: [["yes", "Yes"], ["no", "No"]] },
+  };
+  function choiceOptions(key) {
+    var c = CHOICES[key];
+    return c.options || (QUAL && QUAL.OPTIONS[c.field]) || [];
+  }
 
   var STATE = {
     // 0 = nothing rendered (static hero button starts flow)
     // -1 = age-gate stop (under 18)
-    // -2 = New York disqualification stop
-    // 1..N = questions (N depends on branch, see currentSequence())
+    // -2 = New York stop
+    // 1..N = steps of currentSequence()
     // N+1 = thank-you / duplicate screen
     step: 0,
     isSubmitting: false,
     hasSubmitted: false,
     isDuplicate: false,
-    // NEW — set when the server's U.S. IP + U.S. phone verification
-    // gate rejected the application (see handleSubmit()/thankYouTemplate()
-    // below and runUsVerification() in submit-story-application.js).
-    // The applicant still reaches a clean final screen, just with
-    // generic copy — never told which specific check failed.
     usVerificationFailed: false,
     applicantId: null,
     webhookWarning: false,
+    offer: null, // campaign returned by legal-route when the optional offer is shown
+    offerState: "", // "" | "shown" | "declined"
     answers: {
-      // true/false once the opening step renders: whether this applicant
-      // saw the paid-campaign incentive terms. Internal only (picks the
-      // consent text and record); not a Sheet column.
       incentive_terms_shown: null,
       payment_intent: "",
+      accident_type: "",
       first_name: "",
-      is_18: null, // derived from date_of_birth as of this revision — see bindQ2()
-      date_of_birth: "", // NEW — "YYYY-MM-DD", collected via the DOB question that replaced the old 18+ Yes/No click
+      last_name: "",
+      is_18: null,
+      date_of_birth: "", // "YYYY-MM-DD"
       state: "",
       accident_timeframe: "",
-      story_summary: "",
       situation_status: "",
-      has_hired_attorney: null, // true/false/null — only asked when qualified, see isAttorneyRepQualified()
-      interested_in_attorney: null, // true/false/null — only asked when qualified, see isAttorneyInterestQualified()
-      primary_fault: "", // "Other person" / "Me" / "Not sure" / "" — only asked when qualified, see isLiabilityQualified()
-      injuries: [], // HOT LEAD only — array of selected labels
-      medical_treatment_timing: "", // HOT LEAD only
-      had_car_insurance: "", // HOT LEAD only
+      accident_circumstance: "",
+      accident_details: "", // optional, only offered for "Other"
+      primary_fault: "",
+      injured: "",
+      medical_treatment_timing: "",
+      has_hired_attorney: "",
       on_camera_comfort: "",
       phone: "",
       email: "",
-      address: "", // NEW — collected on the contact/payment page (Q8)
-      consent: false, // Application Agreement checkbox, now on the new consent step
+      address: "",
+      consent: false,
       consent_timestamp: "",
-      attorney_contact_consent: null, // NEW — Attorney Contact Consent checkbox, true/false/null, optional
-      // NEW — ActiveProspect TrustedForm compliance certificate URL.
-      // Captured (best-effort, never blocking) at final submission —
-      // see validateAndSubmitFromConsent()/waitForTrustedFormCertUrl()
-      // below. Always "" until then; stays "" for the whole session if
-      // TrustedForm never loads or never populates the field in time.
+      attorney_contact_consent: null,
+      personalization_notice_version: "",
       trustedform_cert_url: "",
     },
   };
@@ -181,12 +152,12 @@
   // round's requirement, Session Replay must never capture the
   // recruitment landing page or the preliminary "How do you want to
   // spend your $50?" (payment-intent) question — only the actual
-  // application questions starting at "What's your full name?". So
+  // application questions starting at the accident-type question. So
   // initTrustedForm() is called exactly once, from inside
-  // bindQPaymentIntent()'s click handler below, at the moment the
+  // bindBegin()'s click handler below, at the moment the
   // applicant advances PAST the payment-intent question — before
-  // STATE.step is advanced and before render() draws the Full Name
-  // question. It is NOT called on DOMContentLoaded, NOT called when
+  // STATE.step is advanced and before render() draws the first
+  // accident question. It is NOT called on DOMContentLoaded, NOT called when
   // the static "Start Your Application" hero button is clicked, and
   // NOT called merely because the payment-intent question is on
   // screen — only when the applicant answers it and moves on.
@@ -195,10 +166,10 @@
   // for this account, so loading the SDK broadly here has no
   // per-record billing effect — billing only happens via the
   // explicit, HOT-LEAD-gated server-side Retain API call in
-  // netlify/functions/submit-story-application.js (untouched by this
-  // round's change). Every applicant's certificate URL is still
-  // captured and sent to the Sheet (blank if unavailable); only its
-  // RETENTION is HOT-LEAD-only.
+  // netlify/functions/submit-story-application.js. The HOT LEAD path
+  // no longer matches the current questions, so Retain does not run.
+  // Every applicant's certificate URL is still captured and sent to
+  // the Sheet (blank if unavailable).
   //
   // The TrustedForm Certify Web SDK requires a <form> element to exist
   // in the DOM BEFORE the SDK script loads — a documented hard
@@ -244,11 +215,11 @@
   function initTrustedForm(onReady) {
     var ready = typeof onReady === "function" ? onReady : function () {};
 
-    // One-time guard. The call site (bindQPaymentIntent(), below) is
+    // One-time guard. The call site (bindBegin(), below) is
     // itself guarded against re-firing while a call is in flight, but
     // this still matters for real: the applicant can navigate Back to
     // the payment-intent question and answer it again, which re-runs
-    // bindQPaymentIntent() and calls initTrustedForm() a second time.
+    // bindBegin() and calls initTrustedForm() a second time.
     // That must never create a second hidden form/second SDK <script>
     // insertion (which would risk a second certificate) — and since
     // the SDK is already loaded (or already given up via fallback)
@@ -375,107 +346,53 @@
     });
   }
 
-  // Recency qualifies HOT LEAD eligibility only when the accident was
-  // within the last 12 months ("Within the last 6 months" OR "Within
-  // the last year"). "Over a year ago" does not disqualify the
-  // applicant from Crash2Claim storytelling — it only means the
-  // attorney/liability qualification branch below is skipped.
-  function isRecencyQualified() {
-    return (
-      STATE.answers.accident_timeframe === "Within the last 6 months" ||
-      STATE.answers.accident_timeframe === "Within the last year"
-    );
-  }
+  // -----------------------------------------------------------------
+  // Sequence
+  // -----------------------------------------------------------------
+  var SEQUENCE = [
+    "begin", "accidentType", "name", "dob", "state", "timeframe", "claimStatus",
+    "circumstance", "fault", "injured", "treatment", "attorney",
+    "camera", "contact", "consent",
+  ];
+  function currentSequence() { return SEQUENCE; }
+  function getTotalSteps() { return SEQUENCE.length; }
+  function keyAt(step) { return SEQUENCE[step - 1]; }
 
-  // The attorney-representation question (Q6a) requires BOTH:
-  //   1. Accident happened within the last 12 months (Q4)
-  //   2. Case status is "Still ongoing" (Q6) — "Settled" skips the
-  //      rest of the qualification branch entirely and goes straight
-  //      to normal storytelling. "Not sure" was removed as a case-
-  //      status answer as of this revision (see SITUATION_OPTIONS
-  //      above) — only these two values can ever appear here now.
-  // situation_status itself is always asked/recorded regardless, so
-  // every applicant remains reviewable in the Sheet either way.
-  function isAttorneyRepQualified() {
-    return isRecencyQualified() && STATE.answers.situation_status === STILL_ONGOING;
-  }
+  // The organic "Let's Begin" screen is not a question, so it is not
+  // counted; the paid-campaign opening question is.
+  function questionCount() { return incentiveShown() ? SEQUENCE.length : SEQUENCE.length - 1; }
+  function questionNumber(step) { return incentiveShown() ? step : step - 1; }
 
-  // The attorney-interest question (Q6b) only follows when the
-  // applicant does NOT already have an attorney. Having one is NOT a
-  // disqualifier from storytelling — it just ends the lead-gen branch
-  // here (see bindQAttorneyRep()).
-  function isAttorneyInterestQualified() {
-    return isAttorneyRepQualified() && STATE.answers.has_hired_attorney === false;
-  }
-
-  // The liability question (Q6c) only follows when the applicant is
-  // both unrepresented and wants a free review.
-  function isLiabilityQualified() {
-    return isAttorneyInterestQualified() && STATE.answers.interested_in_attorney === true;
-  }
-
-  // HOT LEAD = recency (last 12 months) AND case status "Still
-  // ongoing" AND no attorney AND wants a free review AND the other
-  // person was at fault. Written out via the full
-  // qualification chain (rather than
-  // just checking primary_fault) so it stays correct even if the
-  // applicant backs up and changes an earlier answer. This is a
-  // CLIENT-side mirror only, used purely to decide which questions to
-  // show next — the authoritative lead_status is computed server-side
-  // at submission time (see netlify/functions/submit-story-application.js)
-  // and never trusts a value sent from the browser.
-  function isHotLead() {
-    return isLiabilityQualified() && STATE.answers.primary_fault === OTHER_PERSON;
-  }
-
-  // Ordered list of logical question keys for the CURRENT applicant.
-  // "paymentIntent" always comes first. 1–6 are the fixed base
-  // questions (name, age, state, timeframe, story, situation).
-  // "attorneyRep" / "attorneyInterest" / "liability" are inserted one
-  // at a time, each only once the previous answer in the chain
-  // qualifies for it (see isAttorneyRepQualified() /
-  // isAttorneyInterestQualified() / isLiabilityQualified() above).
-  // "injuries"/"treatment" are inserted only for HOT LEAD applicants
-  // (isHotLead()). The former "insurance" HOT LEAD-only question
-  // ("Did you have car insurance when the accident happened?") was
-  // removed as of this revision — see qInsuranceTemplate()'s removal
-  // note further down. had_car_insurance stays a defined field/Sheet
-  // column (submitted permanently blank now) so nothing downstream
-  // shifts. 7–8 are the existing comfort/contact questions, reused
-  // unchanged — they just move position depending on which
-  // conditional questions are present.
-  function currentSequence() {
-    var seq = ["paymentIntent", 1, 2, 3, 4, 5, 6];
-    if (isAttorneyRepQualified()) seq.push("attorneyRep");
-    if (isAttorneyInterestQualified()) seq.push("attorneyInterest");
-    if (isLiabilityQualified()) seq.push("liability");
-    if (isHotLead()) seq.push("injuries", "treatment");
-    seq.push(7, 8, "consent");
-    return seq;
-  }
-
-  function getTotalSteps() {
-    return currentSequence().length;
+  // -----------------------------------------------------------------
+  // First-party funnel events (never sent to Google or Meta)
+  // -----------------------------------------------------------------
+  function sendEvent(name, extra) {
+    if (!LF || typeof fetch !== "function") return;
+    var body = {
+      event: name,
+      test: isTestMode,
+      page: "apply",
+      source: LF.sources.story,
+      applicant_id: STATE.applicantId || "",
+      attribution: (typeof getAttribution === "function") ? getAttribution() : {},
+      referrer_host: (function () { try { return document.referrer ? new URL(document.referrer).host : ""; } catch (e) { return ""; } })(),
+    };
+    Object.keys(extra || {}).forEach(function (k) { body[k] = extra[k]; });
+    try {
+      fetch(LF.eventsEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(function () {});
+    } catch (e) {}
   }
 
   document.addEventListener("DOMContentLoaded", function () {
     if (typeof captureAttribution === "function") {
       captureAttribution();
     }
-
     if (isTestMode) {
       var banner = document.getElementById("applyTestBanner");
       if (banner) banner.style.display = "block";
     }
-
-    // TrustedForm is intentionally NOT initialized here. Per this
-    // round's requirement, the landing page and the preliminary
-    // payment-intent question must never be captured — see the
-    // TrustedForm section above initTrustedForm() for the full design
-    // note. initTrustedForm() is instead called once, later, from
-    // bindQPaymentIntent()'s click handler, at the moment the
-    // applicant advances past that question.
-
+    // TrustedForm starts only when the applicant leaves the opening
+    // step (see bindBegin()), never on page load.
     bindStaticHeroButton();
     render();
   });
@@ -485,16 +402,12 @@
     var btn = document.getElementById("startApplyBtn");
     if (!btn) return;
     btn.addEventListener("click", function () {
-      // Layout-only transition: switch the page into a dedicated,
-      // full-page application experience. Hides the landing-page
-      // sections (hero, how-it-works strip, info cards) via CSS and
-      // lets #applyRoot become the focused surface. Does not change
-      // STATE, questions, validation, or submission behavior.
       document.body.classList.add("app-mode");
       // Analytics (analytics.js allowlist): no answers, ever.
-      if (!applicationStartTracked && typeof window.C2C_TRACK === "function") {
+      if (!applicationStartTracked) {
         applicationStartTracked = true;
-        window.C2C_TRACK("application_start", {});
+        if (typeof window.C2C_TRACK === "function") window.C2C_TRACK("application_start", {});
+        sendEvent("story_application_started");
       }
       STATE.step = 1;
       render();
@@ -502,94 +415,78 @@
     });
   }
 
-  // Layout-only: header shown above each question card while in
-  // application mode ("Your Story Application" + "Question X of 8"
-  // + percentage + progress bar). Not shown on the age-gate stop or
-  // thank-you screens, which keep their existing plain-card look.
   function progressHeaderHtml(step) {
-    var total = getTotalSteps();
-    var percent = Math.floor((step / total) * 100);
+    var key = keyAt(step);
+    if (key === "begin" && !incentiveShown()) return "";
+    var n = questionNumber(step), total = questionCount();
+    var pct = Math.round((n / total) * 100);
+    var back = step > 1
+      ? '<button type="button" class="apply-top-back" id="stepBack" aria-label="Back">' + ICONS.back + "</button>"
+      : '<span class="apply-top-back" aria-hidden="true"></span>';
     return (
       '<div class="apply-app-header">' +
-      '<p class="apply-app-eyebrow">Your Story Application</p>' +
-      '<div class="apply-progress-row"><span>Question ' + step + " of " + total + "</span><span>" + percent + "%</span></div>" +
-      '<div class="apply-progress-track"><div class="apply-progress-fill" style="width:' + percent + '%"></div></div>' +
+      '<div class="apply-top">' + back +
+      '<p class="apply-stepinfo">Question ' + n + " of " + total + "<b>" + pct + "%</b></p></div>" +
+      '<div class="apply-bar" role="progressbar" aria-label="Application progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>' +
       "</div>"
     );
   }
 
   function render() {
     if (!applyRoot) return;
-
-    if (STATE.step === 0) {
-      applyRoot.innerHTML = "";
-      return;
-    }
-    if (STATE.step === -1) {
-      applyRoot.innerHTML = ageGateStopTemplate();
-      scrollToTopIfAppMode();
-      return;
-    }
-    if (STATE.step === -2) {
-      applyRoot.innerHTML = newYorkStopTemplate();
-      scrollToTopIfAppMode();
-      return;
-    }
+    if (STATE.step === 0) { applyRoot.innerHTML = ""; return; }
+    if (STATE.step === -1) { applyRoot.innerHTML = ageGateStopTemplate(); scrollToTopIfAppMode(); return; }
+    if (STATE.step === -2) { applyRoot.innerHTML = newYorkStopTemplate(); scrollToTopIfAppMode(); return; }
     if (STATE.step >= 1 && STATE.step <= getTotalSteps()) {
       applyRoot.innerHTML = progressHeaderHtml(STATE.step) + stepTemplate(STATE.step);
       bindStepEvents(STATE.step);
+      bindBack();
       scrollToTopIfAppMode();
       focusFirstField(STATE.step);
       return;
     }
     if (STATE.step === getTotalSteps() + 1) {
       applyRoot.innerHTML = thankYouTemplate();
+      bindOffer();
       scrollToTopIfAppMode();
-      return;
     }
   }
 
-  // Layout-only: keeps the current question the dominant thing on
-  // screen as the visitor moves between steps, instead of leaving
-  // them scrolled to wherever the previous question left off.
   function scrollToTopIfAppMode() {
-    if (document.body.classList.contains("app-mode")) {
-      scrollToTop();
-    }
+    if (document.body.classList.contains("app-mode")) scrollToTop();
   }
 
-  // Guarded scroll helper — some environments (older browsers, test
-  // harnesses) don't implement the smooth-scroll options object.
+  // Instant (no smooth scrolling): no unnecessary motion between steps.
   function scrollToTop() {
     if (typeof window === "undefined" || typeof window.scrollTo !== "function") return;
-    try {
-      window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
-    } catch (e) {
-      try {
-        window.scrollTo(0, 0);
-      } catch (e2) {
-        // no-op — scrolling is a layout nicety, never block the flow
-      }
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+
+  // Focuses typing fields only; on card questions the heading gets
+  // focus so screen readers announce the new question.
+  function focusFirstField(step) {
+    var ids = { name: "qFirstName", dob: "q2Input", state: "qStateInput", contact: "q8Phone" };
+    var el = document.getElementById(ids[keyAt(step)] || "applyQ");
+    if (el && typeof el.focus === "function") {
+      try { el.focus({ preventScroll: true }); } catch (e) {}
     }
   }
 
-  // Layout-only: focuses the primary input on questions that have
-  // one, so mobile/desktop visitors can start typing immediately.
-  // Q2 gained a real input (the DOB field) as of this revision, so
-  // it's now included below. No-op on button-only questions (Q4, Q6, Q7).
-  function focusFirstField(step) {
-    var key = currentSequence()[step - 1];
-    var idByKey = { 1: "q1Input", 2: "q2Input", 3: "q3Input", 5: "q5Input", 8: "q8Phone" };
-    var id = idByKey[key];
-    if (!id) return;
-    var el = document.getElementById(id);
-    if (el && typeof el.focus === "function") {
-      el.focus({ preventScroll: true });
-    }
+  function goNext() { STATE.step = STATE.step + 1; render(); }
+
+  // Back returns to the previous step; answers are kept in STATE.
+  function bindBack() {
+    var back = document.getElementById("stepBack");
+    if (back) back.addEventListener("click", function () { STATE.step = STATE.step - 1; render(); });
+  }
+
+  function questionHeading(text, sub) {
+    return '<h1 class="apply-question" id="applyQ" tabindex="-1">' + text + "</h1>" +
+      (sub ? '<p class="apply-subtext">' + sub + "</p>" : "");
   }
 
   // -----------------------------------------------------------------
-  // Age-gate stop (Q2 answered "No")
+  // Stop screens
   // -----------------------------------------------------------------
   function ageGateStopTemplate() {
     return (
@@ -599,10 +496,6 @@
       "</div>"
     );
   }
-
-  // -----------------------------------------------------------------
-  // New York disqualification stop (Q3 state = New York)
-  // -----------------------------------------------------------------
   function newYorkStopTemplate() {
     return (
       '<div class="apply-card">' +
@@ -613,132 +506,72 @@
   }
 
   // -----------------------------------------------------------------
-  // Question steps
+  // Steps
   // -----------------------------------------------------------------
   function stepTemplate(step) {
-    // Note: the old inline "Question X of Y" line is now rendered by
-    // progressHeaderHtml() above the card (see render()), so the card
-    // itself only contains the question body. `key` is the logical
-    // question at this position — see currentSequence().
-    var key = currentSequence()[step - 1];
+    var key = keyAt(step);
     var body = "";
-    switch (key) {
-      case "paymentIntent": body = qPaymentIntentTemplate(); break;
-      case 1: body = q1Template(); break;
-      case 2: body = q2Template(); break;
-      case 3: body = q3Template(); break;
-      case 4: body = q4Template(); break;
-      case 5: body = q5Template(); break;
-      case 6: body = q6Template(); break;
-      case "attorneyRep": body = qAttorneyRepTemplate(); break;
-      case "attorneyInterest": body = qAttorneyInterestTemplate(); break;
-      case "liability": body = qLiabilityTemplate(); break;
-      case "injuries": body = qInjuriesTemplate(); break;
-      case "treatment": body = qTreatmentTemplate(); break;
-      case 7: body = q7Template(); break;
-      case 8: body = q8Template(); break;
-      case "consent": body = qConsentTemplate(); break;
-    }
+    if (CHOICES[key]) body = choiceTemplate(key);
+    else if (key === "begin") body = qBeginTemplate();
+    else if (key === "name") body = qNameTemplate();
+    else if (key === "dob") body = qDobTemplate();
+    else if (key === "state") body = qStateTemplate();
+    else if (key === "contact") body = q8Template();
+    else if (key === "consent") body = qConsentTemplate();
     return '<div class="apply-card">' + body + "</div>";
   }
 
   function bindStepEvents(step) {
-    var key = currentSequence()[step - 1];
-    switch (key) {
-      case "paymentIntent": bindQPaymentIntent(); break;
-      case 1: bindQ1(); break;
-      case 2: bindQ2(); break;
-      case 3: bindQ3(); break;
-      case 4: bindQ4(); break;
-      case 5: bindQ5(); break;
-      case 6: bindQ6(); break;
-      case "attorneyRep": bindQAttorneyRep(); break;
-      case "attorneyInterest": bindQAttorneyInterest(); break;
-      case "liability": bindQLiability(); break;
-      case "injuries": bindQInjuries(); break;
-      case "treatment": bindQTreatment(); break;
-      case 7: bindQ7(); break;
-      case 8: bindQ8(); break;
-      case "consent": bindQConsent(); break;
-    }
+    var key = keyAt(step);
+    if (CHOICES[key]) bindChoice(key);
+    else if (key === "begin") bindBegin();
+    else if (key === "name") bindName();
+    else if (key === "dob") bindDob();
+    else if (key === "state") bindState();
+    else if (key === "contact") bindQ8();
+    else if (key === "consent") bindQConsent();
   }
 
-  // Back always returns to the immediately previous position. Positions
-  // resolve to logical questions dynamically via currentSequence(), so
-  // this stays correct whether or not the attorney-interest question is
-  // present in the current applicant's sequence.
-  function backButton() {
-    return '<button type="button" class="apply-btn-back" id="stepBack">&larr; Back</button>';
-  }
-  function bindBack() {
-    var back = document.getElementById("stepBack");
-    if (back) {
-      back.addEventListener("click", function () {
-        STATE.step = STATE.step - 1;
-        render();
-      });
-    }
-  }
-
-  // Opening question — payment intent. Always the very first thing
-  // every applicant sees (no back button — nothing comes before it).
-  // 2x2 icon grid, 4 options (an intentional exception to the
-  // 2–3 option guideline used everywhere else in this application).
-  function qPaymentIntentTemplate() {
-    // Decided once per visit to this step and kept on STATE so Q8, the
-    // consent step, the stored consent record and the thank-you screen
-    // all match what this applicant was shown.
+  // Opening step: organic visitors get the neutral "Let's Begin"
+  // screen; paid-campaign applicants keep the $50 opening question.
+  function qBeginTemplate() {
     STATE.answers.incentive_terms_shown = isIncentiveApplicant();
     if (!STATE.answers.incentive_terms_shown) {
-      // Organic visitors: neutral start screen, no compensation copy.
-      // Same step, same TrustedForm start point (see bindQPaymentIntent),
-      // payment_intent stays blank. Campaign recruits whose link lost
-      // its tracking can switch to the campaign version here.
       return (
-        '<p class="apply-question">Let\'s begin.</p>' +
-        '<p class="apply-subtext">A few short questions about you and your accident. It takes about two minutes.</p>' +
+        questionHeading("Let's begin.", "A few quick questions about you and your accident. Most people finish in about two minutes.") +
         '<div class="apply-step-actions">' +
         '<button type="button" class="apply-btn apply-btn-primary" id="qBeginBtn">Let\'s Begin</button>' +
         "</div>" +
-        '<p class="apply-subtext" style="margin-top:14px;font-size:14px;">Responding to one of our recruitment ads? <button type="button" id="qCampaignLink" style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;">Continue here</button></p>'
+        '<p class="apply-subtext apply-campaign-link">Responding to one of our recruitment ads? <button type="button" id="qCampaignLink">Continue here</button></p>'
       );
     }
     var optionsHtml = PAYMENT_INTENT_OPTIONS.map(function (opt, i) {
+      var on = STATE.answers.payment_intent === opt.label;
       return (
-        '<button type="button" class="apply-icon-answer-btn" id="qPaymentIntentOpt' + i + '">' +
-        (ICONS[opt.icon] || "") +
-        '<span>' + escapeHtml(opt.label) + "</span>" +
-        "</button>"
+        '<button type="button" class="apply-icon-answer-btn' + (on ? " selected" : "") + '" id="qPaymentIntentOpt' + i + '">' +
+        (ICONS[opt.icon] || "") + "<span>" + escapeHtml(opt.label) + "</span></button>"
       );
     }).join("");
-    return (
-      '<p class="apply-question">If your interview is published, what would you do with the $50?</p>' +
-      '<div class="apply-icon-grid">' + optionsHtml + "</div>"
-    );
+    return questionHeading("If your interview is published, what would you do with the $50?") +
+      '<div class="apply-icon-grid">' + optionsHtml + "</div>";
   }
-  function bindQPaymentIntent() {
-    // Local to THIS rendering of the payment-intent step — a fresh
-    // `advancing` starts false every time bindQPaymentIntent() runs
-    // (i.e. every time this step is (re-)rendered, including after
-    // the applicant navigates Back to it). Guards against a second
-    // click (the same option twice, or a different option) firing a
-    // second initTrustedForm()/advance while the first is still
-    // waiting on the readiness callback — without blocking a
-    // legitimate re-answer after Back, since that gets its own fresh
-    // `advancing` from a fresh bindQPaymentIntent() call.
+  function bindBegin() {
+    // Guards a double tap while TrustedForm initializes; a fresh flag
+    // is created every time this step renders (e.g. after Back).
     var advancing = false;
+    function start(intent) {
+      if (advancing) return;
+      advancing = true;
+      STATE.answers.payment_intent = intent;
+      // TrustedForm begins here: the landing page and this opening
+      // step are never part of the session replay. initTrustedForm()
+      // is idempotent and calls back once it is ready (or after its
+      // bounded fallback).
+      initTrustedForm(goNext);
+    }
     var beginBtn = document.getElementById("qBeginBtn");
     if (beginBtn) {
-      // Organic version: same advance + TrustedForm start, no answer.
-      beginBtn.addEventListener("click", function () {
-        if (advancing) return;
-        advancing = true;
-        STATE.answers.payment_intent = "";
-        initTrustedForm(function () {
-          STATE.step = STATE.step + 1;
-          render();
-        });
-      });
+      beginBtn.addEventListener("click", function () { start(""); });
       document.getElementById("qCampaignLink").addEventListener("click", function () {
         try { sessionStorage.setItem("c2c_incentive", "1"); } catch (e) {}
         render();
@@ -746,575 +579,270 @@
       return;
     }
     PAYMENT_INTENT_OPTIONS.forEach(function (opt, i) {
-      document.getElementById("qPaymentIntentOpt" + i).addEventListener("click", function () {
+      document.getElementById("qPaymentIntentOpt" + i).addEventListener("click", function () { start(opt.label); });
+    });
+  }
+
+  // Large stacked answer cards (Claim Calculator style). One tap
+  // records the answer and advances; the chosen card stays marked if
+  // the applicant comes Back.
+  function choiceTemplate(key) {
+    var c = CHOICES[key];
+    var current = STATE.answers[c.field];
+    var opts = choiceOptions(key).map(function (o, i) {
+      var on = o[1] === current;
+      return '<button type="button" class="apply-opt" role="radio" aria-checked="' + on + '" id="opt_' + key + "_" + i + '" data-label="' + escapeAttr(o[1]) + '">' +
+        '<span class="apply-opt-dot">' + (on ? ICONS.check : "") + '</span><span class="apply-opt-label">' + escapeHtml(o[1]) + "</span>" + ICONS.chev + "</button>";
+    }).join("");
+    var extra = "";
+    if (key === "circumstance") {
+      var showDetails = current === "Other";
+      extra =
+        '<div class="apply-details" id="qDetailsWrap"' + (showDetails ? "" : " hidden") + ">" +
+        '<label class="apply-field-label" for="qDetails">Anything you\'d like to add? <small>(optional)</small></label>' +
+        '<textarea id="qDetails" maxlength="300" rows="3" placeholder="A few words is plenty" data-tf-sensitive="true">' + escapeHtml(STATE.answers.accident_details) + "</textarea>" +
+        '<div class="apply-step-actions"><button type="button" class="apply-btn apply-btn-primary" id="qDetailsContinue">Continue</button></div>' +
+        "</div>";
+    }
+    return questionHeading(c.q) +
+      '<div class="apply-opts" role="radiogroup" aria-labelledby="applyQ"' + (c.sensitive ? ' data-tf-sensitive="true"' : "") + ">" + opts + "</div>" + extra;
+  }
+  function bindChoice(key) {
+    var c = CHOICES[key];
+    var group = applyRoot.querySelector(".apply-opts");
+    var advancing = false;
+    Array.prototype.forEach.call(group.querySelectorAll(".apply-opt"), function (btn) {
+      btn.addEventListener("click", function () {
         if (advancing) return;
-        advancing = true;
-        STATE.answers.payment_intent = opt.label;
-        // TrustedForm begins here — the landing page and this
-        // payment-intent question itself must never be part of the
-        // Session Replay. initTrustedForm() is idempotent (see its
-        // one-time guard above), so this stays safe even if the
-        // applicant reaches this question a second time via Back.
-        // STATE.step only advances / render() only draws the Full
-        // Name question inside the readiness callback, so the
-        // applicant cannot type a name until TrustedForm has actually
-        // loaded (or the bounded fallback has kicked in) — not merely
-        // until initTrustedForm() has been called.
-        initTrustedForm(function () {
-          STATE.step = STATE.step + 1;
-          render();
+        var label = btn.getAttribute("data-label");
+        STATE.answers[c.field] = label;
+        Array.prototype.forEach.call(group.querySelectorAll(".apply-opt"), function (b) {
+          var on = b === btn;
+          b.setAttribute("aria-checked", on ? "true" : "false");
+          b.querySelector(".apply-opt-dot").innerHTML = on ? ICONS.check : "";
         });
+        if (key === "circumstance") {
+          var wrap = document.getElementById("qDetailsWrap");
+          if (label === "Other") {
+            // Optional short note instead of auto-advancing.
+            wrap.hidden = false;
+            document.getElementById("qDetails").focus();
+            return;
+          }
+          wrap.hidden = true;
+          STATE.answers.accident_details = "";
+        }
+        // Short pause so the tap visibly registers, then advance.
+        advancing = true;
+        setTimeout(goNext, 140);
       });
     });
-    // Intentionally no bindBack() — this is always the first step.
+    group.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      var btns = Array.prototype.slice.call(group.querySelectorAll(".apply-opt"));
+      var at = btns.indexOf(document.activeElement);
+      var next = btns[(at + (e.key === "ArrowDown" ? 1 : -1) + btns.length) % btns.length];
+      if (next) { e.preventDefault(); next.focus(); }
+    });
+    if (key === "circumstance") {
+      document.getElementById("qDetailsContinue").addEventListener("click", function () {
+        STATE.answers.accident_details = (document.getElementById("qDetails").value || "").trim().slice(0, 300);
+        goNext();
+      });
+    }
   }
 
-  // Q1 — full name. Displayed copy asks for the applicant's full name;
-  // the underlying answer key/field remains "first_name" (unchanged)
-  // so the existing payload shape and Google Sheets column alignment
-  // are not affected — it now simply holds whatever full-name string
-  // the applicant enters.
-  function q1Template() {
-    return (
-      '<p class="apply-question">What\'s your full name?</p>' +
-      '<div class="apply-field-group">' +
-      '<input type="text" id="q1Input" maxlength="80" placeholder="Full name" value="' + escapeAttr(STATE.answers.first_name) + '">' +
-      '<p class="apply-error-text" id="q1Error"></p>' +
+  // Name — first and last on one screen.
+  function qNameTemplate() {
+    return questionHeading("What's your name?") +
+      '<div class="apply-name-row">' +
+      '<div class="apply-field-group"><label class="apply-field-label" for="qFirstName">First name</label>' +
+      '<input type="text" id="qFirstName" maxlength="50" autocomplete="given-name" autocapitalize="words" placeholder="First name" value="' + escapeAttr(STATE.answers.first_name) + '"></div>' +
+      '<div class="apply-field-group"><label class="apply-field-label" for="qLastName">Last name</label>' +
+      '<input type="text" id="qLastName" maxlength="50" autocomplete="family-name" autocapitalize="words" placeholder="Last name" value="' + escapeAttr(STATE.answers.last_name) + '"></div>' +
       "</div>" +
-      '<div class="apply-step-actions">' +
-      '<button type="button" class="apply-btn apply-btn-primary" id="q1Continue">Continue</button>' +
-      "</div>" +
-      backButton()
-    );
+      '<p class="apply-error-text" id="qNameError" role="alert"></p>' +
+      '<div class="apply-step-actions"><button type="button" class="apply-btn apply-btn-primary" id="qNameContinue">Continue</button></div>';
   }
-  function bindQ1() {
-    var input = document.getElementById("q1Input");
-    var btn = document.getElementById("q1Continue");
-    btn.addEventListener("click", function () {
-      var val = (input.value || "").trim();
-      if (!val) {
-        document.getElementById("q1Error").textContent = "Please enter your full name.";
+  function bindName() {
+    var first = document.getElementById("qFirstName");
+    var last = document.getElementById("qLastName");
+    function submit() {
+      var f = (first.value || "").trim(), l = (last.value || "").trim();
+      var err = document.getElementById("qNameError");
+      if (!f || !l) {
+        err.textContent = !f && !l ? "Please enter your first and last name." : !f ? "Please enter your first name." : "Please enter your last name.";
+        (!f ? first : last).focus();
         return;
       }
-      STATE.answers.first_name = val;
-      STATE.step = STATE.step + 1;
-      render();
+      STATE.answers.first_name = f;
+      STATE.answers.last_name = l;
+      goNext();
+    }
+    document.getElementById("qNameContinue").addEventListener("click", submit);
+    [first, last].forEach(function (el) {
+      el.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); if (el === first && !last.value) last.focus(); else submit(); } });
     });
-    bindBack();
   }
 
-  // Q2 — date of birth. Replaced the old "Are you 18 or older?" Yes/No
-  // click as of an earlier revision — age is derived from the full DOB
-  // (see calculateAge()/parseDob() in the Helpers section) rather than
-  // asked directly. is_18 is still populated here exactly as before
-  // (true/false), so every downstream consumer of is_18 — including
-  // apply-payload.js's age_18_confirmation mapping — is unaffected.
-  //
-  // As of THIS revision, the visible control is a single custom text
-  // field (id "q2Input") instead of the browser's native
-  // <input type="date"> (and instead of the three-separate-field
-  // layout from an intervening revision, which has been fully removed
-  // — no q2Month/q2Day/q2Year markup, CSS, auto-advance, backspace-
-  // navigation, or paste-distribution logic remains). There's no
-  // default calendar picker/icon and no year-by-year scrolling. It
-  // auto-formats to MM/DD/YYYY while typing (see bindQ2()'s "input"
-  // listener and formatDobDigits() in the Helpers section) and shows
-  // a numeric keypad on mobile via inputmode="numeric". Internally,
-  // STATE.answers.date_of_birth is still stored as "YYYY-MM-DD"
-  // exactly as before — see mmddyyyyToIso() — so
-  // parseDob()/calculateAge(), the payload field name/shape, and the
-  // Sheet mapping are all completely untouched.
-  function q2Template() {
+  // Date of birth — numeric keypad, auto-formatted MM/DD/YYYY,
+  // validated as a real past date; under 18 ends the application.
+  function qDobTemplate() {
     var displayValue = isoToMmddyyyy(STATE.answers.date_of_birth || "");
-    return (
-      '<p class="apply-question">What is your date of birth?</p>' +
+    return questionHeading("What is your date of birth?", "You must be 18 or older to participate.") +
       '<div class="apply-field-group">' +
+      '<label class="ui-sr" for="q2Input">Date of birth (MM/DD/YYYY)</label>' +
       '<input type="text" id="q2Input" class="apply-dob-input" inputmode="numeric" autocomplete="bday" placeholder="MM/DD/YYYY" maxlength="10" value="' + escapeAttr(displayValue) + '" data-tf-sensitive="true">' +
-      '<p class="apply-error-text" id="q2Error"></p>' +
+      '<p class="apply-error-text" id="q2Error" role="alert"></p>' +
       "</div>" +
-      '<div class="apply-step-actions">' +
-      '<button type="button" class="apply-btn apply-btn-primary" id="q2Continue">Continue</button>' +
-      "</div>" +
-      backButton()
-    );
+      '<div class="apply-step-actions"><button type="button" class="apply-btn apply-btn-primary" id="q2Continue">Continue</button></div>';
   }
-  function bindQ2() {
+  function bindDob() {
     var input = document.getElementById("q2Input");
-    var btn = document.getElementById("q2Continue");
-
-    // Auto-format while typing: 02101992 -> 02/10/1992. Rebuilds the
-    // display value from the raw digits on every keystroke (same
-    // technique as common card-expiry-date inputs) so pasted values,
-    // manually-typed slashes, and backspacing all normalize the same
-    // way. Cursor is left at the end after each reformat.
     input.addEventListener("input", function () {
-      var digits = (input.value || "").replace(/\D/g, "").slice(0, 8);
-      input.value = formatDobDigits(digits);
+      input.value = formatDobDigits((input.value || "").replace(/\D/g, "").slice(0, 8));
     });
-
-    btn.addEventListener("click", function () {
+    function submit() {
       var errorEl = document.getElementById("q2Error");
-      if (errorEl) errorEl.textContent = "";
-
+      errorEl.textContent = "";
       var raw = (input.value || "").trim();
-      if (!raw) {
-        if (errorEl) errorEl.textContent = "Please enter your date of birth.";
-        return;
-      }
-
+      if (!raw) { errorEl.textContent = "Please enter your date of birth."; return; }
       var iso = mmddyyyyToIso(raw);
       var dob = iso ? parseDob(iso) : null;
-      if (!dob) {
-        if (errorEl) errorEl.textContent = "Please enter a valid date of birth.";
-        return;
-      }
-
+      if (!dob) { errorEl.textContent = "Please enter a valid date of birth (MM/DD/YYYY)."; return; }
       var now = new Date();
       var todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      if (dob.getTime() > todayMidnight.getTime()) {
-        if (errorEl) errorEl.textContent = "Date of birth can't be in the future.";
-        return;
-      }
-
-      // Stored exactly as before — "YYYY-MM-DD" — regardless of the
-      // MM/DD/YYYY format the applicant sees and types.
+      if (dob.getTime() > todayMidnight.getTime()) { errorEl.textContent = "Date of birth can't be in the future."; return; }
+      if (dob.getFullYear() < now.getFullYear() - 110) { errorEl.textContent = "Please check the year you entered."; return; }
       STATE.answers.date_of_birth = iso;
-
-      var age = calculateAge(dob, todayMidnight);
-      if (age < 18) {
+      if (calculateAge(dob, todayMidnight) < 18) {
         STATE.answers.is_18 = false;
         STATE.step = -1;
         render();
         return;
       }
-
       STATE.answers.is_18 = true;
-      STATE.step = STATE.step + 1;
-      render();
-    });
-    bindBack();
+      goNext();
+    }
+    document.getElementById("q2Continue").addEventListener("click", submit);
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submit(); } });
   }
 
-  // Q3 — state (New York is immediately disqualified — see bindQ3)
-  function q3Template() {
-    var options = (typeof APPLY_CONFIG !== "undefined" && APPLY_CONFIG.STATES) || [];
-    var optionsHtml = '<option value="">Select your state</option>' + options.map(function (s) {
-      return '<option value="' + escapeAttr(s) + '"' + (STATE.answers.state === s ? " selected" : "") + ">" + s + "</option>";
-    }).join("");
-    return (
-      '<p class="apply-question">What state did the accident happen in?</p>' +
-      '<div class="apply-field-group">' +
-      '<select id="q3Input">' + optionsHtml + "</select>" +
-      '<p class="apply-error-text" id="q3Error"></p>' +
-      "</div>" +
-      '<div class="apply-step-actions">' +
-      '<button type="button" class="apply-btn apply-btn-primary" id="q3Continue">Continue</button>' +
-      "</div>" +
-      backButton()
-    );
+  // State — searchable list of the 50 states + DC (type to filter,
+  // or open the full list). New York ends the application.
+  function qStateTemplate() {
+    return questionHeading("What state did the accident happen in?") +
+      '<div class="apply-combo">' +
+      '<label class="ui-sr" for="qStateInput">State</label>' +
+      '<input id="qStateInput" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="qStateList" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Select or type your state" value="' + escapeAttr(STATE.answers.state) + '">' +
+      '<button class="apply-combo-toggle" type="button" tabindex="-1" aria-label="Show all states" id="qStateToggle">' + ICONS.down + "</button>" +
+      '<ul id="qStateList" role="listbox" aria-label="States" hidden></ul></div>' +
+      '<p class="apply-error-text" id="q3Error" role="alert"></p>' +
+      '<div class="apply-step-actions"><button type="button" class="apply-btn apply-btn-primary" id="q3Continue"' + (STATE.answers.state ? "" : " disabled") + ">Continue</button></div>";
   }
-  function bindQ3() {
-    var select = document.getElementById("q3Input");
-    document.getElementById("q3Continue").addEventListener("click", function () {
-      var val = select.value;
-      if (!val) {
-        document.getElementById("q3Error").textContent = "Please select a state.";
-        return;
-      }
-      STATE.answers.state = val;
-      if (val === NEW_YORK) {
-        STATE.step = -2;
-        render();
-        return;
-      }
-      STATE.step = STATE.step + 1;
-      render();
-    });
-    bindBack();
-  }
-
-  // Q4 — accident timeframe
-  function q4Template() {
-    var optionsHtml = TIMEFRAME_OPTIONS.map(function (label, i) {
-      return '<button type="button" class="apply-answer-btn" id="q4Opt' + i + '">' + label + "</button>";
-    }).join("");
-    return (
-      '<p class="apply-question">When did the accident happen?</p>' +
-      '<div class="apply-answer-list">' + optionsHtml + "</div>" +
-      backButton()
-    );
-  }
-  function bindQ4() {
-    TIMEFRAME_OPTIONS.forEach(function (label, i) {
-      document.getElementById("q4Opt" + i).addEventListener("click", function () {
-        STATE.answers.accident_timeframe = label;
-        // If this answer means the attorney/liability branch is no
-        // longer qualified (e.g. it was showing and is now not needed
-        // because the applicant backed up and changed an earlier
-        // answer), drop any previously recorded downstream state so it
-        // never carries a stale value (or a stale HOT LEAD) into the
-        // payload.
-        if (!isAttorneyRepQualified()) clearQualificationAnswers();
-        STATE.step = STATE.step + 1;
-        render();
+  function bindState() {
+    var STATES = (typeof APPLY_CONFIG !== "undefined" && APPLY_CONFIG.STATES) || [];
+    var input = document.getElementById("qStateInput");
+    var list = document.getElementById("qStateList");
+    var cont = document.getElementById("q3Continue");
+    var chosen = STATE.answers.state;
+    var items = [], active = -1;
+    function norm(s) { return String(s).toLowerCase().replace(/[^a-z]/g, ""); }
+    function filter(text) {
+      var t = norm(text);
+      var sorted = STATES.slice().sort();
+      if (!t) return sorted;
+      var starts = [], contains = [];
+      sorted.forEach(function (s) {
+        var n = norm(s);
+        if (n.indexOf(t) === 0) starts.push(s); else if (n.indexOf(t) > 0) contains.push(s);
       });
+      return starts.concat(contains);
+    }
+    function setActive(k) {
+      active = k;
+      var lis = list.querySelectorAll("li[data-i]");
+      Array.prototype.forEach.call(lis, function (li, n) { li.setAttribute("aria-selected", n === k ? "true" : "false"); });
+      if (lis[k]) { input.setAttribute("aria-activedescendant", lis[k].id); lis[k].scrollIntoView({ block: "nearest" }); }
+    }
+    function open(text) {
+      items = filter(text);
+      list.innerHTML = items.length
+        ? items.map(function (s, k) { return '<li role="option" id="qst' + k + '" data-i="' + k + '" aria-selected="false">' + escapeHtml(s) + "</li>"; }).join("")
+        : '<li class="apply-combo-empty" aria-disabled="true">No matching state</li>';
+      list.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      setActive(items.length ? 0 : -1);
+    }
+    function close() { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); }
+    function choose(s) {
+      chosen = s;
+      input.value = s;
+      cont.disabled = false;
+      document.getElementById("q3Error").textContent = "";
+      close();
+    }
+    function submit() {
+      if (!chosen) { document.getElementById("q3Error").textContent = "Please select your state."; return; }
+      STATE.answers.state = chosen;
+      if (chosen === NEW_YORK) { STATE.step = -2; render(); return; }
+      goNext();
+    }
+    input.addEventListener("focus", function () { if (!chosen) open(input.value); });
+    input.addEventListener("click", function () { open(chosen ? "" : input.value); });
+    input.addEventListener("input", function () { chosen = ""; cont.disabled = true; open(input.value); });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (list.hidden) { open(chosen ? "" : input.value); return; }
+        if (items.length) setActive((active + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (!list.hidden && items[active]) choose(items[active]); else submit();
+      } else if (e.key === "Escape") close();
     });
-    bindBack();
-  }
-
-  // Q5 — story summary
-  function q5Template() {
-    var val = STATE.answers.story_summary || "";
-    return (
-      '<p class="apply-question">In a few sentences, what happened?</p>' +
-      '<div class="apply-field-group">' +
-      '<textarea id="q5Input" maxlength="500" placeholder="Tell us briefly what happened..." data-tf-sensitive="true">' + escapeHtml(val) + "</textarea>" +
-      '<p class="apply-char-count" id="q5Count">' + val.length + "/500</p>" +
-      '<p class="apply-error-text" id="q5Error"></p>' +
-      "</div>" +
-      '<div class="apply-step-actions">' +
-      '<button type="button" class="apply-btn apply-btn-primary" id="q5Continue">Continue</button>' +
-      "</div>" +
-      backButton()
-    );
-  }
-  function bindQ5() {
-    var textarea = document.getElementById("q5Input");
-    var count = document.getElementById("q5Count");
-    textarea.addEventListener("input", function () {
-      count.textContent = textarea.value.length + "/500";
-    });
-    document.getElementById("q5Continue").addEventListener("click", function () {
-      var val = (textarea.value || "").trim();
-      if (!val) {
-        document.getElementById("q5Error").textContent = "Please share a brief summary.";
-        return;
-      }
-      STATE.answers.story_summary = val;
-      STATE.step = STATE.step + 1;
-      render();
-    });
-    bindBack();
-  }
-
-  // Q6 — case status. Only two answers as of this revision — "Not
-  // sure" was removed (see SITUATION_OPTIONS above). "Still ongoing"
-  // (combined with an accident within the last 12 months — see
-  // isAttorneyRepQualified()) continues into the attorney-
-  // representation question next. "Settled" skips the rest of the
-  // qualification branch and goes straight to normal storytelling.
-  // situation_status itself is always asked/recorded regardless.
-  function q6Template() {
-    var optionsHtml = SITUATION_OPTIONS.map(function (label, i) {
-      return '<button type="button" class="apply-answer-btn" id="q6Opt' + i + '">' + label + "</button>";
-    }).join("");
-    return (
-      '<p class="apply-question">What\'s the status of your case?</p>' +
-      '<div class="apply-answer-list">' + optionsHtml + "</div>" +
-      backButton()
-    );
-  }
-  function bindQ6() {
-    SITUATION_OPTIONS.forEach(function (label, i) {
-      document.getElementById("q6Opt" + i).addEventListener("click", function () {
-        STATE.answers.situation_status = label;
-        // If this answer means the attorney/liability branch is no
-        // longer qualified (e.g. it was showing and is now not needed
-        // because the applicant backed up and changed an answer), drop
-        // any previously recorded downstream state so it never carries
-        // a stale value (or a stale HOT LEAD) into the payload.
-        if (!isAttorneyRepQualified()) clearQualificationAnswers();
-        STATE.step = STATE.step + 1;
-        render();
-      });
-    });
-    bindBack();
-  }
-
-  // Attorney-representation question — only shown once
-  // isAttorneyRepQualified() is true (see currentSequence()). Having
-  // an attorney does NOT disqualify the applicant from Crash2Claim
-  // storytelling — it just ends the lead-gen branch here, so "Yes"
-  // skips straight past attorney-interest/liability.
-  function qAttorneyRepTemplate() {
-    var optionsHtml = ATTORNEY_REP_OPTIONS.map(function (label, i) {
-      return '<button type="button" class="apply-answer-btn" id="qAttorneyRepOpt' + i + '">' + label + "</button>";
-    }).join("");
-    return (
-      '<p class="apply-question">Do you currently have an attorney representing you for this accident?</p>' +
-      '<div class="apply-answer-list">' + optionsHtml + "</div>" +
-      backButton()
-    );
-  }
-  function bindQAttorneyRep() {
-    ATTORNEY_REP_OPTIONS.forEach(function (label, i) {
-      document.getElementById("qAttorneyRepOpt" + i).addEventListener("click", function () {
-        STATE.answers.has_hired_attorney = label === "Yes";
-        // Either answer invalidates whatever was previously recorded
-        // further down the chain (attorney-interest, liability, and
-        // any HOT LEAD medical answers) — it will be re-asked fresh
-        // (if still applicable) or correctly left blank.
-        STATE.answers.interested_in_attorney = null;
-        STATE.answers.primary_fault = "";
-        clearHotLeadAnswers();
-        STATE.step = STATE.step + 1;
-        render();
-      });
-    });
-    bindBack();
-  }
-
-  // Attorney-interest question — only shown once
-  // isAttorneyInterestQualified() is true (see currentSequence()).
-  // Does not disqualify either way.
-  //
-  // The plain-text disclosure below is copy-only, purely informational
-  // fine print — it does not gate, branch, or otherwise affect
-  // isAttorneyInterestQualified()/isHotLead()/currentSequence(), and
-  // it is not read anywhere in apply-payload.js or the Netlify
-  // function. Preserved verbatim from the previously-approved
-  // attorney-interest disclosure.
-  function qAttorneyInterestTemplate() {
-    var optionsHtml = ATTORNEY_INTEREST_OPTIONS.map(function (label, i) {
-      return '<button type="button" class="apply-answer-btn" id="qAttorneyInterestOpt' + i + '">' + label + "</button>";
-    }).join("");
-    return (
-      '<p class="apply-question">Do you want to speak with an attorney for a free review?</p>' +
-      '<div class="apply-answer-list">' + optionsHtml + "</div>" +
-      backButton() +
-      '<p class="apply-attorney-disclosure">If you select Yes, Crash2Claim may share your information with an independent attorney or legal service provider and may receive compensation for making the connection. Crash2Claim is not a law firm and does not provide legal advice.</p>'
-    );
-  }
-  function bindQAttorneyInterest() {
-    ATTORNEY_INTEREST_OPTIONS.forEach(function (label, i) {
-      document.getElementById("qAttorneyInterestOpt" + i).addEventListener("click", function () {
-        STATE.answers.interested_in_attorney = label === "Yes";
-        // "No" means this applicant is not a HOT LEAD (even if they
-        // previously answered Yes and filled in liability/case-detail
-        // questions during an earlier pass through this step via
-        // Back).
-        STATE.answers.primary_fault = "";
-        clearHotLeadAnswers();
-        STATE.step = STATE.step + 1;
-        render();
-      });
-    });
-    bindBack();
-  }
-
-  // Liability question — only shown once isLiabilityQualified() is
-  // true (see currentSequence()). Only "Other person" satisfies the
-  // liability leg of HOT LEAD; "Me" continues straight into normal
-  // storytelling as NOT HOT LEAD.
-  function qLiabilityTemplate() {
-    var optionsHtml = LIABILITY_OPTIONS.map(function (label, i) {
-      return '<button type="button" class="apply-answer-btn" id="qLiabilityOpt' + i + '">' + label + "</button>";
-    }).join("");
-    return (
-      '<p class="apply-question">Who was at fault for the accident?</p>' +
-      '<div class="apply-answer-list">' + optionsHtml + "</div>" +
-      backButton()
-    );
-  }
-  function bindQLiability() {
-    LIABILITY_OPTIONS.forEach(function (label, i) {
-      document.getElementById("qLiabilityOpt" + i).addEventListener("click", function () {
-        STATE.answers.primary_fault = label;
-        // Anything other than "Other person" means this applicant is
-        // not a HOT LEAD (even if they previously answered "Other
-        // person" and filled in medical questions during an earlier
-        // pass through this step via Back).
-        if (label !== OTHER_PERSON) clearHotLeadAnswers();
-        STATE.step = STATE.step + 1;
-        render();
-      });
-    });
-    bindBack();
-  }
-
-  // Clears has_hired_attorney / interested_in_attorney / primary_fault
-  // (the full attorney/liability qualification chain) plus any HOT
-  // LEAD medical answers. Used whenever an upstream answer (recency or
-  // case status) changes such that the whole branch is no longer
-  // qualified — see bindQ4()/bindQ6() above. There must be no
-  // possibility of a hidden stale answer producing a false HOT LEAD.
-  function clearQualificationAnswers() {
-    STATE.answers.has_hired_attorney = null;
-    STATE.answers.interested_in_attorney = null;
-    STATE.answers.primary_fault = "";
-    clearHotLeadAnswers();
-  }
-
-  function clearHotLeadAnswers() {
-    STATE.answers.injuries = [];
-    STATE.answers.medical_treatment_timing = "";
-    // had_car_insurance is no longer collected by any question as of
-    // this revision (the insurance question was removed — see the
-    // removal note below), so this line is now a harmless no-op that
-    // resets an already-always-blank field. Left in place rather than
-    // removed: it costs nothing, and it keeps this function's shape
-    // stable in case the field is ever revisited.
-    STATE.answers.had_car_insurance = "";
-  }
-
-  // HOT LEAD Question 1 — injuries (multi-select). Only reachable when
-  // isHotLead() is true (see currentSequence()).
-  function qInjuriesTemplate() {
-    var optionsHtml = INJURY_OPTIONS.map(function (label, i) {
-      var checked = STATE.answers.injuries.indexOf(label) !== -1;
-      return (
-        '<label class="apply-checkbox-card' + (checked ? " selected" : "") + '" for="qInjuriesOpt' + i + '">' +
-        '<input type="checkbox" id="qInjuriesOpt' + i + '"' + (checked ? " checked" : "") + ">" +
-        "<span>" + escapeHtml(label) + "</span>" +
-        "</label>"
-      );
-    }).join("");
-    return (
-      '<p class="apply-question">What injuries did you have?</p>' +
-      '<p class="apply-subtext">Select all that apply.</p>' +
-      // Masked per Round 6 requirements — injury selections are one of
-      // the fields that must not be visible in TrustedForm session
-      // replay. data-tf-sensitive="true" is documented to work on
-      // non-input container elements (div/p/img, etc.), not just
-      // <input> — see ActiveProspect's "Flagging Sensitive Data"
-      // article — so tagging this wrapping div masks all nested
-      // checkbox-card content as a unit.
-      '<div class="apply-checkbox-list" data-tf-sensitive="true">' + optionsHtml + "</div>" +
-      '<p class="apply-error-text" id="qInjuriesError"></p>' +
-      '<div class="apply-step-actions">' +
-      '<button type="button" class="apply-btn apply-btn-primary" id="qInjuriesContinue">Continue</button>' +
-      "</div>" +
-      backButton()
-    );
-  }
-  function bindQInjuries() {
-    INJURY_OPTIONS.forEach(function (label, i) {
-      var checkbox = document.getElementById("qInjuriesOpt" + i);
-      checkbox.addEventListener("change", function () {
-        var idx = STATE.answers.injuries.indexOf(label);
-        if (checkbox.checked && idx === -1) {
-          STATE.answers.injuries.push(label);
-        } else if (!checkbox.checked && idx !== -1) {
-          STATE.answers.injuries.splice(idx, 1);
+    input.addEventListener("blur", function () {
+      setTimeout(function () {
+        if (!chosen) {
+          var exact = STATES.filter(function (s) { return norm(s) === norm(input.value); })[0];
+          if (exact) choose(exact);
         }
-        checkbox.closest(".apply-checkbox-card").classList.toggle("selected", checkbox.checked);
-      });
+        close();
+      }, 150);
     });
-    document.getElementById("qInjuriesContinue").addEventListener("click", function () {
-      if (STATE.answers.injuries.length === 0) {
-        document.getElementById("qInjuriesError").textContent = "Please select at least one option.";
-        return;
-      }
-      STATE.step = STATE.step + 1;
-      render();
+    list.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    list.addEventListener("click", function (e) {
+      var li = e.target.closest("li[data-i]");
+      if (li) choose(items[+li.getAttribute("data-i")]);
     });
-    bindBack();
+    document.getElementById("qStateToggle").addEventListener("click", function () {
+      if (list.hidden) { input.focus(); open(""); } else close();
+    });
+    cont.addEventListener("click", submit);
   }
 
-  // HOT LEAD Question 2 — did the applicant receive medical treatment
-  // (simple Yes/No, single-select). Only reachable when isHotLead() is
-  // true (see currentSequence()) — same gating as before this
-  // revision; only the question text and answer options changed, from
-  // a 3-option "how soon after the accident" timing question to a
-  // plain Yes/No. Still stored in the existing medical_treatment_timing
-  // field/Sheet column — reused as-is rather than adding a new one.
-  function qTreatmentTemplate() {
-    var optionsHtml = TREATMENT_OPTIONS.map(function (label, i) {
-      return '<button type="button" class="apply-answer-btn" id="qTreatmentOpt' + i + '">' + label + "</button>";
-    }).join("");
-    return (
-      '<p class="apply-question">Did you receive medical treatment?</p>' +
-      // Masked per Round 6 requirements — same container-level
-      // data-tf-sensitive="true" technique used for the injuries
-      // question above (this is a button-based Yes/No, not a native
-      // input, so the attribute goes on the wrapping container).
-      '<div class="apply-answer-list" data-tf-sensitive="true">' + optionsHtml + "</div>" +
-      backButton()
-    );
-  }
-  function bindQTreatment() {
-    TREATMENT_OPTIONS.forEach(function (label, i) {
-      document.getElementById("qTreatmentOpt" + i).addEventListener("click", function () {
-        // "Yes" or "No" — this answer is pure data collection and does
-        // NOT participate in HOT LEAD qualification either client-side
-        // (see isHotLead() above, which never reads this field) or
-        // server-side (see computeLeadStatus() in
-        // submit-story-application.js, which also never reads it).
-        STATE.answers.medical_treatment_timing = label;
-        STATE.step = STATE.step + 1;
-        render();
-      });
-    });
-    bindBack();
-  }
-
-  // HOT LEAD Question 3 — "Did you have car insurance when the
-  // accident happened?" — REMOVED as of this revision. qInsuranceTemplate()
-  // / bindQInsurance() no longer exist; the "insurance" key was also
-  // removed from currentSequence()'s HOT LEAD branch (see above) and
-  // from stepTemplate()/bindStepEvents()'s switch statements, so this
-  // question can no longer be reached from any branch. had_car_insurance
-  // stays a defined answers field/Sheet column, submitted permanently
-  // blank — see clearHotLeadAnswers() above and the COLUMNS comment in
-  // submit-story-application.js.
-
-  // Q7 — on-camera comfort (does NOT disqualify on "No")
-  function q7Template() {
-    var optionsHtml = COMFORT_OPTIONS.map(function (label, i) {
-      return '<button type="button" class="apply-answer-btn" id="q7Opt' + i + '">' + label + "</button>";
-    }).join("");
-    return (
-      '<p class="apply-question">Are you comfortable being on camera for a short recorded interview?</p>' +
-      '<div class="apply-answer-list">' + optionsHtml + "</div>" +
-      backButton()
-    );
-  }
-  function bindQ7() {
-    COMFORT_OPTIONS.forEach(function (label, i) {
-      document.getElementById("q7Opt" + i).addEventListener("click", function () {
-        STATE.answers.on_camera_comfort = label;
-        STATE.step = STATE.step + 1;
-        render();
-      });
-    });
-    bindBack();
-  }
-
-  // Q8 — contact info + consent + submit
-  // Q8 — contact/payment info. As of this revision, this step no
-  // longer submits the application or collects consent — see
-  // qConsentTemplate() below, which is now the only place consent is
-  // gathered and the only place handleSubmit() is called from. This
-  // step now only validates phone/email/address and advances to the
-  // new consent step.
+  // Contact details — phone, email and address on one screen (+ the
+  // paid-campaign incentive requirements box). Validates only; the
+  // consent step submits.
   function q8Template() {
     var steps = (typeof APPLY_CONFIG !== "undefined" && APPLY_CONFIG.PAYMENT_DISCLOSURE_STEPS) || [];
     var stepsHtml = steps.map(function (s) { return "<li>" + s + "</li>"; }).join("");
     return (
-      '<p class="apply-question">Last step &mdash; how can we reach you?</p>' +
+      questionHeading("How can we reach you?") +
       '<div class="apply-field-group">' +
       '<label class="apply-field-label" for="q8Phone">Phone</label>' +
-      '<input type="tel" id="q8Phone" placeholder="(555) 555-5555" value="' + escapeAttr(STATE.answers.phone) + '">' +
-      // Dedicated phone-specific error, placed immediately after the
-      // phone input and inside its own field-group — so it renders
-      // directly beneath the phone field and above the email
-      // label/input, never intermixed with email/address errors (see
-      // the shared #q8Error below, which those still use unchanged).
+      '<input type="tel" id="q8Phone" inputmode="tel" autocomplete="tel-national" placeholder="(555) 555-5555" value="' + escapeAttr(STATE.answers.phone) + '">' +
       '<p class="apply-error-text" id="q8PhoneError"></p>' +
       "</div>" +
       '<div class="apply-field-group">' +
       '<label class="apply-field-label" for="q8Email">Email</label>' +
-      '<input type="email" id="q8Email" placeholder="you@example.com" value="' + escapeAttr(STATE.answers.email) + '">' +
+      '<input type="email" id="q8Email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" value="' + escapeAttr(STATE.answers.email) + '">' +
       "</div>" +
-      // NEW — Address, collected alongside Phone/Email. Plain text
-      // input (no format validation beyond "not empty"), same pattern
-      // Email already uses.
       '<div class="apply-field-group">' +
       '<label class="apply-field-label" for="q8Address">Address</label>' +
-      '<input type="text" id="q8Address" placeholder="Street address, city, state" value="' + escapeAttr(STATE.answers.address) + '">' +
+      '<input type="text" id="q8Address" autocomplete="street-address" placeholder="Street address, city, state" value="' + escapeAttr(STATE.answers.address) + '">' +
       "</div>" +
       '<p class="apply-error-text" id="q8Error"></p>' +
-      // Incentive requirements: paid-campaign applicants only.
       (!incentiveShown() ? "" : (
         '<div class="apply-info-card" style="padding:16px 16px 14px;margin-bottom:0;">' +
         '<h2 style="font-size:14px;">To receive the $50:</h2>' +
@@ -1323,8 +851,7 @@
       )) +
       '<div class="apply-step-actions">' +
       '<button type="button" class="apply-btn apply-btn-primary" id="q8Continue">Review &amp; Continue</button>' +
-      "</div>" +
-      backButton()
+      "</div>"
     );
   }
   function bindQ8() {
@@ -1334,110 +861,63 @@
     document.getElementById("q8Continue").addEventListener("click", function () {
       validateAndContinue(phone.value, email.value, address.value);
     });
-    bindBack();
   }
 
-  // Validates Phone/Email/Address and advances to the new consent
-  // step — does NOT submit. Renamed from the old validateAndSubmit()
-  // (which both validated AND submitted); submission now only ever
-  // happens from validateAndSubmitFromConsent() below.
   function validateAndContinue(phoneVal, emailVal, addressVal) {
     var normalizedPhone = normalizePhone(phoneVal);
     var email = (emailVal || "").trim();
     var address = (addressVal || "").trim();
     var phoneErrorEl = document.getElementById("q8PhoneError");
     var errorEl = document.getElementById("q8Error");
-
-    // Clear both error slots on every attempt so a stale message from a
-    // previous failed attempt (e.g. a phone error) doesn't linger once
-    // that specific problem has been fixed.
     if (phoneErrorEl) phoneErrorEl.textContent = "";
     if (errorEl) errorEl.textContent = "";
-
-    // Checked first, and rendered into its own element directly below
-    // the phone field (q8PhoneError — see q8Template()) rather than the
-    // shared q8Error used by the other checks below, so an applicant
-    // with a malformed number sees the message right where the problem
-    // is instead of down near email/address. This only confirms the
-    // number has 10 digits after normalization — it does not (and is
-    // not claimed to) verify the number belongs to the applicant or is
-    // active. The server independently re-normalizes and re-validates
-    // this exact same way (see normalizePhone() in
-    // netlify/functions/submit-story-application.js) rather than
-    // trusting this client-side check. Unchanged from before this
-    // revision.
+    // 10 digits after normalization; the server re-validates.
     if (normalizedPhone.length !== 10) {
       if (phoneErrorEl) phoneErrorEl.textContent = "Please enter a valid 10-digit phone number.";
       return;
     }
-    if (!email) {
-      if (errorEl) errorEl.textContent = "Please enter both a phone number and an email address.";
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (errorEl) errorEl.textContent = "Please enter a valid email address.";
       return;
     }
     if (!address) {
       if (errorEl) errorEl.textContent = "Please enter your address.";
       return;
     }
-
-    // Store the normalized 10-digit form — never the raw, differently
-    // formatted value the applicant typed — so this is exactly what
-    // gets submitted (and independently re-validated + written to the
-    // Sheet server-side).
     STATE.answers.phone = normalizedPhone;
     STATE.answers.email = email;
     STATE.answers.address = address;
-    STATE.step = STATE.step + 1;
-    render();
+    goNext();
   }
 
   // Consent step — the only place consent is gathered and the only
-  // place that actually submits the application (see
-  // validateAndSubmitFromConsent() below). As of this revision there
-  // is exactly ONE checkbox on this page (id "qConsentAgreement",
-  // unchanged from before to minimize churn), required to submit.
-  // For HOT LEAD applicants, both the attorney-contact paragraph and
-  // the application-agreement paragraph are shown as plain text above
-  // that single checkbox; checking it constitutes acceptance of BOTH,
-  // so attorney_contact_consent and application_agreement_consent are
-  // both recorded as true. For non-HOT-LEAD applicants, the attorney
-  // paragraph is never shown at all (no heading, no copy, no gap) —
-  // only the application-agreement paragraph appears — and checking
-  // the box records application_agreement_consent = true while
-  // attorney_contact_consent is hardcoded false (never tied to this
-  // checkbox for them, since they were never offered that option).
-  // The checkbox is never pre-checked, regardless of any earlier
-  // answer — this is the applicant's own final affirmative consent.
+  // place that submits. One required, never pre-checked checkbox for
+  // the application agreement (v8 for paid-campaign applicants,
+  // v9-general otherwise). No attorney or third-party sharing consent
+  // is asked here: the optional legal assistance is offered only
+  // after submission, with its own disclosures. Where that offer may
+  // appear (legal-funnel.config.js), a plain notice explains it.
+  function personalizationNoticeShown() {
+    return !!(LF && LF.offerAllowed(window.location.hostname));
+  }
   function qConsentTemplate() {
-    var hotLead = isHotLead();
-    // data-tf-element-role="consent-language" — tags the disclosure
-    // text itself, per ActiveProspect's consent-tagging spec
-    // (https://developers.activeprospect.com/pages/trustedform/consent-tagging).
-    // Both paragraphs get it: for HOT LEAD applicants both the
-    // attorney paragraph and the universal agreement paragraph are
-    // "consent language" the applicant is agreeing to via the single
-    // checkbox below; for everyone else only the universal paragraph
-    // renders at all.
-    var attorneyParagraph = !hotLead ? "" : (
-      '<p class="apply-consent-text" data-tf-element-role="consent-language" style="margin:0 0 10px;">Crash2Claim may share my contact and accident information with an independent attorney or legal service provider who may contact me about my accident. Crash2Claim may receive compensation for this connection. This does not create an attorney-client relationship.</p>'
-    );
+    var notice = personalizationNoticeShown()
+      ? '<p class="apply-notice">' + escapeHtml(LF.notice.text) + "</p>"
+      : "";
     return (
-      '<p class="apply-question">Almost done &mdash; one final step</p>' +
-      '<p class="apply-subtext">Review the options below, then submit your application.</p>' +
-      attorneyParagraph +
-      // Text comes from config so the stored consent record
-      // (apply-payload.js) is always exactly what was shown.
-      '<p class="apply-consent-text" data-tf-element-role="consent-language" style="margin:0 0 10px;">' + escapeHtml(incentiveShown() ? APPLY_CONFIG.RECRUITMENT_CONSENT : APPLY_CONFIG.RECRUITMENT_CONSENT_GENERAL) + '</p>' +
+      questionHeading("Almost done &mdash; one final step", "Review the agreement below, then submit your application.") +
+      '<p class="apply-consent-text" data-tf-element-role="consent-language" style="margin:0 0 10px;">' + escapeHtml(incentiveShown() ? APPLY_CONFIG.RECRUITMENT_CONSENT : APPLY_CONFIG.RECRUITMENT_CONSENT_GENERAL) + "</p>" +
       '<div class="apply-field-group">' +
       '<div class="apply-consent-row">' +
-      '<input type="checkbox" id="qConsentAgreement" data-tf-element-role="consent-opt-in"' + (STATE.answers.consent === true ? " checked" : "") + '>' +
+      '<input type="checkbox" id="qConsentAgreement" data-tf-element-role="consent-opt-in"' + (STATE.answers.consent === true ? " checked" : "") + ">" +
       '<label class="apply-consent-text" for="qConsentAgreement">I agree and consent to the above.</label>' +
       "</div>" +
-      '<p class="apply-error-text" id="qConsentError"></p>' +
+      '<p class="apply-error-text" id="qConsentError" role="alert"></p>' +
       "</div>" +
+      notice +
       '<div class="apply-step-actions">' +
       '<button type="button" class="apply-btn apply-btn-primary" id="qConsentSubmit" data-tf-element-role="submit">Submit My Application</button>' +
-      "</div>" +
-      backButton()
+      "</div>"
     );
   }
   function bindQConsent() {
@@ -1445,19 +925,11 @@
     document.getElementById("qConsentSubmit").addEventListener("click", function () {
       validateAndSubmitFromConsent(agreementCheckbox.checked);
     });
-    bindBack();
   }
 
-  // The single consent checkbox is required to submit. This is the
-  // ONLY function in the whole flow that calls handleSubmit().
-  // attorney_contact_consent is derived from isHotLead() at the
-  // moment of a successful check — true for HOT LEAD applicants
-  // (who saw and agreed to the attorney paragraph), false for
-  // everyone else (who never saw it, so it can't be their consent).
   function validateAndSubmitFromConsent(agreementChecked) {
     var errorEl = document.getElementById("qConsentError");
     if (errorEl) errorEl.textContent = "";
-
     if (!agreementChecked) {
       if (errorEl) errorEl.textContent = "Please agree and consent to the above to submit your application.";
       return;
@@ -1466,64 +938,30 @@
 
     STATE.answers.consent = true;
     STATE.answers.consent_timestamp = new Date().toISOString();
-    // Derived, not a separate checkbox: HOT LEAD applicants saw and
-    // agreed to the attorney paragraph as part of this single
-    // checkbox, so it's true for them and only them.
-    STATE.answers.attorney_contact_consent = isHotLead();
+    // No attorney-contact consent is collected in the application.
+    STATE.answers.attorney_contact_consent = false;
+    STATE.answers.personalization_notice_version = personalizationNoticeShown() ? LF.notice.version : "";
+    var btn = document.getElementById("qConsentSubmit");
+    if (btn) { btn.disabled = true; btn.textContent = "Submitting…"; }
 
-    // If the SDK script insertion itself failed (see the try/catch in
-    // initTrustedForm() and tfScriptLoadAttempted), there is nothing to
-    // poll for: the field will never appear. Submit immediately and
-    // synchronously in that edge case — no artificial delay when
-    // TrustedForm couldn't even attempt to load.
     if (!tfScriptLoadAttempted) {
       STATE.answers.trustedform_cert_url = "";
       handleSubmit();
       return;
     }
-
-    // Mark submitting immediately — before the bounded TrustedForm
-    // poll below — so a double-click during that window can't start a
-    // second submission. handleSubmit() also sets this flag; re-setting
-    // it there is harmless.
     STATE.isSubmitting = true;
-
-    // Best-effort, non-blocking capture of the TrustedForm certificate
-    // URL. Bounded to 15 attempts x 100ms (1.5s max) — if the field
-    // still isn't populated by then (slow network, ad blocker, etc.),
-    // this resolves with "" and the application still submits
-    // normally. TrustedForm capture must never be able to block or
-    // delay an applicant's submission beyond this bound. In practice
-    // this resolves almost immediately: the SDK has had the entire
-    // multi-step application (loaded at page entry — see
-    // initTrustedForm()) to populate the field well before the
-    // applicant reaches this final consent step.
+    // Best-effort TrustedForm certificate capture, bounded to 1.5s.
     waitForTrustedFormCertUrl(15, 100).then(function (certUrl) {
       STATE.answers.trustedform_cert_url = certUrl;
       handleSubmit();
     });
   }
 
-  // Any synchronous exception thrown while preparing/dispatching the
-  // submission (generateApplicantId(), buildApplicationPayload(), or
-  // the sendApplicationPayload() call itself) must never leave
-  // STATE.isSubmitting stuck true — validateAndSubmit() silently
-  // no-ops on every future click once that flag is stuck (see its
-  // guard above), which is exactly what made Submit look completely
-  // dead with nothing reaching the network. Both prep steps (the ID
-  // generator from apply-payload.js and the payload builder) and the
-  // call that kicks off the network request are all covered by the
-  // same try/catch below, so ANY error in this synchronous chain
-  // resets isSubmitting, shows a visible retryable message instead of
-  // a silent dead button, and logs the real error for diagnosis. Only
-  // the .then()/.catch() on the returned promise (the actual
-  // send/response handling) runs outside the try, since that's
-  // asynchronous and already has its own error handling below. No
-  // change to payload contents, applicant ID format, endpoint,
-  // qualification logic, or Sheet mapping.
+  // Any synchronous error while preparing the submission resets the
+  // submitting flag and shows a retryable message (never a dead
+  // button).
   function handleSubmit() {
     STATE.isSubmitting = true;
-
     var sendPromise;
     try {
       STATE.applicantId = generateApplicantId();
@@ -1532,11 +970,7 @@
     } catch (prepErr) {
       STATE.isSubmitting = false;
       console.error("[apply] Failed to prepare/send submission:", prepErr);
-      // handleSubmit() is now only ever called from the consent step
-      // (see validateAndSubmitFromConsent() above), so the error slot
-      // is qConsentError, not the old q8Error.
-      var errorEl = document.getElementById("qConsentError");
-      if (errorEl) errorEl.textContent = "Something went wrong preparing your application. Please try again.";
+      submitFailed("Something went wrong preparing your application. Please try again.");
       return;
     }
 
@@ -1545,64 +979,114 @@
         STATE.isSubmitting = false;
         STATE.hasSubmitted = true;
         STATE.webhookWarning = !result.ok;
-        // The server checks email/phone against existing applicants and
-        // reports duplicate:true instead of writing a second row — see
-        // netlify/functions/submit-story-application.js. The applicant
-        // still reaches a clean final screen either way, just with
-        // different copy (never an accusatory error).
         STATE.isDuplicate = !!result.duplicate;
-        // NEW — server-side U.S. verification gate rejected this
-        // application (see submit-story-application.js's
-        // runUsVerification()). Nothing about WHY is available here
-        // or shown to the applicant — see thankYouTemplate() below.
         STATE.usVerificationFailed = !!result.usVerificationFailed;
+        var accepted = result.ok && !STATE.isDuplicate && !STATE.usVerificationFailed;
 
         // Analytics: only a real, accepted, new application counts.
         // No answers, IDs or contact details are sent (analytics.js).
         if (result.ok && !STATE.isDuplicate && !STATE.usVerificationFailed && !isTestMode && typeof window.C2C_TRACK === "function") {
           window.C2C_TRACK("application_submit_success", {});
         }
+        if (accepted) sendEvent("story_application_completed");
 
-        // Cleanly closes out the TrustedForm recording session now that
-        // the application is done — documented as the correct call for
-        // SPAs where "submission" doesn't cause a page unload (see
-        // https://support.activeprospect.com/hc/en-us/articles/47164845565588-TrustedFormStopRecording-Function).
-        // Guarded since the SDK is only present if it loaded
-        // successfully (script reachable, not blocked, etc.) — this
-        // must never throw or block the applicant from reaching the
-        // thank-you screen either way.
         try {
-          if (typeof window !== "undefined" && typeof window.trustedFormStopRecording === "function") {
-            window.trustedFormStopRecording();
-          }
+          if (typeof window.trustedFormStopRecording === "function") window.trustedFormStopRecording();
         } catch (tfErr) {
           console.warn("[apply] TrustedForm: trustedFormStopRecording() failed:", tfErr);
         }
 
-        STATE.step = STATE.step + 1;
+        STATE.step = getTotalSteps() + 1;
         render();
+        // The standard completion screen is already on screen; the
+        // optional offer can only be added below it.
+        if (accepted) maybeShowOffer();
       })
       .catch(function (sendErr) {
-        // sendApplicationPayload() already catches its own network
-        // errors internally and resolves rather than rejects, so this
-        // is a last-resort safety net in case that ever changes.
         STATE.isSubmitting = false;
         console.error("[apply] Unexpected error sending submission:", sendErr);
-        var errorEl = document.getElementById("qConsentError");
-        if (errorEl) errorEl.textContent = "Something went wrong submitting your application. Please try again.";
+        submitFailed("Something went wrong submitting your application. Please try again.");
       });
+  }
+  function submitFailed(msg) {
+    var errorEl = document.getElementById("qConsentError");
+    if (errorEl) errorEl.textContent = msg;
+    var btn = document.getElementById("qConsentSubmit");
+    if (btn) { btn.disabled = false; btn.textContent = "Submit My Application"; }
+  }
+
+  // -----------------------------------------------------------------
+  // Optional legal assistance offer (after a successful submission)
+  // -----------------------------------------------------------------
+  // Shown only when ALL are true: the offer is allowed on this host
+  // (legal-funnel.config.js), the applicant is a potential legal
+  // candidate (legal-qualification.js) and the server reports an
+  // active campaign for a story referral in their state. Otherwise
+  // the standard completion screen is all they see. Nothing about it
+  // is sent to analytics.
+  function maybeShowOffer() {
+    if (!LF || !QUAL || !LF.offerAllowed(window.location.hostname)) return;
+    if (!QUAL.classify(STATE.answers).qualified) return;
+    fetch(LF.routeEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source: LF.sources.story, state: STATE.answers.state, candidate: true }),
+    })
+      .then(function (res) { return res.ok ? res.json() : { available: false }; })
+      .catch(function () { return { available: false }; })
+      .then(function (route) {
+        if (!route || !route.available || !route.campaign) return;
+        STATE.offer = route.campaign;
+        STATE.offerState = "shown";
+        render();
+        sendEvent("legal_offer_displayed", { campaign_id: route.campaign.id, demo: !!route.campaign.demo });
+      });
+  }
+
+  function offerTemplate() {
+    if (!STATE.offer) return "";
+    var o = LF.offer;
+    if (STATE.offerState === "declined") {
+      return '<div class="apply-card apply-offer apply-offer--done" id="legalOffer"><p class="apply-thankyou-body" style="margin:0;">No problem. Your application is complete, and there\'s nothing else you need to do.</p></div>';
+    }
+    return (
+      '<section class="apply-card apply-offer" id="legalOffer" aria-labelledby="legalOfferH">' +
+      '<h2 class="apply-offer-title" id="legalOfferH">' + escapeHtml(o.headline) + "</h2>" +
+      '<p class="apply-offer-body">' + escapeHtml(o.body) + "</p>" +
+      '<p class="apply-offer-note">' + escapeHtml(o.disclosure) + "</p>" +
+      '<div class="apply-offer-actions">' +
+      '<button type="button" class="apply-btn apply-btn-primary" id="legalOfferYes">' + escapeHtml(o.primary) + "</button>" +
+      '<button type="button" class="apply-btn apply-btn-secondary" id="legalOfferNo">' + escapeHtml(o.secondary) + "</button>" +
+      "</div></section>"
+    );
+  }
+
+  function bindOffer() {
+    var yes = document.getElementById("legalOfferYes");
+    var no = document.getElementById("legalOfferNo");
+    if (yes) yes.addEventListener("click", function () {
+      sendEvent("legal_offer_selected", { campaign_id: STATE.offer.id, demo: !!STATE.offer.demo });
+      // Context for the shared legal page, kept in this tab only (never
+      // in the URL): source, the application reference and the state
+      // used for routing. Nothing here is sent to any advertiser.
+      try {
+        sessionStorage.setItem(LF.contextKey, JSON.stringify({
+          source: LF.sources.story, applicant_id: STATE.applicantId, state: STATE.answers.state, candidate: true, incentive: incentiveShown(), at: Date.now(),
+        }));
+      } catch (e) {}
+      window.location.href = LF.legalPagePath + "?from=story";
+    });
+    if (no) no.addEventListener("click", function () {
+      sendEvent("legal_offer_declined", { campaign_id: STATE.offer.id, demo: !!STATE.offer.demo });
+      STATE.offerState = "declined";
+      render();
+    });
   }
 
   // -----------------------------------------------------------------
   // Thank-you (final) screen
   // -----------------------------------------------------------------
   function thankYouTemplate() {
-    // NEW — server-side U.S. verification gate rejected this
-    // application (see runUsVerification() in
-    // submit-story-application.js: originating IP must resolve to
-    // "US" AND the phone must pass NANP structural validation). Only
-    // this single generic message is ever shown — never which check
-    // failed, never any technical detail.
     if (STATE.usVerificationFailed) {
       return (
         '<div class="apply-card">' +
@@ -1623,9 +1107,10 @@
       '<div class="apply-card">' +
       '<h2 class="apply-thankyou-title">Application received.</h2>' +
       '<p class="apply-thankyou-body">Thanks for applying to share your story. We review applications on a rolling basis. If we\'re interested in moving forward, we\'ll reach out by phone or email to schedule a short pre-screen conversation.</p>' +
-      '<p class="apply-thankyou-body">' + (incentiveShown() ? "Applying doesn\'t guarantee selection or payment, and not everyone who applies will be contacted." : "Applying doesn\'t guarantee selection, and not everyone who applies will be contacted.") + '</p>' +
+      '<p class="apply-thankyou-body">' + (incentiveShown() ? "Applying doesn\'t guarantee selection or payment, and not everyone who applies will be contacted." : "Applying doesn\'t guarantee selection, and not everyone who applies will be contacted.") + "</p>" +
       '<p class="apply-thankyou-note">Reference ID: ' + escapeHtml(STATE.applicantId || "") + "</p>" +
-      "</div>"
+      "</div>" +
+      offerTemplate()
     );
   }
 
