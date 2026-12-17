@@ -24,7 +24,7 @@ const crypto = require("crypto");
 // Shared answer options + potential_legal_candidate rules (also used
 // by /apply in the browser). Recomputed here so the stored value never
 // trusts the browser.
-const LEGAL_QUAL = require("../../legal-qualification.js");
+const Q = require("../../questionnaire.js");
 
 const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -185,9 +185,29 @@ const COLUMNS = [
   "accident_details", // optional short note, only offered for "Other"
   "injured", // "Yes" / "No" / "Not sure"
   "potential_legal_candidate", // "Yes" / "No" — server-computed, internal marketing indicator, NOT a legal determination
-  "qualification_version", // rules version used (legal-qualification.js VERSION)
+  "qualification_version", // rules version used (questionnaire.js VERSION)
   "personalization_notice_version", // "pn-v1" when the optional-resources notice was shown on the consent step, else ""
+  // NEW (standardized questionnaire) — appended after
+  // personalization_notice_version. has_hired_attorney keeps the
+  // chosen answer label; these split it into two separate signals.
+  "attorney_status", // "unrepresented" / "represented" / "settled" — server-derived
+  "attorney_search_intent", // "looking" / "not_searching" / "switching" / "none" — server-derived
 ];
+
+// Deploy previews and local servers never write to the recruitment
+// Sheet (so a test can never start the email / interview automation
+// that watches it). They answer like a successful submission with
+// dryRun: true. Only a host that is positively a preview or localhost
+// is skipped: crash2claim.com, and any other host, write as before.
+// Set STORY_PREVIEW_WRITES=enabled on a preview to test real writes.
+const PREVIEW_HOSTS = /(^|--)crash2claim\.netlify\.app$|^localhost(:\d+)?$|^127\.0\.0\.1(:\d+)?$/i;
+function isPreviewDryRun(event) {
+  if (process.env.STORY_PREVIEW_WRITES === "enabled") return false;
+  var h = (event && event.headers) || {};
+  var host = String(h.host || h.Host || "").toLowerCase();
+  if (/^crash2claim\.netlify\.app$/.test(host)) return false; // the site's own production netlify.app address
+  return PREVIEW_HOSTS.test(host);
+}
 
 // Duplicate-detection is keyed off these two columns. Resolved by
 // COLUMNS index rather than hard-coded letters, so if a column is
@@ -237,6 +257,11 @@ exports.handler = async function (event) {
   // form — never whatever raw formatting the client sent — regardless
   // of what the client did or didn't normalize on its end.
   applicant.phone = normalizedPhone;
+
+  if (isPreviewDryRun(event)) {
+    console.log("[submit-story-application] Preview dry run: nothing verified or written. applicant_id=" + applicantIdForLogging);
+    return jsonResponse(200, { ok: true, duplicate: false, dryRun: true, applicant_id: applicantIdForLogging });
+  }
 
   // -----------------------------------------------------------------
   // U.S. applicant verification gate (see runUsVerification() and its
@@ -1033,20 +1058,25 @@ function formatEasternTimestamp(isoString) {
 }
 
 // potential_legal_candidate (authoritative): 18+ from the DOB, accident
-// within two years, claim still ongoing, explicitly injured, explicitly
-// no attorney. Unknown/blank/"Not sure" never qualifies. Rules live in
-// legal-qualification.js. A preliminary marketing indicator only.
-function computeLegalCandidate(applicant) {
-  return LEGAL_QUAL.classify({
-    date_of_birth: applicant.date_of_birth,
+// within two years, claim still ongoing, explicitly injured, not
+// currently represented. Unknown/blank/"Not sure" never qualifies.
+// Rules live in questionnaire.js (shared with the Claim Calculator).
+// A preliminary marketing indicator only: it does not mean the
+// applicant wants legal help.
+function legalAnswers(applicant) {
+  return {
+    dob: applicant.date_of_birth,
     state: applicant.state,
-    accident_timeframe: applicant.accident_timeframe,
-    situation_status: applicant.situation_status,
+    accidentAge: applicant.accident_timeframe,
+    claimStatus: applicant.situation_status,
     injured: applicant.injured,
-    has_hired_attorney: applicant.has_hired_attorney,
-    primary_fault: applicant.primary_fault,
-    medical_treatment_timing: applicant.medical_treatment_timing,
-  }).qualified;
+    attorney: applicant.has_hired_attorney,
+    fault: applicant.primary_fault,
+    treatment: applicant.medical_treatment_timing,
+  };
+}
+function computeLegalCandidate(applicant) {
+  return Q.classify(legalAnswers(applicant)).qualified;
 }
 
 function buildRow(applicant, serverSubmissionId, serverReceivedAt) {
@@ -1058,7 +1088,9 @@ function buildRow(applicant, serverSubmissionId, serverReceivedAt) {
     if (key === "server_received_at") return formatEasternTimestamp(serverReceivedAt);
     if (key === "lead_status") return computeLeadStatus(applicant);
     if (key === "potential_legal_candidate") return computeLegalCandidate(applicant) ? "Yes" : "No";
-    if (key === "qualification_version") return LEGAL_QUAL.VERSION;
+    if (key === "qualification_version") return Q.VERSION;
+    if (key === "attorney_status") return Q.representation(applicant.has_hired_attorney);
+    if (key === "attorney_search_intent") return Q.searchIntent(applicant.has_hired_attorney);
     var value = applicant[key];
     if (Array.isArray(value)) return value.join(", ");
     if (value === undefined || value === null) return "";
@@ -1226,6 +1258,7 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports.formatEasternTimestamp = formatEasternTimestamp;
   module.exports.buildRow = buildRow;
   module.exports.computeLegalCandidate = computeLegalCandidate;
+  module.exports.isPreviewDryRun = isPreviewDryRun;
   module.exports.retainTrustedFormCertificate = retainTrustedFormCertificate;
   module.exports.getClientIp = getClientIp;
   module.exports.verifyUsIp = verifyUsIp;

@@ -3,7 +3,7 @@
  * -----------------------------------------------------------------
  * POST {
  *   submissionId,             UUID made by the page per contact form
- *   answers: {...},           the six accident answers
+ *   answers: {...},           the shared questionnaire answers (codes)
  *   contact: { firstName, lastName, phone, email },
  *   consent: { agreed: true, version, text, checkedAt },
  *   pageUrl, referrer, attribution: {...}, trustedformCertUrl,
@@ -46,6 +46,7 @@ const delivery = require("./_claim/delivery.js");
 const records = require("./_claim/records.js");
 const storeMod = require("./_claim/store.js");
 const http = require("./_claim/http.js");
+const Q = require("../../questionnaire.js");
 
 const MIN_FILL_MS = 5000; // elapsedMs counts from "Check My Claim"
 const DUPLICATE_DAYS = 30;
@@ -224,7 +225,11 @@ exports.handler = async function (event) {
     received_at: now.toISOString(), lead_id: leadId, status: duplicate ? "duplicate" : "new", test_lead: test ? "TEST" : "LIVE",
     first_name: contact.firstName, last_name: contact.lastName, phone: contact.phone, email: contact.email,
     accident_state: answers.state, accident_age: answers.accidentAge, fault: answers.fault, treatment: answers.treatment,
-    represented: answers.represented, accident_type: answers.accidentType,
+    represented: Q.representation(answers.attorney), accident_type: answers.accidentType,
+    date_of_birth: answers.dob, claim_status: answers.claimStatus, accident_circumstance: answers.circumstance,
+    accident_details: answers.circumstanceDetails, injured: answers.injured,
+    attorney_answer: answers.attorney, attorney_search_intent: Q.searchIntent(answers.attorney),
+    potential_legal_candidate: Q.classify(answers).qualified ? "yes" : "no", qualification_version: Q.VERSION,
     consent_version: version, consent_text: CONSENT.text(version), consent_scope: "first_party_calls_texts",
     consent_checked_at: /^\d{4}-\d{2}-\d{2}T/.test(checkedAt) ? checkedAt : now.toISOString(),
     submission_url: pageUrl, referrer: http.str(input.referrer, 300),

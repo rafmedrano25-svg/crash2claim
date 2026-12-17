@@ -1,47 +1,47 @@
 /**
- * Crash2Claim — /apply Recruitment Application Flow
+ * Crash2Claim — /apply Share Your Story application flow
  * -----------------------------------------------------------------
- * Fully independent from js/app.js (the case-evaluation funnel's
- * flow controller). Different STATE shape, different questions,
- * different submission target, different Sheet.
+ * Fully independent from the case-evaluation funnel. Entered via the
+ * STATIC "Start Your Application" button in apply.html's hero
+ * (id="startApplyBtn").
  *
- * Entered via the STATIC "Start Your Application" button in
- * apply.html's hero (id="startApplyBtn"). Mobile-first: one question
- * per screen (name and contact details are grouped), large stacked
- * answer cards that advance on tap, a coral progress bar and a Back
- * button that keeps every answer.
+ * Order (SEQUENCE):
+ *   Let's Begin (the same for every applicant, paid or organic; not
+ *   counted as a question), then the SHARED core questions from
+ *   questionnaire.js — accident type, name, date of birth, state,
+ *   accident date, claim status, what happened, fault, injured,
+ *   medical treatment, attorney — exactly as the Claim Calculator asks
+ *   them, then the story-only screens: recorded-interview comfort,
+ *   contact details and the Application Agreement (editorial consent)
+ *   with submit. "Question n of 14".
  *
- * Question order (currentSequence()):
- *   begin (Let's Begin, or the paid-campaign opening question)
- *   accident type, name, date of birth, state, when, claim status,
- *   what happened, fault, injured, medical treatment, attorney
- *   (the last accident question), on-camera comfort, contact,
- *   consent + submit.
+ * No dollar amounts appear anywhere in this flow. Applicants who came
+ * from a reward campaign (paid ads) see generic reward-eligibility
+ * wording and agree to the reward version of the agreement; nothing
+ * else differs.
  *
- * Answer options and the internal potential_legal_candidate rules
- * live in legal-qualification.js (shared with the server). The
- * optional legal-assistance offer appears only AFTER a successful
- * submission, never changes the application, and is controlled by
- * legal-funnel.config.js (off on crash2claim.com until approved).
+ * After a successful submission the confirmation screen shows; only
+ * potential legal candidates (questionnaire.js) with an active route
+ * also see the optional "explore legal resources" card (legal-call.js),
+ * and only where legal-funnel.config.js allows it. Choosing it opens
+ * /legal-options; declining or not qualifying changes nothing about
+ * the application, interview or reward eligibility.
  * -----------------------------------------------------------------
  */
 (function () {
   "use strict";
 
   var applyRoot = document.getElementById("applyRoot");
-  var QUAL = window.C2C_LEGAL_QUAL;
+  var Q = window.C2C_Q;
   var LF = window.C2C_LEGAL_FUNNEL;
 
-  // Paid-incentive campaign applicants (display only). Incentive terms
-  // stay visible to applicants who arrived from a paid campaign; the
-  // general public sees the same flow without promotional $50 copy.
-  // A visit counts as campaign traffic when the entry URL carries
-  // ?incentive=1, a paid-ad click ID (fbclid, gclid, ttclid, msclkid),
-  // a paid-social utm_source, or a paid utm_medium. Remembered for the
-  // browser session. Does not change any answer, field or payload.
-  // What this applicant was shown at the opening step (defaults to the
-  // campaign version if, unexpectedly, it was never set).
-  function incentiveShown() { return STATE.answers.incentive_terms_shown !== false; }
+  // Reward-campaign applicants (paid ads). Decides only which version
+  // of the agreement and the reward-eligibility box they see; it does
+  // not change any question, answer or field. A visit counts as
+  // campaign traffic when the entry URL carries ?incentive=1, a paid-ad
+  // click ID (fbclid, gclid, ttclid, msclkid), a paid-social
+  // utm_source, or a paid utm_medium. Remembered for the browser
+  // session.
   function isIncentiveApplicant() {
     var KEY = "c2c_incentive";
     try { if (sessionStorage.getItem(KEY) === "1") return true; } catch (e) {}
@@ -56,90 +56,32 @@
     if (yes) { try { sessionStorage.setItem(KEY, "1"); } catch (e) {} }
     return yes;
   }
+  function rewardApplicant() { return STATE.answers.incentive_terms_shown === true; }
 
   var params = new URLSearchParams(window.location.search);
   var isTestMode = params.get("test") === "1";
 
-  var NEW_YORK = "New York";
-
-  // Opening question for paid-campaign applicants (unchanged).
-  var PAYMENT_INTENT_OPTIONS = [
-    { label: "Take my family to lunch", icon: "meal" },
-    { label: "Pay a bill", icon: "bill" },
-    { label: "Go shopping", icon: "shopping" },
-    { label: "Save it", icon: "piggy" },
-  ];
-
-  var ICONS = {
-    meal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="28" height="28" aria-hidden="true"><path d="M6 3v4M8 3v4M10 3v4M8 7v12"/><path d="M16 3c1.5 0 2.5 1.8 2.5 4S17.5 11 16 11v8"/></svg>',
-    bill: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="28" height="28" aria-hidden="true"><path d="M6 2h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5V2z"/><path d="M9 7h6M9 10.5h6M9 14h4"/></svg>',
-    shopping: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="28" height="28" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
-    piggy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="28" height="28" aria-hidden="true"><path d="M4 12a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1a2 2 0 0 1-2 2h-1v3h-3v-2H9v2H6v-3a6 6 0 0 1-2-3z"/><circle cx="9" cy="9" r="0.6" fill="currentColor" stroke="none"/><path d="M11 6V4"/></svg>',
-    back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>',
-    chev: '<svg class="apply-opt-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
-    check: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.3l2.7 2.7L16 9.6"/></svg>',
-    down: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
-  };
-
-  // Single-choice questions. `field` is the answer/Sheet field; the
-  // options come from legal-qualification.js (on_camera_comfort keeps
-  // its existing Yes/No). `sensitive` masks the answer in TrustedForm
-  // session replay.
-  var CHOICES = {
-    accidentType: { field: "accident_type", q: "What type of accident were you involved in?" },
-    timeframe: { field: "accident_timeframe", q: "When did the accident happen?" },
-    claimStatus: { field: "situation_status", q: "What's the status of your claim?" },
-    circumstance: { field: "accident_circumstance", q: "Which best describes what happened?" },
-    fault: { field: "primary_fault", q: "Who was at fault for the accident?" },
-    injured: { field: "injured", q: "Were you injured in the accident?", sensitive: true },
-    treatment: { field: "medical_treatment_timing", q: "Did you receive medical treatment?", sensitive: true },
-    attorney: { field: "has_hired_attorney", q: "Do you currently have an attorney for this accident?" },
-    camera: { field: "on_camera_comfort", q: "Are you comfortable being on camera for a short recorded interview?", options: [["yes", "Yes"], ["no", "No"]] },
-  };
-  function choiceOptions(key) {
-    var c = CHOICES[key];
-    return c.options || (QUAL && QUAL.OPTIONS[c.field]) || [];
-  }
-
   var STATE = {
-    // 0 = nothing rendered (static hero button starts flow)
-    // -1 = age-gate stop (under 18)
-    // -2 = New York stop
-    // 1..N = steps of currentSequence()
-    // N+1 = thank-you / duplicate screen
+    // 0 = nothing rendered (static hero button starts the flow)
+    // -1 = under-18 stop, -2 = New York stop
+    // 1..N = steps of SEQUENCE, N+1 = confirmation
     step: 0,
     isSubmitting: false,
     hasSubmitted: false,
     isDuplicate: false,
     usVerificationFailed: false,
+    dryRun: false,
     applicantId: null,
-    webhookWarning: false,
-    offer: null, // campaign returned by legal-route when the optional offer is shown
-    offerState: "", // "" | "shown" | "declined"
+    // Shared questionnaire answers by question id (codes; name ->
+    // firstName/lastName, date of birth -> dob "YYYY-MM-DD"), plus the
+    // story-only fields below.
     answers: {
       incentive_terms_shown: null,
-      payment_intent: "",
-      accident_type: "",
-      first_name: "",
-      last_name: "",
-      is_18: null,
-      date_of_birth: "", // "YYYY-MM-DD"
-      state: "",
-      accident_timeframe: "",
-      situation_status: "",
-      accident_circumstance: "",
-      accident_details: "", // optional, only offered for "Other"
-      primary_fault: "",
-      injured: "",
-      medical_treatment_timing: "",
-      has_hired_attorney: "",
-      on_camera_comfort: "",
       phone: "",
       email: "",
       address: "",
       consent: false,
       consent_timestamp: "",
-      attorney_contact_consent: null,
       personalization_notice_version: "",
       trustedform_cert_url: "",
     },
@@ -150,17 +92,15 @@
   //
   // Loads ONCE, for EVERY applicant, but NOT at page load. Per this
   // round's requirement, Session Replay must never capture the
-  // recruitment landing page or the preliminary "How do you want to
-  // spend your $50?" (payment-intent) question — only the actual
-  // application questions starting at the accident-type question. So
-  // initTrustedForm() is called exactly once, from inside
-  // bindBegin()'s click handler below, at the moment the
-  // applicant advances PAST the payment-intent question — before
-  // STATE.step is advanced and before render() draws the first
-  // accident question. It is NOT called on DOMContentLoaded, NOT called when
-  // the static "Start Your Application" hero button is clicked, and
-  // NOT called merely because the payment-intent question is on
-  // screen — only when the applicant answers it and moves on.
+  // recruitment landing page or the opening "Let's Begin" screen —
+  // only the actual application questions starting at the
+  // accident-type question. So initTrustedForm() is called exactly
+  // once, from inside bindBegin()'s click handler below, at the moment
+  // the applicant presses Let's Begin — before STATE.step is advanced
+  // and before render() draws the first accident question. It is NOT
+  // called on DOMContentLoaded, NOT called when the static "Start Your
+  // Application" hero button is clicked, and NOT called merely because
+  // the Let's Begin screen is on screen.
   //
   // Not gated by HOT LEAD status either way. Auto-Retain is disabled
   // for this account, so loading the SDK broadly here has no
@@ -200,8 +140,8 @@
   // load/error event (i.e. the browser finished fetching and running
   // it). This fallback exists so an ad blocker, network failure, or
   // ActiveProspect outage — cases where neither event may ever fire —
-  // can never permanently trap the applicant on the payment-intent
-  // question: after this many ms with no load/error, initialization
+  // can never permanently trap the applicant on the Let's Begin
+  // screen: after this many ms with no load/error, initialization
   // is treated as "as ready as it's going to get" and the flow
   // continues anyway (matching this integration's existing philosophy
   // elsewhere — see waitForTrustedFormCertUrl()'s own bounded poll —
@@ -349,19 +289,15 @@
   // -----------------------------------------------------------------
   // Sequence
   // -----------------------------------------------------------------
-  var SEQUENCE = [
-    "begin", "accidentType", "name", "dob", "state", "timeframe", "claimStatus",
-    "circumstance", "fault", "injured", "treatment", "attorney",
-    "camera", "contact", "consent",
-  ];
-  function currentSequence() { return SEQUENCE; }
+  var SEQUENCE = ["begin"]
+    .concat(Q.CORE.map(function (q) { return q.id; }))
+    .concat(["camera", "contact", "consent"]);
   function getTotalSteps() { return SEQUENCE.length; }
   function keyAt(step) { return SEQUENCE[step - 1]; }
-
-  // The organic "Let's Begin" screen is not a question, so it is not
-  // counted; the paid-campaign opening question is.
-  function questionCount() { return incentiveShown() ? SEQUENCE.length : SEQUENCE.length - 1; }
-  function questionNumber(step) { return incentiveShown() ? step : step - 1; }
+  // Let's Begin is not a question.
+  function questionCount() { return SEQUENCE.length - 1; }
+  function questionNumber(step) { return step - 1; }
+  function questionFor(key) { return Q.question(key); } // core + camera
 
   // -----------------------------------------------------------------
   // First-party funnel events (never sent to Google or Meta)
@@ -391,8 +327,8 @@
       var banner = document.getElementById("applyTestBanner");
       if (banner) banner.style.display = "block";
     }
-    // TrustedForm starts only when the applicant leaves the opening
-    // step (see bindBegin()), never on page load.
+    // TrustedForm starts only when the applicant presses Let's Begin
+    // (see bindBegin()), never on page load.
     bindStaticHeroButton();
     render();
   });
@@ -415,40 +351,31 @@
     });
   }
 
-  function progressHeaderHtml(step) {
-    var key = keyAt(step);
-    if (key === "begin" && !incentiveShown()) return "";
-    var n = questionNumber(step), total = questionCount();
-    var pct = Math.round((n / total) * 100);
-    var back = step > 1
-      ? '<button type="button" class="apply-top-back" id="stepBack" aria-label="Back">' + ICONS.back + "</button>"
-      : '<span class="apply-top-back" aria-hidden="true"></span>';
-    return (
-      '<div class="apply-app-header">' +
-      '<div class="apply-top">' + back +
-      '<p class="apply-stepinfo">Question ' + n + " of " + total + "<b>" + pct + "%</b></p></div>" +
-      '<div class="apply-bar" role="progressbar" aria-label="Application progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>' +
-      "</div>"
-    );
-  }
+  function card(inner) { return '<div class="apply-card q-screen">' + inner + "</div>"; }
 
   function render() {
     if (!applyRoot) return;
     if (STATE.step === 0) { applyRoot.innerHTML = ""; return; }
-    if (STATE.step === -1) { applyRoot.innerHTML = ageGateStopTemplate(); scrollToTopIfAppMode(); return; }
-    if (STATE.step === -2) { applyRoot.innerHTML = newYorkStopTemplate(); scrollToTopIfAppMode(); return; }
+    if (STATE.step === -1) { applyRoot.innerHTML = stopTemplate("This project is only open to participants who are 18 or older. We appreciate you taking the time to consider it."); bindStopBack(); scrollToTopIfAppMode(); return; }
+    if (STATE.step === -2) { applyRoot.innerHTML = stopTemplate("This project isn\u2019t currently open to accidents in New York. We appreciate you taking the time to consider it."); bindStopBack(); scrollToTopIfAppMode(); return; }
     if (STATE.step >= 1 && STATE.step <= getTotalSteps()) {
-      applyRoot.innerHTML = progressHeaderHtml(STATE.step) + stepTemplate(STATE.step);
-      bindStepEvents(STATE.step);
-      bindBack();
+      var key = keyAt(STATE.step);
+      var header = key === "begin" ? "" : Q.header(questionNumber(STATE.step), questionCount());
+      applyRoot.innerHTML = card(header + stepTemplate(key));
+      bindStepEvents(key);
+      var back = applyRoot.querySelector("[data-q-back]");
+      if (back) back.addEventListener("click", function () { STATE.step = STATE.step - 1; render(); });
       scrollToTopIfAppMode();
-      focusFirstField(STATE.step);
+      var q = questionFor(key);
+      if (q) Q.focus(applyRoot, q);
+      else { var t = applyRoot.querySelector(key === "contact" ? "#qPhone" : "#qTitle"); if (t) { try { t.focus({ preventScroll: true }); } catch (e) {} } }
       return;
     }
     if (STATE.step === getTotalSteps() + 1) {
       applyRoot.innerHTML = thankYouTemplate();
-      bindOffer();
       scrollToTopIfAppMode();
+      var h = applyRoot.querySelector("#qTitle");
+      if (h) { try { h.focus({ preventScroll: true }); } catch (e) {} }
     }
   }
 
@@ -462,468 +389,133 @@
     try { window.scrollTo(0, 0); } catch (e) {}
   }
 
-  // Focuses typing fields only; on card questions the heading gets
-  // focus so screen readers announce the new question.
-  function focusFirstField(step) {
-    var ids = { name: "qFirstName", dob: "q2Input", state: "qStateInput", contact: "q8Phone" };
-    var el = document.getElementById(ids[keyAt(step)] || "applyQ");
-    if (el && typeof el.focus === "function") {
-      try { el.focus({ preventScroll: true }); } catch (e) {}
-    }
-  }
-
   function goNext() { STATE.step = STATE.step + 1; render(); }
 
-  // Back returns to the previous step; answers are kept in STATE.
-  function bindBack() {
-    var back = document.getElementById("stepBack");
-    if (back) back.addEventListener("click", function () { STATE.step = STATE.step - 1; render(); });
-  }
-
-  function questionHeading(text, sub) {
-    return '<h1 class="apply-question" id="applyQ" tabindex="-1">' + text + "</h1>" +
-      (sub ? '<p class="apply-subtext">' + sub + "</p>" : "");
+  function heading(text, sub) {
+    return '<h1 class="q-title" id="qTitle" tabindex="-1">' + text + "</h1>" + (sub ? '<p class="q-lede">' + sub + "</p>" : "");
   }
 
   // -----------------------------------------------------------------
-  // Stop screens
+  // Stop screens (Back returns to the question)
   // -----------------------------------------------------------------
-  function ageGateStopTemplate() {
-    return (
-      '<div class="apply-card">' +
-      '<h2 class="apply-thankyou-title">Thanks for your interest</h2>' +
-      '<p class="apply-thankyou-body">This project is only open to participants who are 18 or older. We appreciate you taking the time to consider it.</p>' +
-      "</div>"
-    );
+  var stopReturnStep = 0;
+  function stopTemplate(text) {
+    return card('<div class="q-done"><h1 class="q-title" id="qTitle" tabindex="-1">Thanks for your interest</h1><p class="q-done-text">' + text + "</p>" +
+      '<button type="button" class="q-link" id="qStopBack">Go back</button></div>');
   }
-  function newYorkStopTemplate() {
-    return (
-      '<div class="apply-card">' +
-      '<h2 class="apply-thankyou-title">Thanks for your interest</h2>' +
-      '<p class="apply-thankyou-body">This project isn\'t currently open to residents of New York. We appreciate you taking the time to consider it.</p>' +
-      "</div>"
-    );
+  function bindStopBack() {
+    var b = document.getElementById("qStopBack");
+    if (b) b.addEventListener("click", function () { STATE.step = stopReturnStep; render(); });
   }
 
   // -----------------------------------------------------------------
   // Steps
   // -----------------------------------------------------------------
-  function stepTemplate(step) {
-    var key = keyAt(step);
-    var body = "";
-    if (CHOICES[key]) body = choiceTemplate(key);
-    else if (key === "begin") body = qBeginTemplate();
-    else if (key === "name") body = qNameTemplate();
-    else if (key === "dob") body = qDobTemplate();
-    else if (key === "state") body = qStateTemplate();
-    else if (key === "contact") body = q8Template();
-    else if (key === "consent") body = qConsentTemplate();
-    return '<div class="apply-card">' + body + "</div>";
+  function stepTemplate(key) {
+    if (key === "begin") return beginTemplate();
+    if (key === "contact") return contactTemplate();
+    if (key === "consent") return consentTemplate();
+    return Q.render(questionFor(key), STATE.answers);
   }
 
-  function bindStepEvents(step) {
-    var key = keyAt(step);
-    if (CHOICES[key]) bindChoice(key);
-    else if (key === "begin") bindBegin();
-    else if (key === "name") bindName();
-    else if (key === "dob") bindDob();
-    else if (key === "state") bindState();
-    else if (key === "contact") bindQ8();
-    else if (key === "consent") bindQConsent();
+  function bindStepEvents(key) {
+    if (key === "begin") return bindBegin();
+    if (key === "contact") return bindContact();
+    if (key === "consent") return bindConsent();
+    var q = questionFor(key);
+    Q.bind(applyRoot, q, STATE.answers, function (res) {
+      if (res && res.stop === "under18") { stopReturnStep = STATE.step; STATE.step = -1; render(); return; }
+      // Story-only rule: the project isn't open to New York accidents.
+      if (q.id === "state" && STATE.answers.state === "NY") { stopReturnStep = STATE.step; STATE.step = -2; render(); return; }
+      goNext();
+    });
   }
 
-  // Opening step: organic visitors get the neutral "Let's Begin"
-  // screen; paid-campaign applicants keep the $50 opening question.
-  function qBeginTemplate() {
+  // Let's Begin — identical for every applicant.
+  function beginTemplate() {
     STATE.answers.incentive_terms_shown = isIncentiveApplicant();
-    if (!STATE.answers.incentive_terms_shown) {
-      return (
-        questionHeading("Let's begin.", "A few quick questions about you and your accident. Most people finish in about two minutes.") +
-        '<div class="apply-step-actions">' +
-        '<button type="button" class="apply-btn apply-btn-primary" id="qBeginBtn">Let\'s Begin</button>' +
-        "</div>" +
-        '<p class="apply-subtext apply-campaign-link">Responding to one of our recruitment ads? <button type="button" id="qCampaignLink">Continue here</button></p>'
-      );
-    }
-    var optionsHtml = PAYMENT_INTENT_OPTIONS.map(function (opt, i) {
-      var on = STATE.answers.payment_intent === opt.label;
-      return (
-        '<button type="button" class="apply-icon-answer-btn' + (on ? " selected" : "") + '" id="qPaymentIntentOpt' + i + '">' +
-        (ICONS[opt.icon] || "") + "<span>" + escapeHtml(opt.label) + "</span></button>"
-      );
-    }).join("");
-    return questionHeading("If your interview is published, what would you do with the $50?") +
-      '<div class="apply-icon-grid">' + optionsHtml + "</div>";
+    return heading("Let&rsquo;s begin.", "A few quick questions about you and your accident. Most people finish in about two minutes.") +
+      '<button type="button" class="q-btn" id="qBeginBtn">Let&rsquo;s Begin</button>';
   }
   function bindBegin() {
     // Guards a double tap while TrustedForm initializes; a fresh flag
     // is created every time this step renders (e.g. after Back).
     var advancing = false;
-    function start(intent) {
+    document.getElementById("qBeginBtn").addEventListener("click", function () {
       if (advancing) return;
       advancing = true;
-      STATE.answers.payment_intent = intent;
       // TrustedForm begins here: the landing page and this opening
-      // step are never part of the session replay. initTrustedForm()
+      // screen are never part of the session replay. initTrustedForm()
       // is idempotent and calls back once it is ready (or after its
       // bounded fallback).
       initTrustedForm(goNext);
-    }
-    var beginBtn = document.getElementById("qBeginBtn");
-    if (beginBtn) {
-      beginBtn.addEventListener("click", function () { start(""); });
-      document.getElementById("qCampaignLink").addEventListener("click", function () {
-        try { sessionStorage.setItem("c2c_incentive", "1"); } catch (e) {}
-        render();
-      });
-      return;
-    }
-    PAYMENT_INTENT_OPTIONS.forEach(function (opt, i) {
-      document.getElementById("qPaymentIntentOpt" + i).addEventListener("click", function () { start(opt.label); });
     });
   }
 
-  // Large stacked answer cards (Claim Calculator style). One tap
-  // records the answer and advances; the chosen card stays marked if
-  // the applicant comes Back.
-  function choiceTemplate(key) {
-    var c = CHOICES[key];
-    var current = STATE.answers[c.field];
-    var opts = choiceOptions(key).map(function (o, i) {
-      var on = o[1] === current;
-      return '<button type="button" class="apply-opt" role="radio" aria-checked="' + on + '" id="opt_' + key + "_" + i + '" data-label="' + escapeAttr(o[1]) + '">' +
-        '<span class="apply-opt-dot">' + (on ? ICONS.check : "") + '</span><span class="apply-opt-label">' + escapeHtml(o[1]) + "</span>" + ICONS.chev + "</button>";
-    }).join("");
-    var extra = "";
-    if (key === "circumstance") {
-      var showDetails = current === "Other";
-      extra =
-        '<div class="apply-details" id="qDetailsWrap"' + (showDetails ? "" : " hidden") + ">" +
-        '<label class="apply-field-label" for="qDetails">Anything you\'d like to add? <small>(optional)</small></label>' +
-        '<textarea id="qDetails" maxlength="300" rows="3" placeholder="A few words is plenty" data-tf-sensitive="true">' + escapeHtml(STATE.answers.accident_details) + "</textarea>" +
-        '<div class="apply-step-actions"><button type="button" class="apply-btn apply-btn-primary" id="qDetailsContinue">Continue</button></div>' +
-        "</div>";
-    }
-    return questionHeading(c.q) +
-      '<div class="apply-opts" role="radiogroup" aria-labelledby="applyQ"' + (c.sensitive ? ' data-tf-sensitive="true"' : "") + ">" + opts + "</div>" + extra;
-  }
-  function bindChoice(key) {
-    var c = CHOICES[key];
-    var group = applyRoot.querySelector(".apply-opts");
-    var advancing = false;
-    Array.prototype.forEach.call(group.querySelectorAll(".apply-opt"), function (btn) {
-      btn.addEventListener("click", function () {
-        if (advancing) return;
-        var label = btn.getAttribute("data-label");
-        STATE.answers[c.field] = label;
-        Array.prototype.forEach.call(group.querySelectorAll(".apply-opt"), function (b) {
-          var on = b === btn;
-          b.setAttribute("aria-checked", on ? "true" : "false");
-          b.querySelector(".apply-opt-dot").innerHTML = on ? ICONS.check : "";
-        });
-        if (key === "circumstance") {
-          var wrap = document.getElementById("qDetailsWrap");
-          if (label === "Other") {
-            // Optional short note instead of auto-advancing.
-            wrap.hidden = false;
-            document.getElementById("qDetails").focus();
-            return;
-          }
-          wrap.hidden = true;
-          STATE.answers.accident_details = "";
-        }
-        // Short pause so the tap visibly registers, then advance.
-        advancing = true;
-        setTimeout(goNext, 140);
-      });
-    });
-    group.addEventListener("keydown", function (e) {
-      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-      var btns = Array.prototype.slice.call(group.querySelectorAll(".apply-opt"));
-      var at = btns.indexOf(document.activeElement);
-      var next = btns[(at + (e.key === "ArrowDown" ? 1 : -1) + btns.length) % btns.length];
-      if (next) { e.preventDefault(); next.focus(); }
-    });
-    if (key === "circumstance") {
-      document.getElementById("qDetailsContinue").addEventListener("click", function () {
-        STATE.answers.accident_details = (document.getElementById("qDetails").value || "").trim().slice(0, 300);
-        goNext();
-      });
-    }
-  }
-
-  // Name — first and last on one screen.
-  function qNameTemplate() {
-    return questionHeading("What's your name?") +
-      '<div class="apply-name-row">' +
-      '<div class="apply-field-group"><label class="apply-field-label" for="qFirstName">First name</label>' +
-      '<input type="text" id="qFirstName" maxlength="50" autocomplete="given-name" autocapitalize="words" placeholder="First name" value="' + escapeAttr(STATE.answers.first_name) + '"></div>' +
-      '<div class="apply-field-group"><label class="apply-field-label" for="qLastName">Last name</label>' +
-      '<input type="text" id="qLastName" maxlength="50" autocomplete="family-name" autocapitalize="words" placeholder="Last name" value="' + escapeAttr(STATE.answers.last_name) + '"></div>' +
-      "</div>" +
-      '<p class="apply-error-text" id="qNameError" role="alert"></p>' +
-      '<div class="apply-step-actions"><button type="button" class="apply-btn apply-btn-primary" id="qNameContinue">Continue</button></div>';
-  }
-  function bindName() {
-    var first = document.getElementById("qFirstName");
-    var last = document.getElementById("qLastName");
-    function submit() {
-      var f = (first.value || "").trim(), l = (last.value || "").trim();
-      var err = document.getElementById("qNameError");
-      if (!f || !l) {
-        err.textContent = !f && !l ? "Please enter your first and last name." : !f ? "Please enter your first name." : "Please enter your last name.";
-        (!f ? first : last).focus();
-        return;
-      }
-      STATE.answers.first_name = f;
-      STATE.answers.last_name = l;
-      goNext();
-    }
-    document.getElementById("qNameContinue").addEventListener("click", submit);
-    [first, last].forEach(function (el) {
-      el.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); if (el === first && !last.value) last.focus(); else submit(); } });
-    });
-  }
-
-  // Date of birth — numeric keypad, auto-formatted MM/DD/YYYY,
-  // validated as a real past date; under 18 ends the application.
-  function qDobTemplate() {
-    var displayValue = isoToMmddyyyy(STATE.answers.date_of_birth || "");
-    return questionHeading("What is your date of birth?", "You must be 18 or older to participate.") +
-      '<div class="apply-field-group">' +
-      '<label class="ui-sr" for="q2Input">Date of birth (MM/DD/YYYY)</label>' +
-      '<input type="text" id="q2Input" class="apply-dob-input" inputmode="numeric" autocomplete="bday" placeholder="MM/DD/YYYY" maxlength="10" value="' + escapeAttr(displayValue) + '" data-tf-sensitive="true">' +
-      '<p class="apply-error-text" id="q2Error" role="alert"></p>' +
-      "</div>" +
-      '<div class="apply-step-actions"><button type="button" class="apply-btn apply-btn-primary" id="q2Continue">Continue</button></div>';
-  }
-  function bindDob() {
-    var input = document.getElementById("q2Input");
-    input.addEventListener("input", function () {
-      input.value = formatDobDigits((input.value || "").replace(/\D/g, "").slice(0, 8));
-    });
-    function submit() {
-      var errorEl = document.getElementById("q2Error");
-      errorEl.textContent = "";
-      var raw = (input.value || "").trim();
-      if (!raw) { errorEl.textContent = "Please enter your date of birth."; return; }
-      var iso = mmddyyyyToIso(raw);
-      var dob = iso ? parseDob(iso) : null;
-      if (!dob) { errorEl.textContent = "Please enter a valid date of birth (MM/DD/YYYY)."; return; }
-      var now = new Date();
-      var todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      if (dob.getTime() > todayMidnight.getTime()) { errorEl.textContent = "Date of birth can't be in the future."; return; }
-      if (dob.getFullYear() < now.getFullYear() - 110) { errorEl.textContent = "Please check the year you entered."; return; }
-      STATE.answers.date_of_birth = iso;
-      if (calculateAge(dob, todayMidnight) < 18) {
-        STATE.answers.is_18 = false;
-        STATE.step = -1;
-        render();
-        return;
-      }
-      STATE.answers.is_18 = true;
-      goNext();
-    }
-    document.getElementById("q2Continue").addEventListener("click", submit);
-    input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submit(); } });
-  }
-
-  // State — searchable list of the 50 states + DC (type to filter,
-  // or open the full list). New York ends the application.
-  function qStateTemplate() {
-    return questionHeading("What state did the accident happen in?") +
-      '<div class="apply-combo">' +
-      '<label class="ui-sr" for="qStateInput">State</label>' +
-      '<input id="qStateInput" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="qStateList" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Select or type your state" value="' + escapeAttr(STATE.answers.state) + '">' +
-      '<button class="apply-combo-toggle" type="button" tabindex="-1" aria-label="Show all states" id="qStateToggle">' + ICONS.down + "</button>" +
-      '<ul id="qStateList" role="listbox" aria-label="States" hidden></ul></div>' +
-      '<p class="apply-error-text" id="q3Error" role="alert"></p>' +
-      '<div class="apply-step-actions"><button type="button" class="apply-btn apply-btn-primary" id="q3Continue"' + (STATE.answers.state ? "" : " disabled") + ">Continue</button></div>";
-  }
-  function bindState() {
-    var STATES = (typeof APPLY_CONFIG !== "undefined" && APPLY_CONFIG.STATES) || [];
-    var input = document.getElementById("qStateInput");
-    var list = document.getElementById("qStateList");
-    var cont = document.getElementById("q3Continue");
-    var chosen = STATE.answers.state;
-    var items = [], active = -1;
-    function norm(s) { return String(s).toLowerCase().replace(/[^a-z]/g, ""); }
-    function filter(text) {
-      var t = norm(text);
-      var sorted = STATES.slice().sort();
-      if (!t) return sorted;
-      var starts = [], contains = [];
-      sorted.forEach(function (s) {
-        var n = norm(s);
-        if (n.indexOf(t) === 0) starts.push(s); else if (n.indexOf(t) > 0) contains.push(s);
-      });
-      return starts.concat(contains);
-    }
-    function setActive(k) {
-      active = k;
-      var lis = list.querySelectorAll("li[data-i]");
-      Array.prototype.forEach.call(lis, function (li, n) { li.setAttribute("aria-selected", n === k ? "true" : "false"); });
-      if (lis[k]) { input.setAttribute("aria-activedescendant", lis[k].id); lis[k].scrollIntoView({ block: "nearest" }); }
-    }
-    function open(text) {
-      items = filter(text);
-      list.innerHTML = items.length
-        ? items.map(function (s, k) { return '<li role="option" id="qst' + k + '" data-i="' + k + '" aria-selected="false">' + escapeHtml(s) + "</li>"; }).join("")
-        : '<li class="apply-combo-empty" aria-disabled="true">No matching state</li>';
-      list.hidden = false;
-      input.setAttribute("aria-expanded", "true");
-      setActive(items.length ? 0 : -1);
-    }
-    function close() { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); }
-    function choose(s) {
-      chosen = s;
-      input.value = s;
-      cont.disabled = false;
-      document.getElementById("q3Error").textContent = "";
-      close();
-    }
-    function submit() {
-      if (!chosen) { document.getElementById("q3Error").textContent = "Please select your state."; return; }
-      STATE.answers.state = chosen;
-      if (chosen === NEW_YORK) { STATE.step = -2; render(); return; }
-      goNext();
-    }
-    input.addEventListener("focus", function () { if (!chosen) open(input.value); });
-    input.addEventListener("click", function () { open(chosen ? "" : input.value); });
-    input.addEventListener("input", function () { chosen = ""; cont.disabled = true; open(input.value); });
-    input.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        if (list.hidden) { open(chosen ? "" : input.value); return; }
-        if (items.length) setActive((active + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length);
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        if (!list.hidden && items[active]) choose(items[active]); else submit();
-      } else if (e.key === "Escape") close();
-    });
-    input.addEventListener("blur", function () {
-      setTimeout(function () {
-        if (!chosen) {
-          var exact = STATES.filter(function (s) { return norm(s) === norm(input.value); })[0];
-          if (exact) choose(exact);
-        }
-        close();
-      }, 150);
-    });
-    list.addEventListener("mousedown", function (e) { e.preventDefault(); });
-    list.addEventListener("click", function (e) {
-      var li = e.target.closest("li[data-i]");
-      if (li) choose(items[+li.getAttribute("data-i")]);
-    });
-    document.getElementById("qStateToggle").addEventListener("click", function () {
-      if (list.hidden) { input.focus(); open(""); } else close();
-    });
-    cont.addEventListener("click", submit);
-  }
-
-  // Contact details — phone, email and address on one screen (+ the
-  // paid-campaign incentive requirements box). Validates only; the
-  // consent step submits.
-  function q8Template() {
+  // Contact details — phone, email and address on one screen, plus
+  // the generic reward-eligibility box for reward-campaign applicants.
+  function contactTemplate() {
+    var a = STATE.answers;
     var steps = (typeof APPLY_CONFIG !== "undefined" && APPLY_CONFIG.PAYMENT_DISCLOSURE_STEPS) || [];
-    var stepsHtml = steps.map(function (s) { return "<li>" + s + "</li>"; }).join("");
-    return (
-      questionHeading("How can we reach you?") +
-      '<div class="apply-field-group">' +
-      '<label class="apply-field-label" for="q8Phone">Phone</label>' +
-      '<input type="tel" id="q8Phone" inputmode="tel" autocomplete="tel-national" placeholder="(555) 555-5555" value="' + escapeAttr(STATE.answers.phone) + '">' +
-      '<p class="apply-error-text" id="q8PhoneError"></p>' +
-      "</div>" +
-      '<div class="apply-field-group">' +
-      '<label class="apply-field-label" for="q8Email">Email</label>' +
-      '<input type="email" id="q8Email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" value="' + escapeAttr(STATE.answers.email) + '">' +
-      "</div>" +
-      '<div class="apply-field-group">' +
-      '<label class="apply-field-label" for="q8Address">Address</label>' +
-      '<input type="text" id="q8Address" autocomplete="street-address" placeholder="Street address, city, state" value="' + escapeAttr(STATE.answers.address) + '">' +
-      "</div>" +
-      '<p class="apply-error-text" id="q8Error"></p>' +
-      (!incentiveShown() ? "" : (
-        '<div class="apply-info-card" style="padding:16px 16px 14px;margin-bottom:0;">' +
-        '<h2 style="font-size:14px;">To receive the $50:</h2>' +
-        '<ol style="margin:0;">' + stepsHtml + "</ol>" +
-        "</div>"
-      )) +
-      '<div class="apply-step-actions">' +
-      '<button type="button" class="apply-btn apply-btn-primary" id="q8Continue">Review &amp; Continue</button>' +
-      "</div>"
-    );
+    return heading("How can we reach you?") +
+      Q.field("qPhone", "Phone", a.phone, 'type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(555) 555-5555"') +
+      Q.field("qEmail", "Email", a.email, 'type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"') +
+      Q.field("qAddress", "Address", a.address, 'type="text" autocomplete="street-address" placeholder="Street address, city, state"') +
+      (rewardApplicant() && steps.length
+        ? '<div class="q-box"><h2>Reward eligibility</h2><p class="q-hint" style="margin:0 0 6px;">Applying doesn&rsquo;t guarantee selection or a reward. To qualify for a reward:</p><ol>' +
+          steps.map(function (s) { return "<li>" + Q.esc(s) + "</li>"; }).join("") + "</ol></div>"
+        : "") +
+      '<button type="button" class="q-btn" id="qContactContinue">Review &amp; Continue</button>';
   }
-  function bindQ8() {
-    var phone = document.getElementById("q8Phone");
-    var email = document.getElementById("q8Email");
-    var address = document.getElementById("q8Address");
-    document.getElementById("q8Continue").addEventListener("click", function () {
-      validateAndContinue(phone.value, email.value, address.value);
+  function bindContact() {
+    var phone = document.getElementById("qPhone"), email = document.getElementById("qEmail"), address = document.getElementById("qAddress");
+    function setErr(el, msg) { document.getElementById(el.id + "Err").textContent = msg; el.toggleAttribute("aria-invalid", !!msg); }
+    function submit() {
+      var p = normalizePhone(phone.value), e = (email.value || "").trim(), ad = (address.value || "").trim();
+      // 10 digits after normalization; the server re-validates.
+      setErr(phone, p.length === 10 ? "" : "Please enter a valid 10-digit phone number.");
+      setErr(email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? "" : "Please enter a valid email address.");
+      setErr(address, ad ? "" : "Please enter your address.");
+      var bad = [phone, email, address].filter(function (el) { return el.hasAttribute("aria-invalid"); })[0];
+      if (bad) { bad.focus(); return; }
+      STATE.answers.phone = p;
+      STATE.answers.email = e;
+      STATE.answers.address = ad;
+      goNext();
+    }
+    document.getElementById("qContactContinue").addEventListener("click", submit);
+    [phone, email, address].forEach(function (el) {
+      el.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); submit(); } });
     });
   }
 
-  function validateAndContinue(phoneVal, emailVal, addressVal) {
-    var normalizedPhone = normalizePhone(phoneVal);
-    var email = (emailVal || "").trim();
-    var address = (addressVal || "").trim();
-    var phoneErrorEl = document.getElementById("q8PhoneError");
-    var errorEl = document.getElementById("q8Error");
-    if (phoneErrorEl) phoneErrorEl.textContent = "";
-    if (errorEl) errorEl.textContent = "";
-    // 10 digits after normalization; the server re-validates.
-    if (normalizedPhone.length !== 10) {
-      if (phoneErrorEl) phoneErrorEl.textContent = "Please enter a valid 10-digit phone number.";
-      return;
-    }
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      if (errorEl) errorEl.textContent = "Please enter a valid email address.";
-      return;
-    }
-    if (!address) {
-      if (errorEl) errorEl.textContent = "Please enter your address.";
-      return;
-    }
-    STATE.answers.phone = normalizedPhone;
-    STATE.answers.email = email;
-    STATE.answers.address = address;
-    goNext();
-  }
-
-  // Consent step — the only place consent is gathered and the only
-  // place that submits. One required, never pre-checked checkbox for
-  // the application agreement (v8 for paid-campaign applicants,
-  // v9-general otherwise). No attorney or third-party sharing consent
-  // is asked here: the optional legal assistance is offered only
-  // after submission, with its own disclosures. Where that offer may
-  // appear (legal-funnel.config.js), a plain notice explains it.
+  // Application Agreement (editorial consent) — the only consent in
+  // the application and the only place that submits. One required,
+  // never pre-checked checkbox. No attorney or third-party consent is
+  // asked here: the optional legal resources are offered only after
+  // submission, with their own separate disclosures and consent.
+  // Where that offer may appear (legal-funnel.config.js), a plain
+  // notice explains it.
   function personalizationNoticeShown() {
     return !!(LF && LF.offerAllowed(window.location.hostname));
   }
-  function qConsentTemplate() {
-    var notice = personalizationNoticeShown()
-      ? '<p class="apply-notice">' + escapeHtml(LF.notice.text) + "</p>"
-      : "";
-    return (
-      questionHeading("Almost done &mdash; one final step", "Review the agreement below, then submit your application.") +
-      '<p class="apply-consent-text" data-tf-element-role="consent-language" style="margin:0 0 10px;">' + escapeHtml(incentiveShown() ? APPLY_CONFIG.RECRUITMENT_CONSENT : APPLY_CONFIG.RECRUITMENT_CONSENT_GENERAL) + "</p>" +
-      '<div class="apply-field-group">' +
+  function consentTemplate() {
+    var text = rewardApplicant() ? APPLY_CONFIG.RECRUITMENT_CONSENT : APPLY_CONFIG.RECRUITMENT_CONSENT_GENERAL;
+    return heading("Almost done &mdash; one final step", "Review the agreement below, then submit your application.") +
+      '<p class="apply-consent-text" data-tf-element-role="consent-language" style="margin:14px 0 0;">' + Q.esc(text) + "</p>" +
       '<div class="apply-consent-row">' +
       '<input type="checkbox" id="qConsentAgreement" data-tf-element-role="consent-opt-in"' + (STATE.answers.consent === true ? " checked" : "") + ">" +
       '<label class="apply-consent-text" for="qConsentAgreement">I agree and consent to the above.</label>' +
       "</div>" +
-      '<p class="apply-error-text" id="qConsentError" role="alert"></p>' +
-      "</div>" +
-      notice +
-      '<div class="apply-step-actions">' +
-      '<button type="button" class="apply-btn apply-btn-primary" id="qConsentSubmit" data-tf-element-role="submit">Submit My Application</button>' +
-      "</div>"
-    );
+      '<p class="q-err" id="qConsentError" role="alert"></p>' +
+      (personalizationNoticeShown() ? '<p class="q-notice">' + Q.esc(LF.notice.text) + "</p>" : "") +
+      '<button type="button" class="q-btn" id="qConsentSubmit" data-tf-element-role="submit">Submit My Application</button>';
   }
-  function bindQConsent() {
-    var agreementCheckbox = document.getElementById("qConsentAgreement");
+  function bindConsent() {
+    var box = document.getElementById("qConsentAgreement");
+    box.addEventListener("change", function () { STATE.answers.consent = box.checked; });
     document.getElementById("qConsentSubmit").addEventListener("click", function () {
-      validateAndSubmitFromConsent(agreementCheckbox.checked);
+      validateAndSubmitFromConsent(box.checked);
     });
   }
 
@@ -938,11 +530,9 @@
 
     STATE.answers.consent = true;
     STATE.answers.consent_timestamp = new Date().toISOString();
-    // No attorney-contact consent is collected in the application.
-    STATE.answers.attorney_contact_consent = false;
     STATE.answers.personalization_notice_version = personalizationNoticeShown() ? LF.notice.version : "";
     var btn = document.getElementById("qConsentSubmit");
-    if (btn) { btn.disabled = true; btn.textContent = "Submitting…"; }
+    if (btn) { btn.disabled = true; btn.textContent = "Submitting\u2026"; }
 
     if (!tfScriptLoadAttempted) {
       STATE.answers.trustedform_cert_url = "";
@@ -978,9 +568,9 @@
       .then(function (result) {
         STATE.isSubmitting = false;
         STATE.hasSubmitted = true;
-        STATE.webhookWarning = !result.ok;
         STATE.isDuplicate = !!result.duplicate;
         STATE.usVerificationFailed = !!result.usVerificationFailed;
+        STATE.dryRun = !!result.dryRun;
         var accepted = result.ok && !STATE.isDuplicate && !STATE.usVerificationFailed;
 
         // Analytics: only a real, accepted, new application counts.
@@ -998,8 +588,8 @@
 
         STATE.step = getTotalSteps() + 1;
         render();
-        // The standard completion screen is already on screen; the
-        // optional offer can only be added below it.
+        // The confirmation is already on screen; the optional card can
+        // only be added below it.
         if (accepted) maybeShowOffer();
       })
       .catch(function (sendErr) {
@@ -1016,17 +606,16 @@
   }
 
   // -----------------------------------------------------------------
-  // Optional legal assistance offer (after a successful submission)
+  // Optional legal resources card (after a successful submission)
   // -----------------------------------------------------------------
   // Shown only when ALL are true: the offer is allowed on this host
   // (legal-funnel.config.js), the applicant is a potential legal
-  // candidate (legal-qualification.js) and the server reports an
-  // active campaign for a story referral in their state. Otherwise
-  // the standard completion screen is all they see. Nothing about it
-  // is sent to analytics.
+  // candidate (questionnaire.js) and the server reports an active
+  // route for a story referral in their state. Otherwise the
+  // confirmation is all they see. Nothing about it goes to analytics.
   function maybeShowOffer() {
-    if (!LF || !QUAL || !LF.offerAllowed(window.location.hostname)) return;
-    if (!QUAL.classify(STATE.answers).qualified) return;
+    if (!LF || !window.C2C_LEGAL_CALL || !LF.offerAllowed(window.location.hostname)) return;
+    if (!Q.classify(STATE.answers).qualified) return;
     fetch(LF.routeEndpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1035,82 +624,50 @@
       .then(function (res) { return res.ok ? res.json() : { available: false }; })
       .catch(function () { return { available: false }; })
       .then(function (route) {
-        if (!route || !route.available || !route.campaign) return;
-        STATE.offer = route.campaign;
-        STATE.offerState = "shown";
-        render();
-        sendEvent("legal_offer_displayed", { campaign_id: route.campaign.id, demo: !!route.campaign.demo });
+        var el = document.getElementById("legalOffer");
+        if (!el || !route || !route.available || !route.campaign) return;
+        var c = route.campaign;
+        sendEvent("legal_offer_displayed", { campaign_id: c.id, demo: !!c.demo });
+        window.C2C_LEGAL_CALL.offer(el, {
+          funnel: "story",
+          onYes: function () {
+            sendEvent("legal_offer_selected", { campaign_id: c.id, demo: !!c.demo });
+            // Context for the call page, kept in this tab only (never in
+            // the URL): source, the application reference and the state
+            // used for routing. Nothing here goes to any advertiser.
+            try {
+              sessionStorage.setItem(LF.contextKey, JSON.stringify({
+                source: LF.sources.story, applicant_id: STATE.applicantId, state: STATE.answers.state, candidate: true, at: Date.now(),
+              }));
+            } catch (e) {}
+            window.location.href = LF.legalPagePath + "?from=story";
+          },
+          onNo: function () { sendEvent("legal_offer_declined", { campaign_id: c.id, demo: !!c.demo }); },
+        });
       });
   }
 
-  function offerTemplate() {
-    if (!STATE.offer) return "";
-    var o = LF.offer;
-    if (STATE.offerState === "declined") {
-      return '<div class="apply-card apply-offer apply-offer--done" id="legalOffer"><p class="apply-thankyou-body" style="margin:0;">No problem. Your application is complete, and there\'s nothing else you need to do.</p></div>';
-    }
-    return (
-      '<section class="apply-card apply-offer" id="legalOffer" aria-labelledby="legalOfferH">' +
-      '<h2 class="apply-offer-title" id="legalOfferH">' + escapeHtml(o.headline) + "</h2>" +
-      '<p class="apply-offer-body">' + escapeHtml(o.body) + "</p>" +
-      '<p class="apply-offer-note">' + escapeHtml(o.disclosure) + "</p>" +
-      '<div class="apply-offer-actions">' +
-      '<button type="button" class="apply-btn apply-btn-primary" id="legalOfferYes">' + escapeHtml(o.primary) + "</button>" +
-      '<button type="button" class="apply-btn apply-btn-secondary" id="legalOfferNo">' + escapeHtml(o.secondary) + "</button>" +
-      "</div></section>"
-    );
-  }
-
-  function bindOffer() {
-    var yes = document.getElementById("legalOfferYes");
-    var no = document.getElementById("legalOfferNo");
-    if (yes) yes.addEventListener("click", function () {
-      sendEvent("legal_offer_selected", { campaign_id: STATE.offer.id, demo: !!STATE.offer.demo });
-      // Context for the shared legal page, kept in this tab only (never
-      // in the URL): source, the application reference and the state
-      // used for routing. Nothing here is sent to any advertiser.
-      try {
-        sessionStorage.setItem(LF.contextKey, JSON.stringify({
-          source: LF.sources.story, applicant_id: STATE.applicantId, state: STATE.answers.state, candidate: true, incentive: incentiveShown(), at: Date.now(),
-        }));
-      } catch (e) {}
-      window.location.href = LF.legalPagePath + "?from=story";
-    });
-    if (no) no.addEventListener("click", function () {
-      sendEvent("legal_offer_declined", { campaign_id: STATE.offer.id, demo: !!STATE.offer.demo });
-      STATE.offerState = "declined";
-      render();
-    });
-  }
-
   // -----------------------------------------------------------------
-  // Thank-you (final) screen
+  // Confirmation
   // -----------------------------------------------------------------
+  var CHECK = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   function thankYouTemplate() {
     if (STATE.usVerificationFailed) {
-      return (
-        '<div class="apply-card">' +
-        '<h2 class="apply-thankyou-title">We\'re sorry.</h2>' +
-        '<p class="apply-thankyou-body">We\'re sorry, but Crash2Claim applications are currently available only to U.S.-based participants with a valid U.S. phone number.</p>' +
-        "</div>"
-      );
+      return card('<div class="q-done"><h1 class="q-title" id="qTitle" tabindex="-1">We&rsquo;re sorry.</h1>' +
+        '<p class="q-done-text">We&rsquo;re sorry, but Crash2Claim applications are currently available only to U.S.-based participants with a valid U.S. phone number.</p></div>');
     }
     if (STATE.isDuplicate) {
-      return (
-        '<div class="apply-card">' +
-        '<h2 class="apply-thankyou-title">You\'re all set.</h2>' +
-        '<p class="apply-thankyou-body">It looks like you\'ve already submitted an application. If we need anything else, we\'ll be in touch.</p>' +
-        "</div>"
-      );
+      return card('<div class="q-done"><h1 class="q-title" id="qTitle" tabindex="-1">You&rsquo;re all set.</h1>' +
+        '<p class="q-done-text">It looks like you&rsquo;ve already submitted an application. If we need anything else, we&rsquo;ll be in touch.</p></div>');
     }
-    return (
-      '<div class="apply-card">' +
-      '<h2 class="apply-thankyou-title">Application received.</h2>' +
-      '<p class="apply-thankyou-body">Thanks for applying to share your story. We review applications on a rolling basis. If we\'re interested in moving forward, we\'ll reach out by phone or email to schedule a short pre-screen conversation.</p>' +
-      '<p class="apply-thankyou-body">' + (incentiveShown() ? "Applying doesn\'t guarantee selection or payment, and not everyone who applies will be contacted." : "Applying doesn\'t guarantee selection, and not everyone who applies will be contacted.") + "</p>" +
-      '<p class="apply-thankyou-note">Reference ID: ' + escapeHtml(STATE.applicantId || "") + "</p>" +
+    return card(
+      '<div class="q-done"><div class="q-done-ic" aria-hidden="true">' + CHECK + "</div>" +
+      '<h1 class="q-title" id="qTitle" tabindex="-1">Application Submitted!</h1>' +
+      '<p class="q-done-text">Thank you for sharing your story with Crash2Claim. We&rsquo;ll be in touch with the next steps.</p>' +
+      '<p class="q-ref">Reference ID: ' + Q.esc(STATE.applicantId || "") + "</p>" +
+      (STATE.dryRun ? '<p class="q-notice">Preview only: this application was not saved, and no email or interview was started.</p>' : "") +
       "</div>" +
-      offerTemplate()
+      '<div id="legalOffer" hidden></div>'
     );
   }
 
@@ -1133,84 +690,4 @@
     return digits;
   }
 
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-  }
-  function escapeAttr(str) {
-    return escapeHtml(str).replace(/"/g, "&quot;");
-  }
-
-  // Progressively inserts "/" separators into a raw digit string as
-  // the applicant types into the custom DOB field (id "q2Input"), e.g.
-  // "0210" -> "02/10", "02101992" -> "02/10/1992". Purely a display
-  // formatter — does no calendar validation itself; expects `digits`
-  // to already be stripped of non-digit characters and capped at 8.
-  function formatDobDigits(digits) {
-    if (digits.length <= 2) return digits;
-    if (digits.length <= 4) return digits.slice(0, 2) + "/" + digits.slice(2);
-    return digits.slice(0, 2) + "/" + digits.slice(2, 4) + "/" + digits.slice(4, 8);
-  }
-
-  // Converts the applicant-facing "MM/DD/YYYY" (or "MM / DD / YYYY",
-  // in case a stray space slips in) display string into the internal
-  // "YYYY-MM-DD" storage/payload format, WITHOUT validating that it's
-  // a real calendar date — that's still parseDob()'s job below.
-  // Returns null if the string isn't even shaped like a complete
-  // MM/DD/YYYY value (e.g. still mid-typing).
-  function mmddyyyyToIso(value) {
-    var m = /^(\d{2})\s*\/\s*(\d{2})\s*\/\s*(\d{4})$/.exec(String(value || "").trim());
-    if (!m) return null;
-    return m[3] + "-" + m[1] + "-" + m[2];
-  }
-
-  // Inverse of mmddyyyyToIso() — used to populate the DOB field's
-  // display value from STATE.answers.date_of_birth (still stored as
-  // "YYYY-MM-DD") when re-rendering, e.g. after using Back and
-  // returning to this question. Returns "" for anything that isn't a
-  // well-formed "YYYY-MM-DD" string, same as an unanswered question.
-  function isoToMmddyyyy(value) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || "").trim());
-    if (!m) return "";
-    return m[2] + "/" + m[3] + "/" + m[1];
-  }
-
-  // Parses a "YYYY-MM-DD" string (the native <input type="date">
-  // value format) into a local-time Date at midnight, or returns null
-  // for anything that isn't a real calendar date. Explicitly rejects
-  // impossible dates (e.g. "2024-02-30", "2024-04-31") by checking
-  // that the constructed Date's own year/month/day round-trip back to
-  // exactly what was typed — JS's Date constructor silently rolls
-  // impossible dates over into the next valid date instead of
-  // erroring (new Date(2024, 1, 30) becomes March 1), so that
-  // round-trip check is the only reliable way to catch them. Also
-  // rejects blank input and anything not matching the expected shape
-  // (the regex simply won't match).
-  function parseDob(value) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || "").trim());
-    if (!m) return null;
-    var year = parseInt(m[1], 10);
-    var month = parseInt(m[2], 10);
-    var day = parseInt(m[3], 10);
-    var d = new Date(year, month - 1, day);
-    if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) {
-      return null;
-    }
-    return d;
-  }
-
-  // Full-DOB age calculation — NOT a simple year subtraction. Accounts
-  // for whether the birthday has actually occurred yet relative to
-  // "today": an applicant whose 18th birthday is tomorrow is still 17
-  // today; an applicant whose 18th birthday is today already qualifies.
-  function calculateAge(birthDate, today) {
-    var age = today.getFullYear() - birthDate.getFullYear();
-    var monthDiff = today.getMonth() - birthDate.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
-    return age;
-  }
 })();

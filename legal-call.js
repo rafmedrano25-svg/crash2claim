@@ -4,6 +4,8 @@
  * One component for every place the optional legal call appears:
  *   - /legal-options (story referrals, organic visitors, direct links)
  *   - the Claim Calculator's result screen
+ * and the offer card that leads to it (C2C_LEGAL_CALL.offer), shown
+ * after a Share Your Story application or a Claim Calculator estimate.
  *
  *   C2C_LEGAL_CALL.mount(element, {
  *     source:      "c2c_story_referral" | "c2c_claim_direct" | "c2c_organic",
@@ -111,6 +113,18 @@
       '</select><p class="lc-note">We use this only to check which legal professionals can take your call.</p></div>';
   }
 
+  // The campaign's own approved image, else the default illustrative
+  // photo (legal-funnel.config.js callImage).
+  function imageHtml(c) {
+    var img = (c.image && c.image.src) ? c.image : (LF && LF.callImage);
+    if (!img || !img.src) return "";
+    return '<figure class="lc-fig">' +
+      (img.srcset ? '<picture><source type="image/webp" srcset="' + esc(img.srcset) + '" sizes="(min-width: 600px) 560px, 100vw">' : "") +
+      '<img class="lc-img" src="' + esc(img.src) + '" alt="' + esc(img.alt || "") + '" width="1200" height="675" fetchpriority="high" decoding="async">' +
+      (img.srcset ? "</picture>" : "") +
+      (img.caption ? '<figcaption class="lc-cap">' + esc(img.caption) + "</figcaption>" : "") + "</figure>";
+  }
+
   function callHtml(c, opts) {
     var num = resolveNumber(c);
     var adv = c.advertiser || {};
@@ -119,10 +133,9 @@
         '<p class="lc-err" id="lcConsentErr" role="alert"></p>'
       : "";
     return '<div class="lc" data-campaign="' + esc(c.id) + '">' +
-      // Optional advertiser-approved image (campaign.image); none by default.
-      (c.image && c.image.src ? '<img class="lc-img" src="' + esc(c.image.src) + '" alt="' + esc(c.image.alt || "") + '" width="640" height="360" decoding="async">' : "") +
-      '<h1 class="lc-h" tabindex="-1">Ready to Explore Your <span class="lc-hl">Legal Options</span>?</h1>' +
-      '<p class="lc-copy">Connect with an independent legal professional to discuss your accident and explore your options.</p>' +
+      imageHtml(c) +
+      '<h1 class="lc-h" tabindex="-1">Connect With an <span class="lc-hl">Attorney</span></h1>' +
+      '<p class="lc-copy">Speak with an independent legal professional about your accident and your options. Whether you call, and what you decide, is up to you.</p>' +
       '<p class="lc-tap">Tap to call</p>' +
       '<a class="lc-call" id="lcCall" href="tel:' + esc(num.tel) + '" aria-label="Call now: ' + esc(num.display) + '" aria-describedby="lcDisclosure">' + PHONE_ICON +
       '<span class="lc-call-txt"><span class="lc-call-now">Call Now</span><span class="lc-call-num">' + esc(num.display) + "</span></span></a>" +
@@ -133,9 +146,7 @@
       '<div class="lc-disclosure" id="lcDisclosure">' +
       "<p><strong>Advertisement.</strong> Your call will be answered by " + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
       ". Crash2Claim may be paid by this advertiser for calls from this page. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>" +
-      // Story applicants: paid-campaign recruits see their gift card
-      // terms named; organic applicants never see incentive wording.
-      (opts.storyReferral ? "<p><strong>Legal assistance is optional</strong> and unrelated to your Crash2Claim interview selection, publication or " + (opts.storyIncentive ? "gift card" : "reward") + " eligibility.</p>" : "") +
+      (opts.storyReferral ? "<p><strong>Legal assistance is optional</strong> and unrelated to your Crash2Claim interview selection, publication or reward eligibility.</p>" : "") +
       "<p>We don&rsquo;t send your application or calculator answers to the advertiser, and calling does not sign you up for marketing calls or texts.</p>" +
       '<p><a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms of Use</a>' + (adv.privacyUrl ? ' &middot; <a href="' + esc(adv.privacyUrl) + '" rel="noopener" target="_blank">' + esc(adv.name) + " privacy policy</a>" : "") + "</p>" +
       "</div>" +
@@ -217,5 +228,32 @@
     });
   }
 
-  window.C2C_LEGAL_CALL = { mount: mount };
+  // -----------------------------------------------------------------
+  // Offer card: "Would you like to explore legal resources?"
+  //   C2C_LEGAL_CALL.offer(el, { funnel: "story" | "claim", onYes, onNo })
+  // Renders into el and wires the buttons. The affirmative button is
+  // the only way to the call screen; nothing happens automatically.
+  // -----------------------------------------------------------------
+  function offer(el, opts) {
+    if (!el || !LF) return;
+    var o = LF.offer, f = opts.funnel === "claim" ? "claim" : "story";
+    el.innerHTML =
+      '<section class="lo" aria-labelledby="loH">' +
+      '<h2 class="lo-h" id="loH">' + esc(o.headline) + "</h2>" +
+      '<p class="lo-body">' + esc(o.body) + "</p>" +
+      '<button type="button" class="lo-yes" id="loYes">' + esc(o.primary) + "</button>" +
+      '<button type="button" class="lo-no" id="loNo">' + esc(o.secondary) + "</button>" +
+      '<p class="lo-note">' + esc(o.disclosure[f]) + "</p>" +
+      "</section>";
+    el.hidden = false;
+    el.querySelector("#loYes").addEventListener("click", function () { if (opts.onYes) opts.onYes(); });
+    el.querySelector("#loNo").addEventListener("click", function () {
+      el.innerHTML = '<p class="lo-done" tabindex="-1">' + esc(o.declined[f]) + "</p>";
+      var d = el.querySelector(".lo-done");
+      try { d.focus({ preventScroll: true }); } catch (e) {}
+      if (opts.onNo) opts.onNo();
+    });
+  }
+
+  window.C2C_LEGAL_CALL = { mount: mount, offer: offer };
 })();

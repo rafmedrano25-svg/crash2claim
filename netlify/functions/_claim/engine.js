@@ -15,10 +15,14 @@
 "use strict";
 
 const CLAIM = require("../../../claim/claim.config.js");
+const Q = require("../../../questionnaire.js");
 
 const ANSWER_IDS = CLAIM.questions.map((q) => q.id);
-// Campaign rule key for each answer.
-const RULE_FOR = { accidentAge: "accidentAges", fault: "fault", treatment: "treatment", represented: "represented", accidentType: "accidentTypes" };
+// Campaign rule key for each answer (codes from questionnaire.js).
+const RULE_FOR = {
+  accidentType: "accidentTypes", accidentAge: "accidentAges", claimStatus: "claimStatus", circumstance: "circumstances",
+  fault: "fault", injured: "injured", treatment: "treatment", attorney: "attorney",
+};
 
 function list(v) { return Array.isArray(v) ? v : []; }
 
@@ -26,11 +30,17 @@ function list(v) { return Array.isArray(v) ? v : []; }
 function validateAnswers(input) {
   if (!input || typeof input !== "object") return { error: "invalid_answers" };
   const answers = {};
-  for (const id of ANSWER_IDS) {
-    const v = typeof input[id] === "string" ? input[id].trim() : "";
-    if (CLAIM.optionValues(id).indexOf(v) === -1) return { error: "invalid_" + id };
-    answers[id] = v;
+  for (const q of CLAIM.questions) {
+    const v = typeof input[q.id] === "string" ? input[q.id].trim() : "";
+    if (q.type === "dob") {
+      const age = Q.ageOn(v);
+      if (age === null || age < 18 || age > 110) return { error: "invalid_dob" };
+    } else if (CLAIM.optionValues(q.id).indexOf(v) === -1) return { error: "invalid_" + q.id };
+    answers[q.id] = v;
   }
+  // Optional short note, only with "Other" for what happened.
+  const d = typeof input.circumstanceDetails === "string" ? input.circumstanceDetails.replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, 300) : "";
+  answers.circumstanceDetails = answers.circumstance === "other" ? d : "";
   return { answers };
 }
 
@@ -43,6 +53,7 @@ function reasons(c, answers, ctx) {
   const r = c.rules || {};
   if (list(r.states).length && r.states.indexOf(answers.state) === -1) out.push("state");
   if (list(r.excludeStates).indexOf(answers.state) !== -1) out.push("state_excluded");
+  if (r.minAge && !(Q.ageOn(answers.dob) >= r.minAge)) out.push("age");
   Object.keys(RULE_FOR).forEach((id) => {
     const allowed = list(r[RULE_FOR[id]]);
     if (allowed.length && allowed.indexOf(answers[id]) === -1) out.push(id);

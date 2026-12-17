@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="preload" href="/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles-site.css?v=20261217-1">
-<link rel="stylesheet" href="/styles-legal.css?v=20261217-1">
+<link rel="stylesheet" href="/styles-legal.css?v=20261217-2">
 </head>
 <body class="ui-page lc-page" data-page="legal-options">
 <a class="ui-skip" href="#main">Skip to content</a>
@@ -103,8 +103,8 @@
 <script src="/site.js?v=20261216-2"></script>
 <!-- /build:scripts -->
 <script src="/attribution.js?v=20260822-1"></script>
-<script src="/legal-funnel.config.js?v=20261217-1"></script>
-<script src="/legal-call.js?v=20261217-1"></script>
+<script src="/legal-funnel.config.js?v=20261217-2"></script>
+<script src="/legal-call.js?v=20261217-2"></script>
 <script>
 (function () {
   "use strict";
@@ -122,7 +122,7 @@
   var fresh = ctx && ctx.source === LF.sources.story && Date.now() - (ctx.at || 0) < 6 * 3600000;
   var opts;
   if (q.get("from") === "story" && fresh) {
-    opts = { source: LF.sources.story, state: ctx.state, candidate: ctx.candidate === true, applicantId: ctx.applicant_id, storyReferral: true, storyIncentive: ctx.incentive === true, declineHref: "/stories" };
+    opts = { source: LF.sources.story, state: ctx.state, candidate: ctx.candidate === true, applicantId: ctx.applicant_id, storyReferral: true, declineHref: "/stories" };
   } else if (q.get("from") === "claim") {
     opts = { source: LF.sources.claim, state: q.get("state") || "" };
   } else {

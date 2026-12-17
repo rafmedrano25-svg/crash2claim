@@ -33,12 +33,18 @@
  *   rules              accepted answers; a missing or empty list = any
  *     states           ["FL", "GA"]            accident state
  *     excludeStates    ["NY"]
- *     accidentAges     under_30d 1_3m 3_6m 6_12m 1_2y over_2y
- *     fault            no yes partial unsure
- *     treatment        hospital urgent_care doctor none_yet no_injury
- *     represented      no yes
- *     accidentTypes    rear_end intersection head_on sideswipe rideshare
- *                      truck motorcycle pedestrian other
+ *     (answer codes from questionnaire.js, shared with Share Your Story)
+ *     minAge           18
+ *     accidentTypes    car truck motorcycle rideshare pedestrian_bicycle other
+ *     accidentAges     under_30d 1_3m 3_6m 6_12m 1_2y over_2y unsure
+ *     claimStatus      ongoing settled not_filed denied unsure
+ *     circumstances    rear_end intersection head_on sideswipe hit_and_run
+ *                      single_vehicle other
+ *     fault            other_party me both undetermined unsure
+ *     injured          yes no unsure
+ *     treatment        yes_immediate yes_later planning no prefer_not
+ *     attorney         looking not_searching switching represented settled
+ *                      (unrepresented = looking, not_searching)
  *   caps               { daily, monthly } accepted leads (null = none)
  *   duplicateWindowDays  same phone to the same advertiser within this
  *                      many days is not sent again (default 30)
@@ -86,10 +92,13 @@ module.exports = {
       rules: {
         states: [],
         excludeStates: [],
+        minAge: 18,
         accidentAges: ["under_30d", "1_3m", "3_6m", "6_12m", "1_2y"],
-        fault: ["no", "partial", "unsure"],
-        treatment: ["hospital", "urgent_care", "doctor", "none_yet"],
-        represented: ["no"],
+        claimStatus: ["ongoing"],
+        injured: ["yes"],
+        attorney: ["looking", "not_searching"],
+        fault: [],
+        treatment: [],
         accidentTypes: [],
       },
       caps: { daily: 100, monthly: 1000 },
@@ -112,10 +121,13 @@ module.exports = {
       subId: "claim-calculator",
       rules: {
         states: ["FL", "GA", "TX"],
+        minAge: 18,
         accidentAges: ["under_30d", "1_3m", "3_6m", "6_12m"],
-        fault: ["no", "partial"],
-        treatment: ["hospital", "urgent_care", "doctor"],
-        represented: ["no"],
+        claimStatus: ["ongoing"],
+        injured: ["yes"],
+        attorney: ["looking", "not_searching"],
+        fault: ["other_party", "both"],
+        treatment: ["yes_immediate", "yes_later"],
         accidentTypes: [],
       },
       caps: { daily: 25, monthly: 400 },
@@ -140,9 +152,9 @@ module.exports = {
           "accident.state": "answers.state",
           "accident.age_range": "answers.accidentAge",
           "accident.type": "answers.accidentType",
-          "accident.at_fault": { path: "answers.fault", map: { no: "no", yes: "yes", partial: "partial", unsure: "unknown" } },
+          "accident.at_fault": { path: "answers.fault", map: { other_party: "no", me: "yes", both: "partial", undetermined: "unknown", unsure: "unknown" } },
           "accident.treatment": "answers.treatment",
-          "accident.represented": { path: "answers.represented", map: { no: false, yes: true } },
+          "accident.represented": { path: "answers.attorney", map: { looking: false, not_searching: false, switching: true, represented: true, settled: true } },
           // The consent recorded today is first-party only; an approved
           // attorney-sharing consent must exist before this is used.
           "consent.text": "consent.text",

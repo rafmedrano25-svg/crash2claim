@@ -1,9 +1,12 @@
-/* Tests for the Share Your Story question options, the
- * potential_legal_candidate rules, legal call routing and internal
- * funnel events. Run: node tests/legal-funnel.test.js */
+/* Tests for the shared questionnaire (questionnaire.js), the
+ * potential_legal_candidate rules, the Share Your Story server row
+ * and payload, legal call routing and internal funnel events.
+ * Run: node tests/legal-funnel.test.js */
 "use strict";
 const assert = require("assert");
-const Q = require("../legal-qualification.js");
+const fs = require("fs");
+const path = require("path");
+const Q = require("../questionnaire.js");
 const engine = require("../netlify/functions/_legal/engine.js");
 const CAMPAIGNS = require("../netlify/functions/_legal/campaigns.js");
 const funnel = require("../netlify/functions/funnel-event.js");
@@ -11,96 +14,193 @@ const story = require("../netlify/functions/submit-story-application.js");
 global.APPLY_CONFIG = require("../config-apply.js");
 const payload = require("../apply-payload.js");
 const LF = require("../legal-funnel.config.js");
+const CLAIM = require("../claim/claim.config.js");
 
 const cases = [];
 const test = (name, f) => cases.push([name, f]);
 const TODAY = new Date(2026, 11, 17);
-const base = (o) => Object.assign({
+const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+
+// Answers as the browser holds them (codes by question id).
+const codes = (o) => Object.assign({
+  dob: "1990-05-01", state: "FL", accidentAge: "1_3m", claimStatus: "ongoing",
+  injured: "yes", attorney: "looking", fault: "other_party", treatment: "yes_immediate",
+}, o || {});
+const q = (o) => Q.classify(codes(o), null, TODAY);
+// The same applicant as the recruitment Sheet stores them (labels).
+const sheet = (o) => Object.assign({
   date_of_birth: "1990-05-01", state: "Florida",
   accident_timeframe: "1–3 months ago", situation_status: "My claim is still ongoing",
-  injured: "Yes", has_hired_attorney: "No", primary_fault: "The other party",
+  injured: "Yes", has_hired_attorney: "Looking for an attorney", primary_fault: "The other party",
   medical_treatment_timing: "Yes, immediately after the accident",
 }, o || {});
-const q = (o) => Q.classify(base(o), null, TODAY);
+
+// ---------------- shared questionnaire ----------------
+test("one core sequence for both funnels, in the required order", () => {
+  assert.deepStrictEqual(Q.CORE.map((x) => x.id), ["accidentType", "name", "dob", "state", "accidentAge", "claimStatus", "circumstance", "fault", "injured", "treatment", "attorney"]);
+  assert.deepStrictEqual(CLAIM.questions, Q.CORE.filter((x) => x.type !== "name"), "the Claim Calculator uses the same question objects");
+  assert.strictEqual(Q.EXTRA.camera.title, "Are you comfortable participating in a recorded video interview?");
+});
+test("attorney question: exact wording and the five cards", () => {
+  const a = Q.question("attorney");
+  assert.strictEqual(a.title, "Are you currently represented by an attorney for this accident?");
+  assert.deepStrictEqual(a.options.map((o) => o[1] + " — " + o[2]), [
+    "Looking for an attorney — I don't currently have one.",
+    "Not actively searching for an attorney — I don't currently have one.",
+    "Looking to switch attorneys — I have an attorney but want someone else.",
+    "Already have an attorney — I'm represented for this accident.",
+    "Case already settled — I've already settled my claim for this accident.",
+  ]);
+});
+test("representation status and search intent are separate signals", () => {
+  assert.deepStrictEqual(["looking", "not_searching", "switching", "represented", "settled"].map(Q.representation), ["unrepresented", "unrepresented", "represented", "represented", "settled"]);
+  assert.deepStrictEqual(["looking", "not_searching", "switching", "represented", "settled"].map(Q.searchIntent), ["looking", "not_searching", "switching", "none", "none"]);
+  assert.strictEqual(Q.representation("Looking to switch attorneys"), "represented", "labels work too");
+});
+test("option codes are unique, labels unique, 'unsure' never an accepted rule value", () => {
+  Q.CORE.concat([Q.EXTRA.camera]).filter((x) => x.options).forEach((x) => {
+    const c = x.options.map((o) => o[0]), l = x.options.map((o) => o[1]);
+    assert.strictEqual(new Set(c).size, c.length, x.id);
+    assert.strictEqual(new Set(l).size, l.length, x.id);
+    assert(!(Q.RULES[x.id] || []).includes("unsure"), x.id);
+  });
+});
 
 // ---------------- qualification ----------------
-test("qualified: adult, recent, ongoing, injured, no attorney", () => assert.strictEqual(q().qualified, true));
-test("has an attorney -> not qualified", () => assert.deepStrictEqual(q({ has_hired_attorney: "Yes" }).failed, ["has_hired_attorney"]));
-test("previously had an attorney -> not qualified (rule is explicitly no attorney)", () => assert.strictEqual(q({ has_hired_attorney: "Previously had an attorney, but no longer represented" }).qualified, false));
+test("qualified: adult, within 2 years, ongoing, injured, not represented", () => {
+  assert.strictEqual(q().qualified, true);
+  assert.strictEqual(q({ attorney: "not_searching" }).qualified, true, "not searching still qualifies");
+});
+test("represented, switching or settled -> not qualified", () => {
+  ["switching", "represented", "settled"].forEach((v) => assert.deepStrictEqual(q({ attorney: v }).failed, ["attorney"], v));
+});
 test("settled / not filed / denied claim -> not qualified", () => {
-  ["My claim has been settled", "I haven't filed a claim", "My claim was denied"].forEach((v) => assert.strictEqual(q({ situation_status: v }).qualified, false, v));
+  ["settled", "not_filed", "denied"].forEach((v) => assert.strictEqual(q({ claimStatus: v }).qualified, false, v));
 });
-test("accident older than 2 years -> not qualified", () => assert.strictEqual(q({ accident_timeframe: "More than 2 years ago" }).qualified, false));
-test("every timeframe within two years qualifies", () => {
-  ["Within the last 30 days", "1–3 months ago", "3–6 months ago", "6–12 months ago", "1–2 years ago"].forEach((v) => assert.strictEqual(q({ accident_timeframe: v }).qualified, true, v));
+test("accident older than 2 years -> not qualified; every range within two years qualifies", () => {
+  assert.strictEqual(q({ accidentAge: "over_2y" }).qualified, false);
+  ["under_30d", "1_3m", "3_6m", "6_12m", "1_2y"].forEach((v) => assert.strictEqual(q({ accidentAge: v }).qualified, true, v));
 });
-test("no injuries -> not qualified", () => assert.strictEqual(q({ injured: "No" }).qualified, false));
+test("no injuries -> not qualified", () => assert.strictEqual(q({ injured: "no" }).qualified, false));
 test("unknown / ambiguous answers never qualify", () => {
-  assert.strictEqual(q({ injured: "Not sure" }).qualified, false);
-  assert.strictEqual(q({ accident_timeframe: "Not sure" }).qualified, false);
-  assert.strictEqual(q({ situation_status: "Not sure" }).qualified, false);
-  assert.strictEqual(q({ has_hired_attorney: "Not sure" }).qualified, false);
+  ["injured", "accidentAge", "claimStatus"].forEach((k) => assert.strictEqual(q({ [k]: "unsure" }).qualified, false, k));
   assert.strictEqual(q({ injured: "" }).qualified, false);
-  assert.strictEqual(q({ has_hired_attorney: undefined }).qualified, false);
-  assert.strictEqual(q({ accident_timeframe: "Within the last year" }).qualified, false, "old labels never match");
+  assert.strictEqual(q({ attorney: undefined }).qualified, false);
+  assert.strictEqual(q({ attorney: "No" }).qualified, false, "old labels never match");
 });
 test("age: under 18, 18th birthday today, missing or invalid DOB", () => {
-  assert.strictEqual(q({ date_of_birth: "2008-12-18" }).qualified, false);
-  assert.strictEqual(q({ date_of_birth: "2008-12-17" }).qualified, true);
-  assert.strictEqual(q({ date_of_birth: "" }).qualified, false);
-  assert.strictEqual(q({ date_of_birth: "1990-02-30" }).qualified, false);
-  assert.strictEqual(q({ date_of_birth: "2030-01-01" }).qualified, false);
+  assert.strictEqual(q({ dob: "2008-12-18" }).qualified, false);
+  assert.strictEqual(q({ dob: "2008-12-17" }).qualified, true);
+  assert.strictEqual(q({ dob: "" }).qualified, false);
+  assert.strictEqual(q({ dob: "1990-02-30" }).qualified, false);
+  assert.strictEqual(q({ dob: "2030-01-01" }).qualified, false);
 });
 test("fault and treatment are recorded but not required by default", () => {
-  assert.strictEqual(q({ primary_fault: "I was at fault", medical_treatment_timing: "No" }).qualified, true);
-  assert.strictEqual(q({ primary_fault: "Not sure", medical_treatment_timing: "Prefer not to answer" }).qualified, true);
+  assert.strictEqual(q({ fault: "me", treatment: "no" }).qualified, true);
+  assert.strictEqual(q({ fault: "unsure", treatment: "prefer_not" }).qualified, true);
 });
 test("configurable: fault, treatment and GEO rules", () => {
-  const r = Object.assign({}, Q.RULES, { primary_fault: ["other_party"], medical_treatment_timing: ["yes_immediate", "yes_later"], excludeStates: ["Florida"] });
-  assert.deepStrictEqual(Q.classify(base({ primary_fault: "Both parties", medical_treatment_timing: "No" }), r, TODAY).failed, ["primary_fault", "medical_treatment_timing", "state"]);
+  const r = Object.assign({}, Q.RULES, { fault: ["other_party"], treatment: ["yes_immediate", "yes_later"], excludeStates: ["FL"] });
+  assert.deepStrictEqual(Q.classify(codes({ fault: "both", treatment: "no" }), r, TODAY).failed, ["fault", "treatment", "state"]);
 });
-test("option codes are unique and 'unsure' is never an accepted rule value", () => {
-  Object.keys(Q.OPTIONS).forEach((f) => {
-    const codes = Q.OPTIONS[f].map((o) => o[0]);
-    assert.strictEqual(new Set(codes).size, codes.length, f);
-    assert(!(Q.RULES[f] || []).includes("unsure"), f);
-  });
+test("browser codes and Sheet labels classify the same way", () => {
+  assert.strictEqual(Q.classify(codes(), null, TODAY).qualified, true);
+  assert.strictEqual(story.computeLegalCandidate(sheet()), true);
+  assert.strictEqual(story.computeLegalCandidate(sheet({ has_hired_attorney: "Already have an attorney" })), false);
 });
 
 // ---------------- server row ----------------
 test("server: new columns appended at the end, existing columns unchanged", () => {
   const C = story.COLUMNS;
   assert.strictEqual(C.indexOf("full_us_verification_passed"), 58);
-  assert.deepStrictEqual(C.slice(59), ["last_name", "accident_type", "accident_circumstance", "accident_details", "injured", "potential_legal_candidate", "qualification_version", "personalization_notice_version"]);
+  assert.deepStrictEqual(C.slice(59), ["last_name", "accident_type", "accident_circumstance", "accident_details", "injured", "potential_legal_candidate", "qualification_version", "personalization_notice_version", "attorney_status", "attorney_search_intent"]);
   assert.strictEqual(C.indexOf("phone"), 20);
   assert.strictEqual(C.indexOf("email"), 21);
 });
-test("server: potential_legal_candidate recomputed, never trusted from the browser", () => {
-  const row = (a) => { const r = story.buildRow(Object.assign(base(), a), "SRV-1", new Date().toISOString()); return (k) => r[story.COLUMNS.indexOf(k)]; };
-  let get = row({ potential_legal_candidate: "No" });
+test("server: classification recomputed, never trusted from the browser", () => {
+  const row = (a) => { const r = story.buildRow(Object.assign(sheet(), a), "SRV-1", new Date().toISOString()); return (k) => r[story.COLUMNS.indexOf(k)]; };
+  let get = row({ potential_legal_candidate: "No", attorney_status: "x" });
   assert.strictEqual(get("potential_legal_candidate"), "Yes");
   assert.strictEqual(get("qualification_version"), Q.VERSION);
+  assert.strictEqual(get("attorney_status"), "unrepresented");
+  assert.strictEqual(get("attorney_search_intent"), "looking");
   assert.strictEqual(get("lead_status"), "", "retired HOT LEAD never matches the new answers");
-  get = row({ has_hired_attorney: "Yes", potential_legal_candidate: "Yes" });
+  get = row({ has_hired_attorney: "Looking to switch attorneys", potential_legal_candidate: "Yes" });
   assert.strictEqual(get("potential_legal_candidate"), "No");
+  assert.strictEqual(get("attorney_status"), "represented");
+  assert.strictEqual(get("attorney_search_intent"), "switching");
+});
+test("server: previews never write to the recruitment Sheet (no email / interview automation)", async () => {
+  const pv = (host) => story.isPreviewDryRun({ headers: { host } });
+  assert.strictEqual(pv("deploy-preview-18--crash2claim.netlify.app"), true);
+  assert.strictEqual(pv("localhost:8795"), true);
+  assert.strictEqual(pv("crash2claim.com"), false);
+  assert.strictEqual(pv("www.crash2claim.com"), false);
+  assert.strictEqual(pv(""), false, "unknown host keeps writing (production safety)");
+  const realFetch = global.fetch;
+  let calls = 0;
+  global.fetch = async () => { calls++; throw new Error("no network in a preview"); };
+  try {
+    const r = await story.handler({ httpMethod: "POST", headers: { host: "deploy-preview-18--crash2claim.netlify.app" }, body: JSON.stringify({ applicant_id: "APP-t", phone: "(305) 555-0123", email: "t@example.com" }) });
+    const d = JSON.parse(r.body);
+    assert.strictEqual(r.statusCode, 200);
+    assert.strictEqual(d.ok, true);
+    assert.strictEqual(d.dryRun, true);
+    assert.strictEqual(calls, 0, "no verification lookups, no Sheets calls");
+  } finally { global.fetch = realFetch; }
 });
 
 // ---------------- payload ----------------
-test("payload: first/last name split, answers as labels, story_summary filled", () => {
+test("payload: codes stored as the labels the applicant chose; names split; summary filled", () => {
   global.window = undefined;
-  const p = payload.buildApplicationPayload({
-    first_name: "Sam", last_name: "Rivera", accident_type: "Car accident", accident_circumstance: "Other", accident_details: "Hit a deer",
-    has_hired_attorney: "No", injured: "Yes", incentive_terms_shown: false, personalization_notice_version: "pn-v1",
-  }, "APP-x", false);
+  const p = payload.buildApplicationPayload(Object.assign(codes({ circumstance: "other", circumstanceDetails: "Hit a deer", camera: "yes" }), {
+    firstName: "Sam", lastName: "Rivera", accidentType: "car", incentive_terms_shown: false, personalization_notice_version: "pn-v1",
+  }), "APP-x", false);
   assert.strictEqual(p.first_name, "Sam");
   assert.strictEqual(p.last_name, "Rivera");
+  assert.strictEqual(p.state, "Florida");
+  assert.strictEqual(p.accident_timeframe, "1–3 months ago");
+  assert.strictEqual(p.situation_status, "My claim is still ongoing");
   assert.strictEqual(p.story_summary, "Car accident — Other. Hit a deer");
-  assert.strictEqual(p.has_hired_attorney, "No");
+  assert.strictEqual(p.has_hired_attorney, "Looking for an attorney");
+  assert.strictEqual(p.on_camera_comfort, "Yes");
+  assert.strictEqual(p.age_18_confirmation, "Yes");
+  assert.strictEqual(p.payment_intent, "");
   assert.strictEqual(p.interested_in_attorney, "");
+  assert.strictEqual(p.attorney_contact_consent, "No");
   assert.strictEqual(p.consent_disclosure_version, "v9-general");
   assert.strictEqual(p.personalization_notice_version, "pn-v1");
   assert(!("potential_legal_candidate" in p), "classification is server-side only");
-  assert.strictEqual(payload.storySummary({ accident_type: "Truck accident", accident_circumstance: "Sideswipe" }), "Truck accident — Sideswipe");
+  assert.strictEqual(story.computeLegalCandidate(p), true, "the Sheet labels classify like the answers");
+  const paid = payload.buildApplicationPayload(Object.assign(codes(), { incentive_terms_shown: true }), "APP-y", false);
+  assert.strictEqual(paid.consent_disclosure_version, "v10-reward");
+  assert.strictEqual(paid.consent_disclosure_shown, APPLY_CONFIG.RECRUITMENT_CONSENT);
+});
+
+// ---------------- no dollar amounts in the story application ----------------
+test("no $ amounts anywhere in the story application flow, either version", () => {
+  ["apply-app.js", "apply-payload.js", "config-apply.js", "questionnaire.js", "legal-call.js", "legal-funnel.config.js", "legal-options.html"].forEach((f) => {
+    assert(!/\$\s?\d/.test(read(f)), f + " contains a dollar amount");
+    assert(!/gift card/i.test(read(f)), f + " mentions a gift card");
+  });
+  assert(!/\$\s?\d/.test(read("apply.html").replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, "")), "apply.html");
+  assert(/reward/i.test(APPLY_CONFIG.RECRUITMENT_CONSENT), "reward version keeps generic reward-eligibility terms");
+  assert(/not a law firm/.test(APPLY_CONFIG.RECRUITMENT_CONSENT) && /not a law firm/.test(APPLY_CONFIG.RECRUITMENT_CONSENT_GENERAL));
+});
+
+// ---------------- offer card + call page copy ----------------
+test("offer card and call page: the approved wording", () => {
+  assert.strictEqual(LF.offer.headline, "Would you like to explore legal resources?");
+  assert.strictEqual(LF.offer.body, "If you\u2019re interested in speaking with an attorney about your accident, you can explore your legal options through an independent legal professional.");
+  assert.strictEqual(LF.offer.primary, "Yes, I\u2019d Like to Speak With an Attorney");
+  assert.strictEqual(LF.offer.secondary, "No Thanks");
+  assert.strictEqual(LF.offer.disclosure.story, "This is completely optional and does not affect your interview, publication selection or reward eligibility.");
+  const call = read("legal-call.js");
+  assert(/Connect With an <span class="lc-hl">Attorney<\/span>/.test(call));
+  assert(/Tap to call/.test(call) && /href="tel:/.test(call));
+  assert(!/location\.href\s*=\s*["']tel:|setTimeout\([^)]*tel:/.test(call), "never dials automatically");
+  assert(LF.callImage && /Illustrative/.test(LF.callImage.caption), "stock image is labeled illustrative");
+  assert(fs.existsSync(path.join(__dirname, "..", LF.callImage.src)));
 });
 
 // ---------------- routing ----------------
