@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-15T23:55:25.141Z",
-  "today": "2026-12-15",
+  "generatedAt": "2026-12-17T00:58:01.829Z",
+  "today": "2026-12-16",
   "stories": {
     "car-totaled-after-minor-damage": {
-      "live": false,
-      "videoPublic": false,
-      "videoTitle": null,
-      "uploadDate": null,
-      "uploadDateSource": null,
+      "live": true,
+      "videoPublic": true,
+      "videoTitle": "Car Totaled After Minor Damage",
+      "uploadDate": "2026-12-16T21:00:15+00:00",
+      "uploadDateSource": "youtube-channel-feed",
       "duration": null,
-      "thumbnail": null,
-      "photo": null,
+      "thumbnail": "/images/stories/car-totaled-after-minor-damage.jpg",
+      "photo": "/images/stories/car-totaled-after-minor-damage-photo.jpg",
       "youtubeId": "iTfU25ix7K8",
       "publishDate": "2026-12-16"
     },
