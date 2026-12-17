@@ -503,6 +503,15 @@ ${urls.map((u) => `  <url><loc>${SITE.url}${u}</loc></url>`).join("\n")}
 // ---------------------------------------------------------------
 // Build
 // ---------------------------------------------------------------
+// Functions cannot read CONTEXT at run time, so the build hands it to
+// them (netlify/functions/_shared/deploy.js). Only on Netlify builds:
+// local builds leave the committed (empty) file alone.
+if (process.env.NETLIFY === "true") {
+  fs.writeFileSync(path.join(ROOT, "netlify/functions/_shared/deploy-context.json"),
+    JSON.stringify({ context: process.env.CONTEXT || "", note: "Written by tools/build.js for this deploy." }, null, 2) + "\n");
+  console.log("deploy context for functions: " + (process.env.CONTEXT || "(none)"));
+}
+
 (async () => {
   const statusFile = path.join(ROOT, "story-status.json");
   let prev = null;

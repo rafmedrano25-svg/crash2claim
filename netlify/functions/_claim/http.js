@@ -6,7 +6,7 @@
 
 const ALLOWED_ORIGINS = [/^crash2claim\.com$/i, /^www\.crash2claim\.com$/i, /--crash2claim\.netlify\.app$/i, /^crash2claim\.netlify\.app$/i, /^localhost(:\d+)?$/, /^127\.0\.0\.1(:\d+)?$/];
 const PRODUCTION_HOSTS = /^(www\.)?crash2claim\.com$/i;
-const PREVIEW_HOSTS = /(^|--)crash2claim\.netlify\.app$|^localhost(:\d+)?$|^127\.0\.0\.1(:\d+)?$/i;
+const deploy = require("../_shared/deploy.js");
 
 function json(statusCode, body) {
   return {
@@ -28,11 +28,12 @@ function originOk(headers) {
 
 function host(headers) { return String(header(headers, "host")).toLowerCase(); }
 
-/** Sample (demo) campaigns are matched only on previews and localhost. */
-function allowDemo(headers) {
-  const h = host(headers);
-  return !PRODUCTION_HOSTS.test(h) && PREVIEW_HOSTS.test(h);
-}
+/**
+ * Sample (demo) campaigns are matched only on previews and localhost.
+ * Decided by the deploy context the build recorded, not by the Host
+ * header alone (see ../_shared/deploy.js).
+ */
+function allowDemo(headers) { return deploy.isPreview(headers); }
 
 function clientIp(headers) {
   return String(header(headers, "x-nf-client-connection-ip") || header(headers, "x-forwarded-for") || "unknown").split(",")[0].trim();

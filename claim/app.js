@@ -38,7 +38,7 @@
   var S = freshState();
   function freshState() {
     return {
-      screen: "landing", // landing | <core question id> | contact | under18 | done
+      screen: "landing", // landing | begin | <core question id> | contact | under18 | done
       answers: {}, startedAt: 0, submissionId: "",
       contact: { firstName: "", lastName: "", phone: "", email: "" },
       consent: false, consentAt: "", touched: {}, sending: false, result: null, formError: "",
@@ -85,8 +85,9 @@
   // ---------------------------------------------------------------
   // Navigation (browser Back button steps back through the funnel)
   // ---------------------------------------------------------------
-  var ORDER = ["landing"].concat(CORE.map(function (q) { return q.id; })).concat(["contact"]);
-  function stepOf(screen) { var i = ORDER.indexOf(screen); return i > 0 ? i : 0; }
+  // "begin" is the Let's Begin card (not a question, not a step).
+  var ORDER = ["landing", "begin"].concat(CORE.map(function (q) { return q.id; })).concat(["contact"]);
+  function stepOf(screen) { var i = qIndex(screen); return i >= 0 ? i + 1 : screen === "contact" ? TOTAL : 0; }
   function go(screen, dir, opts) {
     S.screen = screen;
     opts = opts || {};
@@ -100,6 +101,7 @@
     var i = qIndex(screen);
     if (screen === "landing") return true;
     if (!S.startedAt) return false;
+    if (screen === "begin") return true;
     var upto = screen === "contact" ? CORE.length : i;
     if (upto < 0) return false;
     for (var k = 0; k < upto; k++) if (!answeredCore(CORE[k])) return false;
@@ -153,6 +155,13 @@
   }
 
   // Shared question screens (questionnaire.js + styles-questionnaire.css).
+  // Let's Begin card, shared look with Share Your Story (q-begin).
+  function beginScreen() {
+    return '<h1 class="q-title" id="qTitle" tabindex="-1">Let&rsquo;s begin.</h1>' +
+      '<p class="q-lede">A few quick questions about you and your accident. Most people finish in about two minutes.</p>' +
+      '<button type="button" class="q-btn" data-action="begin">Let&rsquo;s Begin</button>';
+  }
+
   function coreScreen(i) {
     return QQ.header(i + 1, TOTAL) + QQ.render(CORE[i], S.answers);
   }
@@ -188,7 +197,8 @@
         ? "We received a request with this phone number recently, so there&rsquo;s no need to send it again."
         : "Thanks, " + esc(S.answers.firstName || "") + ". We&rsquo;ve received your information. Crash2Claim may contact you by phone or text about your accident inquiry and the attorney connection options that may be available to you.") + "</p>" +
       (r.leadId ? '<p class="q-ref">Reference: ' + esc(r.leadId) + "</p>" : "") +
-      (r.dryRun ? '<p class="cc-preview">Preview only: nothing was stored or sent.</p>' : "") +
+      (r.previewSample ? '<p class="cc-preview">Preview sample: nothing was submitted. Sample answers qualify for the optional legal resources card.</p>'
+        : r.dryRun ? '<p class="cc-preview">Preview only: nothing was stored or sent.</p>' : "") +
       "</div>" +
       // Optional offer card (legal-call.js), only for potential legal
       // candidates with an active route; otherwise stays empty.
@@ -225,15 +235,13 @@
         }).catch(function () {});
       } catch (e) {}
     };
-    fetch(LF.routeEndpoint, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ source: LF.sources.claim, state: state, candidate: true }),
-    }).then(function (res) { return res.ok ? res.json() : {}; }).catch(function () { return {}; }).then(function (route) {
+    window.C2C_LEGAL_CALL.route({ source: LF.sources.claim, state: state, candidate: true }).then(function (route) {
       if (!route || !route.available || !route.campaign || S.screen !== "done") return;
       var c = route.campaign;
       ev("legal_offer_displayed", c);
       window.C2C_LEGAL_CALL.offer(el, {
         funnel: "claim",
+        route: route,
         onYes: function () {
           ev("legal_offer_selected", c);
           window.location.href = LF.legalPagePath + "?from=claim&state=" + encodeURIComponent(state);
@@ -247,6 +255,7 @@
     var s = S.screen, html;
     var i = qIndex(s);
     if (s === "landing") html = landingHtml;
+    else if (s === "begin") html = beginScreen();
     else if (i >= 0) html = coreScreen(i);
     else if (s === "contact") html = contactScreen();
     else if (s === "under18") html = under18Screen();
@@ -254,7 +263,7 @@
     // The About text is for the landing page only: minimal copy in the funnel.
     document.body.classList.toggle("cc-in-funnel", s !== "landing");
     if (s === "landing") root.innerHTML = html;
-    else root.innerHTML = '<div class="cc-screen q-screen" data-screen="' + s + '">' + html + "</div>";
+    else root.innerHTML = '<div class="cc-screen q-screen' + (s === "begin" ? " q-begin" : "") + '" data-screen="' + s + '">' + html + "</div>";
     var screen = root.firstElementChild;
     if (!reduceMotion && dir && screen) screen.classList.add(dir === "back" ? "cc-in-back" : "cc-in-fwd");
     bind();
@@ -434,9 +443,11 @@
         S = freshState();
         S.startedAt = Date.now();
         track("claim_calculator_start", {});
-        go(CORE[0].id, "fwd", { push: true });
+        go("begin", "fwd", { push: true });
       });
     }
+    var begin = root.querySelector('[data-action="begin"]');
+    if (begin) begin.addEventListener("click", function () { go(CORE[0].id, "fwd", { push: true }); });
     var b = root.querySelector("[data-q-back]");
     if (b) b.addEventListener("click", back);
     if (i >= 0) bindCore(i);
@@ -444,4 +455,26 @@
   }
 
   bind();
+
+  // ---------------------------------------------------------------
+  // Preview-only direct links (deploy previews and localhost; ignored
+  // on crash2claim.com):
+  //   ?preview=begin    the Let's Begin card
+  //   ?preview=results  the completion screen for a qualified sample
+  //                     visitor, with the optional legal resources card
+  // Nothing is submitted, stored or tracked.
+  // ---------------------------------------------------------------
+  (function previewScreen() {
+    var LF = window.C2C_LEGAL_FUNNEL;
+    var which = new URLSearchParams(window.location.search).get("preview");
+    if (!which || !LF || !LF.isPreviewHost(window.location.hostname)) return;
+    S = freshState();
+    S.startedAt = Date.now();
+    if (which === "begin") { go("begin", null, { replace: true }); return; }
+    if (which === "results") {
+      S.answers = { accidentType: "car", firstName: "Sam", lastName: "Sample", dob: "1990-04-12", state: "FL", accidentAge: "1_3m", claimStatus: "ongoing", circumstance: "rear_end", fault: "other_party", injured: "yes", treatment: "yes_immediate", attorney: "looking" };
+      S.result = { status: "accepted", leadId: "", dryRun: true, previewSample: true };
+      go("done", null, { replace: true }); // render() mounts the offer
+    }
+  })();
 })();

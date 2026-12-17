@@ -331,7 +331,42 @@
     // (see bindBegin()), never on page load.
     bindStaticHeroButton();
     render();
+    openPreviewScreen();
   });
+
+  // -----------------------------------------------------------------
+  // Preview-only direct links (deploy previews and localhost; ignored
+  // on crash2claim.com):
+  //   /apply?preview=begin       the Let's Begin screen
+  //   /apply?preview=submitted   the confirmation for a qualified
+  //                              sample applicant, with the optional
+  //                              legal resources card
+  // Add &incentive=1 for the paid (reward) variant. Nothing is
+  // submitted, tracked or recorded; TrustedForm never starts.
+  // -----------------------------------------------------------------
+  var PREVIEW_SAMPLE = {
+    accidentType: "car", firstName: "Sam", lastName: "Sample", dob: "1990-04-12", state: "FL",
+    accidentAge: "1_3m", claimStatus: "ongoing", circumstance: "rear_end", fault: "other_party",
+    injured: "yes", treatment: "yes_immediate", attorney: "looking", camera: "yes",
+  };
+  function openPreviewScreen() {
+    var which = params.get("preview");
+    if (!which || !LF || !LF.isPreviewHost(window.location.hostname)) return;
+    document.body.classList.add("app-mode");
+    if (which === "begin") { STATE.step = 1; render(); scrollToTop(); return; }
+    if (which === "submitted") {
+      STATE.answers.incentive_terms_shown = isIncentiveApplicant();
+      Object.keys(PREVIEW_SAMPLE).forEach(function (k) { STATE.answers[k] = PREVIEW_SAMPLE[k]; });
+      STATE.applicantId = "PREVIEW-SAMPLE";
+      STATE.dryRun = true;
+      STATE.previewSample = true;
+      STATE.hasSubmitted = true;
+      STATE.step = getTotalSteps() + 1;
+      render();
+      scrollToTop();
+      maybeShowOffer();
+    }
+  }
 
   var applicationStartTracked = false;
   function bindStaticHeroButton() {
@@ -351,7 +386,7 @@
     });
   }
 
-  function card(inner) { return '<div class="apply-card q-screen">' + inner + "</div>"; }
+  function card(inner, extra) { return '<div class="apply-card q-screen' + (extra ? " " + extra : "") + '">' + inner + "</div>"; }
 
   function render() {
     if (!applyRoot) return;
@@ -361,7 +396,7 @@
     if (STATE.step >= 1 && STATE.step <= getTotalSteps()) {
       var key = keyAt(STATE.step);
       var header = key === "begin" ? "" : Q.header(questionNumber(STATE.step), questionCount());
-      applyRoot.innerHTML = card(header + stepTemplate(key));
+      applyRoot.innerHTML = card(header + stepTemplate(key), key === "begin" ? "q-begin" : "");
       bindStepEvents(key);
       var back = applyRoot.querySelector("[data-q-back]");
       if (back) back.addEventListener("click", function () { STATE.step = STATE.step - 1; render(); });
@@ -556,6 +591,9 @@
     try {
       STATE.applicantId = generateApplicantId();
       var payload = buildApplicationPayload(STATE.answers, STATE.applicantId, isTestMode);
+      // On a preview address the page also asks the server not to save
+      // anything (the server decides; it never applies on production).
+      if (LF && LF.isPreviewHost(window.location.hostname)) payload.preview_dry_run = true;
       sendPromise = sendApplicationPayload(payload);
     } catch (prepErr) {
       STATE.isSubmitting = false;
@@ -616,13 +654,7 @@
   function maybeShowOffer() {
     if (!LF || !window.C2C_LEGAL_CALL || !LF.offerAllowed(window.location.hostname)) return;
     if (!Q.classify(STATE.answers).qualified) return;
-    fetch(LF.routeEndpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ source: LF.sources.story, state: STATE.answers.state, candidate: true }),
-    })
-      .then(function (res) { return res.ok ? res.json() : { available: false }; })
-      .catch(function () { return { available: false }; })
+    window.C2C_LEGAL_CALL.route({ source: LF.sources.story, state: STATE.answers.state, candidate: true })
       .then(function (route) {
         var el = document.getElementById("legalOffer");
         if (!el || !route || !route.available || !route.campaign) return;
@@ -630,6 +662,7 @@
         sendEvent("legal_offer_displayed", { campaign_id: c.id, demo: !!c.demo });
         window.C2C_LEGAL_CALL.offer(el, {
           funnel: "story",
+          route: route,
           onYes: function () {
             sendEvent("legal_offer_selected", { campaign_id: c.id, demo: !!c.demo });
             // Context for the call page, kept in this tab only (never in
@@ -665,7 +698,8 @@
       '<h1 class="q-title" id="qTitle" tabindex="-1">Application Submitted!</h1>' +
       '<p class="q-done-text">Thank you for sharing your story with Crash2Claim. We&rsquo;ll be in touch with the next steps.</p>' +
       '<p class="q-ref">Reference ID: ' + Q.esc(STATE.applicantId || "") + "</p>" +
-      (STATE.dryRun ? '<p class="q-notice">Preview only: this application was not saved, and no email or interview was started.</p>' : "") +
+      (STATE.previewSample ? '<p class="q-notice">Preview sample: no application was submitted. Sample answers qualify for the optional legal resources card.</p>'
+        : STATE.dryRun ? '<p class="q-notice">Preview only: this application was not saved, and no email or interview was started.</p>' : "") +
       "</div>" +
       '<div id="legalOffer" hidden></div>'
     );

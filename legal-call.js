@@ -82,14 +82,42 @@
     } catch (e) {}
   }
 
+  // Asks the server which campaign may be shown. On a preview address
+  // only, when the server returns no campaign (routing is disabled, or
+  // the function could not tell it is running on a preview), the
+  // page's own simulated campaign (legal-funnel.config.js) is used so
+  // the full experience can be reviewed. result.via says which:
+  // "server", "preview-simulation" or "none". crash2claim.com never
+  // uses the simulation.
   function route(opts) {
+    var preview = LF.isPreviewHost(window.location.hostname);
     return fetch(LF.routeEndpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ source: opts.source, state: opts.state || "", candidate: opts.candidate === true }),
     })
-      .then(function (r) { return r.ok ? r.json() : { available: false, reason: "error" }; })
-      .catch(function () { return { available: false, reason: "error" }; });
+      .then(function (r) { return r.ok ? r.json() : { available: false, reason: "http_" + r.status }; })
+      .catch(function () { return { available: false, reason: "network" }; })
+      .then(function (result) {
+        result = result || { available: false, reason: "empty" };
+        if (result.available && result.campaign) { result.via = "server"; return result; }
+        var serverReason = result.reason || "none";
+        var candidateOk = opts.candidate === true || opts.source !== LF.sources.story;
+        if (preview && candidateOk && LF.previewCampaign) {
+          return { available: true, campaign: LF.previewCampaign, fallback: "resources", via: "preview-simulation", serverReason: serverReason };
+        }
+        result.via = "none";
+        return result;
+      });
+  }
+
+  // Small label on previews only: which path produced the campaign.
+  function previewTag(result) {
+    if (!LF.isPreviewHost(window.location.hostname) || !result || !result.via) return "";
+    var t = result.via === "server" ? "Preview: sample campaign returned by the server (legal-route)."
+      : result.via === "preview-simulation" ? "Preview: simulated campaign shown by the page (server reported \u201c" + esc(result.serverReason) + "\u201d)."
+      : "";
+    return t ? '<p class="lc-ptag">' + t + "</p>" : "";
   }
 
   // Future Retreaver number pools plug in here (phone.provider
@@ -135,7 +163,7 @@
     return '<div class="lc" data-campaign="' + esc(c.id) + '">' +
       imageHtml(c) +
       '<h1 class="lc-h" tabindex="-1">Connect With an <span class="lc-hl">Attorney</span></h1>' +
-      '<p class="lc-copy">Speak with an independent legal professional about your accident and your options. Whether you call, and what you decide, is up to you.</p>' +
+      '<p class="lc-copy">Discuss your accident and explore your options with an independent legal professional.</p>' +
       '<p class="lc-tap">Tap to call</p>' +
       '<a class="lc-call" id="lcCall" href="tel:' + esc(num.tel) + '" aria-label="Call now: ' + esc(num.display) + '" aria-describedby="lcDisclosure">' + PHONE_ICON +
       '<span class="lc-call-txt"><span class="lc-call-now">Call Now</span><span class="lc-call-num">' + esc(num.display) + "</span></span></a>" +
@@ -150,7 +178,7 @@
       "<p>We don&rsquo;t send your application or calculator answers to the advertiser, and calling does not sign you up for marketing calls or texts.</p>" +
       '<p><a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms of Use</a>' + (adv.privacyUrl ? ' &middot; <a href="' + esc(adv.privacyUrl) + '" rel="noopener" target="_blank">' + esc(adv.name) + " privacy policy</a>" : "") + "</p>" +
       "</div>" +
-      (c.demo ? '<p class="lc-demo" id="lcDemo">Preview only: this is a sample campaign. No call will be placed.</p>' : "") +
+      (c.demo ? '<p class="lc-demo" id="lcDemo">Preview only: this is a sample campaign. No call will be placed.</p><!--ptag-->' : "") +
       (opts.declineHref || opts.onDecline ? '<a class="lc-decline" id="lcDecline" href="' + esc(opts.declineHref || "#") + '">No thanks, continue</a>' : "") +
       "</div>" +
       (opts.sticky ? '<div class="lc-sticky" id="lcSticky" hidden><a class="lc-call lc-call--sticky" href="tel:' + esc(num.tel) + '" aria-label="Call now: ' + esc(num.display) + '">' + PHONE_ICON + '<span class="lc-call-txt"><span class="lc-call-now">Call Now</span><span class="lc-call-num">' + esc(num.display) + "</span></span></a></div>" : "");
@@ -208,7 +236,7 @@
     return route(opts).then(function (result) {
       el.removeAttribute("aria-busy");
       if (result.available && result.campaign && result.campaign.type === "call") {
-        el.innerHTML = callHtml(result.campaign, opts);
+        el.innerHTML = callHtml(result.campaign, opts).replace("<!--ptag-->", previewTag(result));
         el.hidden = false;
         bindCall(el, result.campaign, opts);
       } else if (result.reason === "state_needed" && opts.askState && !opts.state) {
@@ -241,9 +269,10 @@
       '<section class="lo" aria-labelledby="loH">' +
       '<h2 class="lo-h" id="loH">' + esc(o.headline) + "</h2>" +
       '<p class="lo-body">' + esc(o.body) + "</p>" +
-      '<button type="button" class="lo-yes" id="loYes">' + esc(o.primary) + "</button>" +
+      '<button type="button" class="lo-yes" id="loYes">' + PHONE_ICON.replace("lc-phone-ic", "lo-phone-ic").replace(/width="30" height="30"/, 'width="22" height="22"') + "<span>" + esc(o.primary) + "</span></button>" +
       '<button type="button" class="lo-no" id="loNo">' + esc(o.secondary) + "</button>" +
       '<p class="lo-note">' + esc(o.disclosure[f]) + "</p>" +
+      (opts.route ? previewTag(opts.route) : "") +
       "</section>";
     el.hidden = false;
     el.querySelector("#loYes").addEventListener("click", function () { if (opts.onYes) opts.onYes(); });
@@ -255,5 +284,5 @@
     });
   }
 
-  window.C2C_LEGAL_CALL = { mount: mount, offer: offer };
+  window.C2C_LEGAL_CALL = { mount: mount, offer: offer, route: route, previewTag: previewTag };
 })();

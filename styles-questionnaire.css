@@ -96,3 +96,22 @@
 
 @media (max-width: 380px) { .q-row { grid-template-columns: 1fr; gap: 0; } }
 @media (min-width: 640px) { .q-title { font-size: 23px; } }
+
+/* Let's Begin card: centered, identical in both funnels: 480px wide,
+   inset 20px from the screen edges on phones, same border, shadow and
+   symmetric padding. */
+.q-begin { text-align: center; }
+#applyRoot .apply-card.q-begin,
+.cc-screen.q-begin {
+  width: calc(100% - 40px); max-width: 480px; margin: 20px auto 0; padding: 32px 24px;
+  background: #fff; border: 1px solid #e3e8ef; border-radius: 20px; box-shadow: 0 12px 32px rgba(15, 37, 64, 0.1);
+}
+.cc-screen.q-begin { width: 100%; margin-top: 8px; }
+.q-begin .q-title { margin: 0; font-size: 25px; line-height: 1.25; text-align: center; }
+.q-begin .q-lede { max-width: 360px; margin: 10px auto 0; font-size: 16px; text-align: center; }
+.q-begin .q-btn { margin-top: 24px; }
+@media (min-width: 640px) {
+  #applyRoot .apply-card.q-begin, .cc-screen.q-begin { padding: 40px 36px; }
+  #applyRoot .apply-card.q-begin { width: 100%; margin-top: 28px; }
+  .q-begin .q-title { font-size: 28px; }
+}

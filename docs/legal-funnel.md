@@ -46,14 +46,60 @@ legal help is recorded only when the person taps "Yes, I'd Like to Speak With an
 
 Demo campaigns (`demo: true`) match only on previews/localhost and never open the dialer.
 
+## How a function knows it is on a preview
+
+Netlify gives the deploy context (`CONTEXT`) to the build only, not to functions at run time,
+and does not document the `Host` header a function receives. So `tools/build.js` writes the
+build's `CONTEXT` into `netlify/functions/_shared/deploy-context.json` on every Netlify build,
+and `_shared/deploy.js` decides:
+
+| Context | Preview? |
+| --- | --- |
+| `production` | never (also through `<id>--crash2claim.netlify.app` permalinks) |
+| `deploy-preview`, `branch-deploy` | always, whatever the `Host` header says |
+| none (local runs, tests; the committed file is empty) | by host: localhost or `*--crash2claim.netlify.app` |
+
+`crash2claim.com` is never a preview. Earlier versions decided from the `Host` header alone: if
+Netlify passed anything other than the preview hostname, the server returned no sample campaign
+(so no offer card) and the story submission was not treated as a preview.
+
+On a preview address the pages also protect themselves:
+- `/apply` sends `preview_dry_run: true`; the server then skips all writes unless the deploy is
+  production (the flag can only skip a write).
+- If the server returns no campaign, the page shows its own simulated campaign
+  (`LF.previewCampaign`, demo, fictional 555-01xx number, never dials). A small preview-only
+  label says which one is shown: "returned by the server (legal-route)" or "simulated campaign
+  shown by the page (server reported ...)".
+
+## Preview-only direct links
+
+Ignored on crash2claim.com. Nothing is submitted or tracked.
+
+| Link | Shows |
+| --- | --- |
+| `/apply?preview=begin` (`&incentive=1` for paid) | Share Your Story Let's Begin card |
+| `/apply?preview=submitted` | Qualified story confirmation with the offer card |
+| `/tools/claim-calculator?preview=begin` | Claim Calculator Let's Begin card |
+| `/tools/claim-calculator?preview=results` | Qualified Claim Calculator completion with the offer card |
+| `/legal-options?preview=story` | Click-to-call page as a story applicant reaches it |
+
+## Answers that show the offer (normal journey)
+
+Any accident type and name; date of birth 18 or older; any state except New York (story);
+**When:** within the last 30 days, 1–3 months, 3–6 months, 6–12 months or 1–2 years ago;
+**Claim status:** "My claim is still ongoing" (only this one); **Injured:** "Yes";
+**Attorney:** "Looking for an attorney" or "Not actively searching for an attorney".
+Circumstance, fault, treatment and the camera question do not matter. "I haven't filed a
+claim", "Not sure", "More than 2 years ago", injured "No"/"Not sure", and the three represented
+or settled attorney answers do not show the offer.
+
 ## Test submissions never reach the recruitment workflow
 
-`submit-story-application` does not verify or write anything when the request host is a deploy
-preview (`*--crash2claim.netlify.app`) or localhost: it answers `{ ok: true, dryRun: true }` and
-the confirmation says "Preview only". So preview tests cannot trigger the emails or interview
-scheduling that watch the Sheet. Set `STORY_PREVIEW_WRITES=enabled` on a preview only to test
-real writes. crash2claim.com (and any other host) writes as before. The Claim Calculator already
-dry-runs everywhere except crash2claim.com.
+`submit-story-application` does not verify or write anything on a preview (see above): it answers
+`{ ok: true, dryRun: true }` and the confirmation says "Preview only". So preview tests cannot
+trigger the emails or interview scheduling that watch the Sheet. Set
+`STORY_PREVIEW_WRITES=enabled` on a preview only to test real writes. The production deploy
+writes as before. The Claim Calculator already dry-runs everywhere except crash2claim.com.
 
 ## Recruitment Sheet: add these headers
 

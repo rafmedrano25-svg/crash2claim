@@ -72,6 +72,39 @@
   CFG.isProductionHost = function (host) {
     return /^(www\.)?crash2claim\.com$/i.test(String(host || ""));
   };
+  // Deploy previews (deploy-preview-N--crash2claim.netlify.app) and
+  // local servers. The site's own crash2claim.netlify.app address is
+  // production, so it is not a preview.
+  CFG.isPreviewHost = function (host) {
+    host = String(host || "");
+    return !CFG.isProductionHost(host) && /--crash2claim\.netlify\.app$|^localhost$|^127\.0\.0\.1$/i.test(host);
+  };
+
+  // Preview-only simulated campaign. Used ONLY on a preview address,
+  // when the server does not return its own sample campaign, so the
+  // whole consumer experience can be reviewed. It is marked demo: the
+  // call button never dials, no lead or event goes to any advertiser,
+  // and nothing about it exists on crash2claim.com. The fictional
+  // 555-01xx number cannot connect to anyone.
+  CFG.previewCampaign = {
+    id: "preview-simulated-campaign",
+    type: "call",
+    demo: true,
+    simulated: true,
+    advertiser: { id: "preview-simulated", name: "Sample Participating Law Firm (Preview)", description: "a sample attorney advertiser used only on preview builds", privacyUrl: "" },
+    phone: { provider: "static", tel: "+15555550100", display: "(555) 555-0100", retreaverKey: "" },
+    hoursLabel: "Every day, 24 hours (sample preview hours)",
+    image: null,
+    availableNow: true,
+    benefits: ["Free initial case review", "No obligation", "Speak directly with a legal professional"],
+    clickoutUrl: "",
+    consent: {
+      required: true,
+      version: "lc-call-v1",
+      text: "I understand that this call connects me with Sample Participating Law Firm (Preview), an independent advertiser that is not Crash2Claim, and that Crash2Claim may be paid for this call. Calling does not create an attorney-client relationship, and I am not agreeing to receive marketing calls or texts.",
+    },
+  };
+
   CFG.offerAllowed = function (host) {
     if (CFG.offerMode === "live") return true;
     if (CFG.offerMode === "preview") return !CFG.isProductionHost(host);

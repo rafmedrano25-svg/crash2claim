@@ -197,16 +197,20 @@ const COLUMNS = [
 // Deploy previews and local servers never write to the recruitment
 // Sheet (so a test can never start the email / interview automation
 // that watches it). They answer like a successful submission with
-// dryRun: true. Only a host that is positively a preview or localhost
-// is skipped: crash2claim.com, and any other host, write as before.
+// dryRun: true. Whether this is a preview is decided by the deploy
+// context the build recorded (_shared/deploy.js), so it no longer
+// depends on the Host header Netlify passes to the function. The page
+// also asks for a dry run when it is served from a preview address
+// (preview_dry_run); that request can only skip a write, and is
+// ignored on the production deploy.
 // Set STORY_PREVIEW_WRITES=enabled on a preview to test real writes.
-const PREVIEW_HOSTS = /(^|--)crash2claim\.netlify\.app$|^localhost(:\d+)?$|^127\.0\.0\.1(:\d+)?$/i;
-function isPreviewDryRun(event) {
+const deploy = require("./_shared/deploy.js");
+function isPreviewDryRun(event, applicant) {
   if (process.env.STORY_PREVIEW_WRITES === "enabled") return false;
-  var h = (event && event.headers) || {};
-  var host = String(h.host || h.Host || "").toLowerCase();
-  if (/^crash2claim\.netlify\.app$/.test(host)) return false; // the site's own production netlify.app address
-  return PREVIEW_HOSTS.test(host);
+  var headers = (event && event.headers) || {};
+  if (deploy.isPreview(headers)) return true;
+  var production = deploy.context() === "production" || deploy.PRODUCTION_HOSTS.test(deploy.requestHost(headers));
+  return !production && !!(applicant && applicant.preview_dry_run === true);
 }
 
 // Duplicate-detection is keyed off these two columns. Resolved by
@@ -258,7 +262,7 @@ exports.handler = async function (event) {
   // of what the client did or didn't normalize on its end.
   applicant.phone = normalizedPhone;
 
-  if (isPreviewDryRun(event)) {
+  if (isPreviewDryRun(event, applicant)) {
     console.log("[submit-story-application] Preview dry run: nothing verified or written. applicant_id=" + applicantIdForLogging);
     return jsonResponse(200, { ok: true, duplicate: false, dryRun: true, applicant_id: applicantIdForLogging });
   }

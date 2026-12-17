@@ -320,9 +320,86 @@ test("offer + notice: off on crash2claim.com, on for previews (offerMode preview
   assert.strictEqual(LF.offerAllowed("localhost"), true);
 });
 
-let failed = 0;
-for (const [name, f] of cases) {
-  try { f(); console.log("ok - " + name); } catch (e) { failed++; console.log("FAIL - " + name + "\n  " + (e && e.message)); }
-}
-console.log(failed ? failed + " failed" : cases.length + " passed");
-process.exit(failed ? 1 : 0);
+// ---------------- deploy context (preview detection) ----------------
+const deploy = require("../netlify/functions/_shared/deploy.js");
+const http = require("../netlify/functions/_claim/http.js");
+const legalRoute = require("../netlify/functions/legal-route.js");
+test("deploy context: the build's CONTEXT decides, crash2claim.com is never a preview", () => {
+  const H = (host) => ({ host });
+  // Netlify deploy preview: preview whatever Host header the function gets.
+  assert.strictEqual(deploy.isPreview(H("deploy-preview-18--crash2claim.netlify.app"), "deploy-preview"), true);
+  assert.strictEqual(deploy.isPreview(H(""), "deploy-preview"), true, "missing Host header on a preview");
+  assert.strictEqual(deploy.isPreview(H("crash2claim.netlify.app"), "deploy-preview"), true, "unexpected Host header on a preview");
+  assert.strictEqual(deploy.isPreview(H("x--crash2claim.netlify.app"), "branch-deploy"), true);
+  // Production deploy: never, even through a permalink host.
+  assert.strictEqual(deploy.isPreview(H("crash2claim.com"), "production"), false);
+  assert.strictEqual(deploy.isPreview(H("6b24--crash2claim.netlify.app"), "production"), false);
+  assert.strictEqual(deploy.isPreview(H("localhost:8888"), "production"), false);
+  // The production domain is never a preview, whatever the context says.
+  assert.strictEqual(deploy.isPreview(H("crash2claim.com"), "deploy-preview"), false);
+  assert.strictEqual(deploy.isPreview(H("www.crash2claim.com"), "branch-deploy"), false);
+  // No context (local runs): by host.
+  assert.strictEqual(deploy.isPreview(H("localhost:8795"), ""), true);
+  assert.strictEqual(deploy.isPreview(H("deploy-preview-18--crash2claim.netlify.app"), ""), true);
+  assert.strictEqual(deploy.isPreview(H("crash2claim.netlify.app"), ""), false, "the site's own netlify.app address is production");
+  assert.strictEqual(deploy.isPreview(H(""), ""), false);
+  assert.strictEqual(deploy.isPreview({ Host: "localhost" }, ""), true, "header name in any case");
+});
+test("deploy context: committed file is empty; the build writes it only on Netlify", () => {
+  assert.strictEqual(JSON.parse(read("netlify/functions/_shared/deploy-context.json")).context, "");
+  const b = read("tools/build.js");
+  assert(/process\.env\.NETLIFY === "true"/.test(b) && /deploy-context\.json/.test(b));
+  assert(/require\("\.\/deploy-context\.json"\)/.test(read("netlify/functions/_shared/deploy.js")), "static require so Netlify bundles it");
+  assert(/deploy\.isPreview/.test(read("netlify/functions/_claim/http.js")));
+});
+test("story: the page's preview dry-run request only skips writes, never on production", () => {
+  const ev = (host) => ({ headers: { host } });
+  assert.strictEqual(story.isPreviewDryRun(ev("crash2claim.com"), { preview_dry_run: true }), false, "ignored on crash2claim.com");
+  assert.strictEqual(story.isPreviewDryRun(ev("www.crash2claim.com"), { preview_dry_run: true }), false);
+  assert.strictEqual(story.isPreviewDryRun(ev("odd-host.example"), { preview_dry_run: true }), true, "off production it can only skip a write");
+  assert.strictEqual(story.isPreviewDryRun(ev("odd-host.example"), {}), false);
+  assert.strictEqual(story.isPreviewDryRun(ev("odd-host.example"), { preview_dry_run: "true" }), false, "boolean true only");
+});
+test("legal-route: sample campaign on previews and localhost only", async () => {
+  const call = (host, origin) => legalRoute.handler({ httpMethod: "POST", headers: { host, origin: origin || "https://" + host }, body: JSON.stringify({ source: "c2c_story_referral", state: "Florida", candidate: true }) }).then((r) => JSON.parse(r.body));
+  let d = await call("deploy-preview-18--crash2claim.netlify.app");
+  assert.strictEqual(d.available, true);
+  assert.strictEqual(d.campaign.demo, true);
+  d = await call("crash2claim.com");
+  assert.strictEqual(d.available, false, "routing stays disabled on production");
+  d = await call("localhost:8795", "http://localhost:8795");
+  assert.strictEqual(d.available, true);
+  assert.strictEqual(http.allowDemo({ host: "crash2claim.com" }), false);
+});
+test("browser: preview hosts and the simulated campaign (never on crash2claim.com)", () => {
+  assert.strictEqual(LF.isPreviewHost("deploy-preview-18--crash2claim.netlify.app"), true);
+  assert.strictEqual(LF.isPreviewHost("localhost"), true);
+  assert.strictEqual(LF.isPreviewHost("crash2claim.com"), false);
+  assert.strictEqual(LF.isPreviewHost("www.crash2claim.com"), false);
+  assert.strictEqual(LF.isPreviewHost("crash2claim.netlify.app"), false);
+  const c = LF.previewCampaign;
+  assert.strictEqual(c.demo, true, "demo: the call button never dials");
+  assert.strictEqual(c.simulated, true);
+  assert(/^\+1555555010\d$/.test(c.phone.tel), "fictional 555-01xx number");
+  const lc = read("legal-call.js");
+  assert(/var preview = LF\.isPreviewHost\(window\.location\.hostname\)/.test(lc));
+  assert(/if \(preview && candidateOk && LF\.previewCampaign\)/.test(lc), "simulation only on preview hosts");
+  // Direct preview links are gated to preview hosts.
+  assert(/!LF\.isPreviewHost\(window\.location\.hostname\)\) return;/.test(read("apply-app.js")));
+  assert(/!LF\.isPreviewHost\(window\.location\.hostname\)\) return;/.test(read("claim/app.js")));
+  assert(/q\.get\("preview"\) === "story" && LF\.isPreviewHost/.test(read("legal-options.html")));
+});
+test("offer card: phone icon on the Yes button; no dollar amounts", () => {
+  const lc = read("legal-call.js");
+  assert(/class="lo-yes" id="loYes">' \+ PHONE_ICON/.test(lc));
+  assert(!/\$\d/.test(JSON.stringify(LF.offer)));
+});
+
+(async () => {
+  let failed = 0;
+  for (const [name, f] of cases) {
+    try { await f(); console.log("ok - " + name); } catch (e) { failed++; console.log("FAIL - " + name + "\n  " + (e && e.message)); }
+  }
+  console.log(failed ? failed + " failed" : cases.length + " passed");
+  process.exit(failed ? 1 : 0);
+})();
