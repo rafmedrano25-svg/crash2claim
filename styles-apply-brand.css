@@ -116,8 +116,13 @@ body.app-mode .apply-header-link { display: none; }
   letter-spacing: -0.015em;
   color: var(--ink);
 }
-/* One centered eligibility card (no second column). */
-.apply-info-grid.apply-info-grid--single { display: block; max-width: 640px; margin: 0 auto; }
+.apply-info-card .apply-reward-lead {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+#rewardTerms { scroll-margin-top: 24px; }
 
 /* ---- Final CTA: sentence case like the site CTA ----------------- */
 .apply-final-cta h2 {
@@ -254,6 +259,20 @@ body.app-mode .apply-header-link { display: none; }
 .apply-hero-panel .apply-hero-cta { margin: 22px 0 0; max-width: none; }
 .apply-hero-panel .apply-hero-cta .apply-btn { gap: 10px; }
 .apply-hero-panel .apply-hero-cta .apply-btn:hover .apply-btn-arrow { transform: translateX(3px); }
+.apply-hero-panel .apply-hero-disclaimer {
+  max-width: 34em;
+  margin: 16px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #a9b6c7;
+}
+.apply-hero-panel .apply-hero-terms {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: #a9b6c7;
+}
+.apply-hero-panel .apply-hero-terms a { color: var(--white); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+.apply-hero-panel .apply-hero-terms a:hover { color: #35d6c6; }
 .apply-btn-arrow { width: 1.15em; height: 1.15em; flex: 0 0 auto; transition: transform 0.15s ease; }
 
 /* Photo frame (desktop geometry; phones/tablets override below). */
@@ -334,11 +353,11 @@ body.app-mode .apply-header-link { display: none; }
     flex-direction: row;
     align-items: center;
     min-height: var(--hero-h);
-    --hero-h: clamp(460px, 41vw, 580px);
+    --hero-h: clamp(500px, 41vw, 580px);
   }
   .apply-hero-panel .apply-hero {
     flex: 0 0 56%;
-    padding: 48px 0 52px clamp(40px, 4.6vw, 72px);
+    padding: 40px 0 44px clamp(40px, 4.6vw, 72px);
   }
   .apply-hero-panel .apply-hero-kicker {
     font-size: 14px;
@@ -348,7 +367,9 @@ body.app-mode .apply-header-link { display: none; }
   }
   .apply-hero-panel .apply-hero-headline { font-size: clamp(50px, 4.9vw, 72px); line-height: 0.98; }
   .apply-hero-panel .apply-hero-sub { font-size: clamp(17px, 1.45vw, 21px); margin-top: 18px; }
-  .apply-hero-panel .apply-hero-cta { margin-top: 30px; }
+  .apply-hero-panel .apply-hero-cta { margin-top: 26px; }
+  .apply-hero-panel .apply-hero-disclaimer { font-size: 13px; margin-top: 18px; max-width: 30em; }
+  .apply-hero-panel .apply-hero-terms { font-size: 13px; }
   .apply-hero-media {
     position: absolute;
     top: 0;
@@ -376,3 +397,20 @@ body.app-mode .apply-header-link { display: none; }
 }
 .apply-social a:hover, .apply-social a:focus-visible { background: rgba(255, 255, 255, 0.2); transform: translateY(-1px); }
 .apply-social svg { width: 18px; height: 18px; }
+
+/* ---- Global site navigation (shared header from styles-site.css) --
+   This page's stylesheets redefine a few shared colour variables;
+   pin the header to the site's own values so it matches every other
+   page exactly. */
+.apply-page .ui-nav {
+  --teal: #0b8f8e;
+  --coral-dark: #e8482a;
+  --ink: #0f2540;
+  --text: #3d4a5c;
+  --line: #e3e8ef;
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.55;
+  font-feature-settings: "cv11", "ss01";
+}

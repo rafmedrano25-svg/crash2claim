@@ -85,12 +85,14 @@ var APPLY_CONFIG = {
   RECRUITMENT_CONSENT_GENERAL_VERSION: "v9-general",
 
   // Four-step "how it works" strip. Keeps "Verify" (the pre-screen step
-  // still exists in the process). Display copy only.
+  // still exists in the process). The final step reads "Publish &
+  // Reward" (was "Review / Get Paid") so the strip signals that the
+  // reward follows publication, not submission. Display copy only.
   HOW_IT_WORKS: [
     { num: "1", label: "Apply" },
     { num: "2", label: "Verify" },
     { num: "3", label: "Interview" },
-    { num: "4", label: "Publish" },
+    { num: "4", label: "Publish & Reward" },
   ],
 
   // "Real Stories" / participant testimonial section — INTENTIONALLY

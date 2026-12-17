@@ -46,6 +46,7 @@ const NL_ON = !!(NL && NL.enabled);
 
 const PAGES = [
   "index.html",
+  "apply.html",
   "stories.html",
   "contact.html",
   "privacy.html",

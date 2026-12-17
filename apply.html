@@ -7,10 +7,11 @@
 <meta name="description" content="Share your car accident story in a short recorded interview and help others navigate what comes next.">
 <meta name="robots" content="noindex, follow">
 <link rel="preload" href="/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles-site.css?v=20261217-1">
 <link rel="stylesheet" href="/styles-apply.css?v=20260930-1">
 <link rel="preload" as="image" type="image/webp" href="/images/apply/apply-hero-story.webp" media="(min-width: 960px)">
 <link rel="preload" as="image" type="image/webp" imagesrcset="/images/apply/apply-hero-story-m-480.webp 480w, /images/apply/apply-hero-story-m.webp 694w" imagesizes="100vw" media="(max-width: 959px)">
-<link rel="stylesheet" href="/styles-apply-brand.css?v=20261217-2">
+<link rel="stylesheet" href="/styles-apply-brand.css?v=20261217-3">
 </head>
 <body class="apply-page">
 
@@ -18,12 +19,25 @@
 
 <div class="apply-shell">
 
-  <header class="apply-section apply-header-section">
-    <div class="apply-container apply-header">
-      <a href="/" class="apply-wordmark" aria-label="Crash2Claim home">Crash<span class="apply-badge">2</span>Claim</a>
-      <a href="/stories" class="apply-header-link">Watch Stories</a>
-    </div>
-  </header>
+<!-- Same global navigation as the rest of the site (filled by tools/build.js). -->
+<!-- build:header -->
+<header class="ui-nav">
+  <div class="ui-wrap ui-nav-inner">
+    <a class="ui-wordmark" href="/" aria-label="Crash2Claim home">Crash<span>2</span>Claim</a>
+    <nav class="ui-nav-links" aria-label="Primary">
+      <a href="/#stories">Stories</a><a href="/tools/repair-estimator">Repair Calculator</a><a href="/tools/claim-calculator">Claim Calculator</a><a href="/#resources">Resources</a><a href="/#about">About</a>
+      <a class="ui-btn ui-btn--sm" href="/apply">Share Your Story</a>
+    </nav>
+    <button class="ui-menu-btn" id="uiMenuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="uiMenu"><span></span></button>
+  </div>
+  <nav class="ui-wrap ui-menu" id="uiMenu" aria-label="Menu" hidden>
+    <a href="/#stories">Stories</a><a href="/tools/repair-estimator">Repair Calculator</a><a href="/tools/claim-calculator">Claim Calculator</a><a href="/#resources">Resources</a><a href="/#about">About</a>
+    
+    <a href="/contact">Contact</a>
+    <a class="ui-btn" href="/apply">Share Your Story</a>
+  </nav>
+</header>
+<!-- /build:header -->
 
   <section class="apply-section apply-hero-section apply-landing-only">
     <div class="apply-hero-panel">
@@ -34,6 +48,8 @@
         <div class="apply-hero-cta">
           <button type="button" id="startApplyBtn" class="apply-btn apply-btn-primary">Share Your Story<svg class="apply-btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 5.5 19.5 12 13 18.5"/></svg></button>
         </div>
+        <p class="apply-hero-disclaimer">Rewards are available only to selected participants whose completed recorded interviews are accepted by Crash2Claim for publication. Applying, being selected to interview, or completing a recording does not guarantee a reward.</p>
+        <p class="apply-hero-terms"><a href="#rewardTerms">Reward eligibility terms</a> apply.</p>
       </div>
       <div class="apply-hero-media">
         <!-- Illustrative photograph only; not a Crash2Claim participant. -->
@@ -69,11 +85,26 @@
 
   <section class="apply-section apply-info-section apply-landing-only">
     <div class="apply-container">
-      <div class="apply-info-grid apply-info-grid--single">
+      <div class="apply-info-grid">
         <div class="apply-info-card apply-landing-only">
           <p class="apply-info-eyebrow">Eligibility</p>
           <h2>Who we&rsquo;re looking for</h2>
           <ul id="eligibilityList" class="apply-check-list"></ul>
+        </div>
+
+        <div class="apply-info-card apply-landing-only" id="rewardTerms">
+          <p class="apply-info-eyebrow">Rewards</p>
+          <h2>Reward eligibility</h2>
+          <p class="apply-reward-lead">Rewards are for selected stories that are published &mdash; not for submitting an application.</p>
+          <p style="margin:0 0 8px;">Applying does not guarantee selection or a reward. To qualify for a reward:</p>
+          <ol class="apply-check-list">
+            <li>Meet Crash2Claim&rsquo;s participant criteria.</li>
+            <li>Be selected to participate.</li>
+            <li>Sign the participant release.</li>
+            <li>Complete the recorded interview.</li>
+            <li>Have the completed recorded interview accepted by Crash2Claim for publication.</li>
+          </ol>
+          <p>Rewards are available only for completed recordings accepted for publication. Rewards are not based on settlement amount, claim outcome, attorney choice, or expressing any particular opinion.</p>
         </div>
       </div>
     </div>
@@ -125,6 +156,7 @@
 <!-- Events stay in this page's dataLayer: GTM never loads on /apply (site.config.js analytics.intakePaths). -->
 <script src="/site.config.js?v=20261216-2"></script>
 <script src="/analytics.js?v=20261216-2"></script>
+<script src="/site.js?v=20261216-2"></script>
 <script src="/attribution.js?v=20260822-1"></script>
 <script src="/config-apply.js?v=20261217-1"></script>
 <script>
