@@ -70,10 +70,15 @@ def build(cfg, vis):
             n = ce(title["dur"])
             seq.append({"card": "title", "k0": k, "k1": k + n})
             k += n
-    k += ce(0.5)
-    n = ce(cfg["end_card"]["dur"])
-    seq.append({"card": "end", "k0": k, "k1": k + n})
-    total_k = k + n
+        elif cfg.get("pause_after_cold_open") and i == 0:
+            k += ce(cfg["pause_after_cold_open"])          # clean cut: a beat instead of the title card
+    if cfg.get("end_card"):
+        k += ce(0.5)
+        n = ce(cfg["end_card"]["dur"])
+        seq.append({"card": "end", "k0": k, "k1": k + n})
+        total_k = k + n
+    else:
+        total_k = k + ce(cfg.get("tail", 0.6))           # hold on the last shot, then end
     for s in seq:
         s["t0"], s["t1"] = s["k0"] / fps, s["k1"] / fps
         if "f0" in s:
@@ -93,7 +98,7 @@ def build(cfg, vis):
         prev = prev[-1] if prev else None
         cands = []
         if cur is None:                                     # a pause between clips
-            nxt = next(s for s in seq if s["k0"] > k)
+            nxt = next((s for s in seq if s["k0"] > k), {})
             if prev is not None:
                 cands.append(prev["f1"] + k - prev["k1"])   # tail of the shot before
             if "f0" in nxt:
@@ -152,12 +157,14 @@ def render_shot(cfg, seg, out, tmp, vis):
     fg = (f"vidstabtransform=input={trf}:smoothing=10:zoom=2:optzoom=0:interpol=bicubic:crop=keep,"
           f"trim=start_frame={pre}:end_frame={pre + real},setpts=PTS-STARTPTS"
           + (f",tpad=start={hold}:start_mode=clone" if hold else ""))
+    tint = (f"color=c=0x0F2540:s={OW}x{OH}:r={fps}[navy];"
+            f"[bl][navy]blend=all_mode=normal:all_opacity=0.68:shortest=1[bg];") if cfg.get("tint", True) \
+        else "[bl]null[bg];"
     graph = (f"[0:v]{crop},{fg},eq=contrast=1.03:saturation=1.04,split[a][b];"
              f"[a]scale={fw}:{OH}:flags=lanczos,unsharp=5:5:0.35[fg];"
              f"[b]scale={OW}:-2:flags=bilinear,crop={OW}:{OH},gblur=sigma=60,"
              f"eq=brightness=-0.16:saturation=0.6[bl];"
-             f"color=c=0x0F2540:s={OW}x{OH}:r={fps}[navy];"
-             f"[bl][navy]blend=all_mode=normal:all_opacity=0.68:shortest=1[bg];"
+             f"{tint}"
              f"[bg][fg]overlay=(W-w)/2:0:shortest=1,format=yuv420p[v]")
     run(["ffmpeg", "-nostdin", "-v", "error", "-y", *src, "-filter_complex", graph, "-map", "[v]",
          "-frames:v", str(seg["n"]), "-r", str(fps), "-c:v", "libx264", "-preset", "medium",
@@ -319,8 +326,16 @@ def build_audio(cfg, seq, total, out_wav, tmp):
 
 
 # ---- main ------------------------------------------------------------------------
-def render(cfg_path):
+CLEAN = {"title": None, "lower_third": None, "end_card": None, "tint": False}
+
+
+def render(cfg_path, clean=False):
+    """clean=True: the same edit with no title card, lower third, end card, music or brand tint."""
     cfg = C.load_json(cfg_path)
+    if clean:
+        cfg.update(CLEAN)
+        cfg["pause_after_cold_open"] = cfg.get("clean_pause_after_cold_open", 0.6)
+        cfg["out"] = cfg["clean_out"]
     os.chdir(C.ROOT)
     fps = cfg["fps"]
     last = max(c["a"][1] for c in cfg["clips"]) + 5
@@ -351,16 +366,21 @@ def render(cfg_path):
         open(lst, "w").write("".join(f"file '{p}'\n" for p in parts))
         wav = os.path.join(tmp, "mix.wav")
         build_audio(cfg, seq, total, wav, tmp)
-        ltp = os.path.join(tmp, "lt.png")
-        lower_third(cfg, ltp)
-        lt = cfg["lower_third"]
-        lt0 = next(s["t0"] for s in seq if s.get("i") == lt["clip"]) + 0.4
-        d = lt["dur"]
-        graph = (f"[1:v]format=rgba,fade=in:st=0:d=0.35:alpha=1,fade=out:st={d - 0.35}:d=0.35:alpha=1,"
-                 f"setpts=PTS+{lt0}/TB[lt];[0:v][lt]overlay=0:0:eof_action=pass,format=yuv420p[v]")
+        lt = cfg.get("lower_third")
+        if lt:
+            ltp = os.path.join(tmp, "lt.png")
+            lower_third(cfg, ltp)
+            lt0 = next(s["t0"] for s in seq if s.get("i") == lt["clip"]) + 0.4
+            d = lt["dur"]
+            graph = (f"[1:v]format=rgba,fade=in:st=0:d=0.35:alpha=1,fade=out:st={d - 0.35}:d=0.35:alpha=1,"
+                     f"setpts=PTS+{lt0}/TB[lt];[0:v][lt]overlay=0:0:eof_action=pass,format=yuv420p[v]")
+            extra = ["-loop", "1", "-framerate", str(fps), "-t", str(d), "-i", ltp]
+        else:
+            graph = "[0:v]format=yuv420p[v]"
+            extra = []
         run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst,
-             "-loop", "1", "-framerate", str(fps), "-t", str(d), "-i", ltp, "-i", wav,
-             "-filter_complex", graph, "-map", "[v]", "-map", "2:a",
+             *extra, "-i", wav,
+             "-filter_complex", graph, "-map", "[v]", "-map", f"{2 if lt else 1}:a",
              "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-profile:v", "high", "-level", "4.2",
              "-pix_fmt", "yuv420p", "-r", str(fps), "-g", str(fps * 2),
              "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
@@ -370,4 +390,4 @@ def render(cfg_path):
 
 
 if __name__ == "__main__":
-    render(sys.argv[1])
+    render(sys.argv[1], clean="--clean" in sys.argv[2:])
