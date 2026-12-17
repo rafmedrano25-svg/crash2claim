@@ -140,8 +140,10 @@ function buildApplicationPayload(answers, applicantId, isTest) {
     // checkbox, every submission. No new field/column was added.
     consent_given: !!answers.consent,
     consent_timestamp: answers.consent_timestamp || "",
-    consent_disclosure_shown: APPLY_CONFIG.RECRUITMENT_CONSENT,
-    consent_disclosure_version: APPLY_CONFIG.RECRUITMENT_CONSENT_VERSION,
+    // Paid-campaign applicants keep the v8 agreement (with the $50
+    // incentive terms); organic visitors agreed to the general text.
+    consent_disclosure_shown: answers.incentive_terms_shown === false ? APPLY_CONFIG.RECRUITMENT_CONSENT_GENERAL : APPLY_CONFIG.RECRUITMENT_CONSENT,
+    consent_disclosure_version: answers.incentive_terms_shown === false ? APPLY_CONFIG.RECRUITMENT_CONSENT_GENERAL_VERSION : APPLY_CONFIG.RECRUITMENT_CONSENT_VERSION,
     // Attorney Contact Consent — as of this revision there is no
     // separate checkbox for this. It's derived from isHotLead() at
     // the moment the single consent checkbox is checked (see

@@ -24,12 +24,6 @@
     contactEmail: "social@crash2claim.com",
     privacyEmail: "privacy@crash2claim.com",
     ogImage: "/og-image.png",
-    // Business mailing address. Mail only: not an office open to visitors.
-    mailingAddress: {
-      label: "Business mailing address",
-      note: "Mailing address only, not a physical office.",
-      lines: ["83 Advio LLC", "1314 E Las Olas Blvd", "Unit #2601", "Fort Lauderdale, FL 33301"],
-    },
     // Time zone used to decide when a scheduled story's date arrives.
     timeZone: "America/New_York",
     // The Crash2Claim YouTube channel's ID (youtube.com/@crash2claim).
