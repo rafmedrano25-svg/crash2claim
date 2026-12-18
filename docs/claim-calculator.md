@@ -468,6 +468,17 @@ questionnaire) `date_of_birth`, `claim_status`, `accident_circumstance`,
 `accident_details`, `injured`, `attorney_answer`, `attorney_search_intent`,
 `potential_legal_candidate`, `qualification_version`.
 
+* **Header row**: row 1 holds the column names. Data is written by column
+  position, so never insert, delete or reorder columns; renaming headers
+  changes nothing but stops the automatic header recovery below. Before each
+  row is added, the function checks row 1: an empty row 1 gets the full
+  header; when new columns were added to `COLUMNS` (always at the end) or a
+  header cell is blank, it fills in only those blank cells, and only if every
+  filled header cell matches the expected name in its column (case and
+  spaces ignored). If any filled cell doesn't match (renamed, moved or extra
+  column), it writes nothing to row 1 and logs `sheet_header` with
+  `header_mismatch:<columns>`. It never overwrites a filled cell or touches
+  lead rows, and a failed header check never stops a lead from being stored.
 * **Access**: sign in to the Google account that owns the sheet. Only that
   account and the service account should have access. Turn on 2-Step
   Verification. Never share by link. Sheets keeps an edit history (File →

@@ -224,7 +224,7 @@
       '<p class="cr-avail">' + (after ? "Tap to call " : "Calls go to ") + esc(num.display) + (cp.hoursLabel ? " &middot; Hours: " + esc(cp.hoursLabel) : "") + "</p>" +
       '<div class="cr-adv" id="crAdvDisc"><p><strong>Advertisement.</strong> Your call will be answered by ' + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
       ". Crash2Claim may be paid by this advertiser for calls from this page. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>" +
-      "<p>We don&rsquo;t send your calculator answers or contact details to the advertiser.</p>" +
+      "<p>We don&rsquo;t send your evaluator answers or contact details to the advertiser.</p>" +
       (adv.privacyUrl ? '<p><a href="' + esc(adv.privacyUrl) + '" rel="noopener" target="_blank">' + esc(adv.name) + " privacy policy</a></p>" : "") + "</div>" +
       (cp.demo ? '<p class="cc-preview cr-preview" id="crDemo">Preview only: this is a sample campaign. No call will be placed.</p>' : "");
   }

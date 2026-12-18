@@ -80,25 +80,77 @@ async function sheet(env) {
   return { t, id, tab: (await meta.json()).sheets[0].properties.title };
 }
 
-/** Writes the header row when the tab is empty (a new sheet). */
-async function ensureHeader(t, id, tab) {
-  const base = "https://sheets.googleapis.com/v4/spreadsheets/" + id + "/values/";
-  const res = await fetch(base + encodeURIComponent(tab + "!A1:A1"), { headers: { Authorization: "Bearer " + t } });
-  if (!res.ok) throw new Error("sheet_read_failed_" + res.status);
-  if (((await res.json()).values || []).length) return;
-  const put = await fetch(base + encodeURIComponent(tab + "!A1") + "?valueInputOption=RAW", {
-    method: "PUT", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ values: [COLUMNS] }),
+function colLetter(i) {
+  let s = "", n = i + 1;
+  while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26; }
+  return s;
+}
+
+function norm(v) { return String(v == null ? "" : v).trim().toLowerCase(); }
+
+/**
+ * Decides what to do with the header row (row 1), given its current
+ * cells. Pure, so it can be tested without Google.
+ *   { action: "ok" }                    header complete
+ *   { action: "write_all" }             row 1 is empty: new sheet
+ *   { action: "fill", runs: [[a, b]] }  some header cells are blank and
+ *        every filled cell matches the expected header in its column;
+ *        fill ONLY the blank cells (index runs a..b, inclusive)
+ *   { action: "mismatch", columns }     a filled cell doesn't match its
+ *        expected header (renamed, moved or extra column): change nothing
+ * Matching ignores case and surrounding spaces.
+ */
+function headerPlan(current) {
+  const cells = Array.isArray(current) ? current : [];
+  if (!cells.some((v) => norm(v))) return { action: "write_all" };
+  const bad = [];
+  cells.forEach((v, i) => { if (norm(v) && norm(v) !== norm(COLUMNS[i])) bad.push(colLetter(i)); });
+  if (bad.length) return { action: "mismatch", columns: bad };
+  const runs = [];
+  COLUMNS.forEach((c, i) => {
+    if (norm(cells[i])) return;
+    const last = runs[runs.length - 1];
+    if (last && last[1] === i - 1) last[1] = i; else runs.push([i, i]);
   });
-  if (!put.ok) throw new Error("sheet_header_failed_" + put.status);
+  return runs.length ? { action: "fill", runs } : { action: "ok" };
+}
+
+/**
+ * Writes the header row on a new sheet, and fills in header cells that
+ * are missing when the field list grows (new columns are always added
+ * at the end). Never overwrites a filled cell, never moves a column,
+ * and never stops a lead from being stored: it returns a status for
+ * the log and does not throw.
+ */
+async function ensureHeader(t, id, tab) {
+  try {
+    const base = "https://sheets.googleapis.com/v4/spreadsheets/" + id + "/values";
+    const res = await fetch(base + "/" + encodeURIComponent(tab + "!1:1"), { headers: { Authorization: "Bearer " + t } });
+    if (!res.ok) return "header_read_failed_" + res.status;
+    const plan = headerPlan(((await res.json()).values || [])[0]);
+    if (plan.action === "ok") return "ok";
+    if (plan.action === "mismatch") return "header_mismatch:" + plan.columns.join(",");
+    const runs = plan.action === "write_all" ? [[0, COLUMNS.length - 1]] : plan.runs;
+    const data = runs.map(([a, b]) => ({ range: tab + "!" + colLetter(a) + "1:" + colLetter(b) + "1", values: [COLUMNS.slice(a, b + 1)] }));
+    const put = await fetch(base + ":batchUpdate", {
+      method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" },
+      body: JSON.stringify({ valueInputOption: "RAW", data }),
+    });
+    if (!put.ok) return "header_write_failed_" + put.status;
+    return plan.action === "write_all" ? "header_written" : "header_filled:" + runs.map(([a, b]) => colLetter(a) + (b > a ? "-" + colLetter(b) : "")).join(",");
+  } catch (err) {
+    return "header_error";
+  }
 }
 
 async function append(env, rowObj) {
   const { t, id, tab } = await sheet(env);
-  await ensureHeader(t, id, tab);
+  const header = await ensureHeader(t, id, tab);
   const url = "https://sheets.googleapis.com/v4/spreadsheets/" + id + "/values/" + encodeURIComponent(tab + "!A1") + ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS";
   const row = COLUMNS.map((c) => (rowObj[c] == null ? "" : String(rowObj[c])));
   const res = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ values: [row] }) });
   if (!res.ok) throw new Error("sheet_append_failed_" + res.status);
+  return { header };
 }
 
 /**
@@ -128,4 +180,4 @@ async function lookup(env, leadId, phone, days) {
   return findIn((await res.json()).values, leadId, phone, days);
 }
 
-module.exports = { ATTRIBUTION_KEYS, COLUMNS, enabled, retentionDays, append, lookup, findIn };
+module.exports = { ATTRIBUTION_KEYS, COLUMNS, enabled, retentionDays, append, lookup, findIn, headerPlan, colLetter };
