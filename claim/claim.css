@@ -159,3 +159,14 @@
   .cc-q--final { font-size: 28px; }
   .cc-about { padding: 0; }
 }
+
+/* ---------- Landing: animated example counter (claim/app.js) ----------
+   Example figures only, clearly labeled. Static on reduced motion. */
+.cc-tally { margin: 18px 0 0; padding: 14px 16px 12px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; background: rgba(255, 255, 255, 0.05); text-align: center; }
+.cc-tally-tag { display: inline-block; margin: 0; padding: 3px 9px; border-radius: 999px; background: rgba(255, 90, 54, 0.16); color: #ff9a82; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.cc-tally-num { margin: 6px 0 0; font-size: 40px; line-height: 1.1; font-weight: 800; letter-spacing: -0.01em; color: var(--white); font-variant-numeric: tabular-nums; }
+.cc-tally-num span { display: inline-block; min-width: 6.2ch; }
+.cc-tally-bar { display: block; height: 3px; margin: 10px auto 0; max-width: 220px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.cc-tally-bar span { display: block; height: 100%; width: 100%; background: var(--coral); transform-origin: left; }
+.cc-tally-cap { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: #aebdcc; }
+@media (min-width: 640px) { .cc-tally-num { font-size: 48px; } }

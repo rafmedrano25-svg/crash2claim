@@ -262,7 +262,7 @@
     else html = doneScreen();
     // The About text is for the landing page only: minimal copy in the funnel.
     document.body.classList.toggle("cc-in-funnel", s !== "landing");
-    if (s === "landing") root.innerHTML = html;
+    if (s === "landing") { root.innerHTML = html; startTally(); }
     else root.innerHTML = '<div class="cc-screen q-screen' + (s === "begin" ? " q-begin" : "") + '" data-screen="' + s + '">' + html + "</div>";
     var screen = root.firstElementChild;
     if (!reduceMotion && dir && screen) screen.classList.add(dir === "back" ? "cc-in-back" : "cc-in-fwd");
@@ -455,6 +455,41 @@
   }
 
   bind();
+  startTally();
+
+  // ---------------------------------------------------------------
+  // Landing: animated example counter. Counts up through a few EXAMPLE
+  // figures (labeled on the page as illustrative, not an estimate, a
+  // past settlement or a guaranteed amount). Display only: it never
+  // reads answers and has nothing to do with the questionnaire or its
+  // rules. Runs only while visible; static with reduced motion.
+  // ---------------------------------------------------------------
+  function startTally() {
+    var el = root.querySelector("[data-tally]");
+    var bar = root.querySelector("[data-tally-bar]");
+    if (!el || reduceMotion || !window.requestAnimationFrame) return;
+    var EXAMPLES = [8500, 27500, 64000];
+    var COUNT_MS = 1400, HOLD_MS = 2600;
+    var fmt = function (n) { return "$" + Math.round(n).toLocaleString("en-US"); };
+    var idx = 0, phaseStart = 0, visible = true, raf = 0;
+    function frame(t) {
+      if (!el.isConnected) return; // landing replaced by the questionnaire
+      if (!visible || document.hidden) { phaseStart = 0; raf = 0; return; }
+      if (!phaseStart) phaseStart = t;
+      var target = EXAMPLES[idx], dt = t - phaseStart;
+      var p = Math.min(1, dt / COUNT_MS), eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmt(target * eased);
+      if (bar) bar.style.transform = "scaleX(" + eased.toFixed(3) + ")";
+      if (dt >= COUNT_MS + HOLD_MS) { idx = (idx + 1) % EXAMPLES.length; phaseStart = t; }
+      raf = requestAnimationFrame(frame);
+    }
+    function resume() { if (!raf && visible && !document.hidden && el.isConnected) raf = requestAnimationFrame(frame); }
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; resume(); }).observe(el);
+    }
+    document.addEventListener("visibilitychange", resume);
+    resume();
+  }
 
   // ---------------------------------------------------------------
   // Preview-only direct links (deploy previews and localhost; ignored
