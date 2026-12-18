@@ -1,0 +1,140 @@
+/* =================================================================
+   Legal click-to-call component (legal-call.js) + /legal-options
+   Mobile-first, site tokens from styles-site.css. Prefix "lc-".
+   ================================================================= */
+.lc-page { background: #f7f9fb; }
+.lc-main { padding: 14px 16px 40px; }
+.lc-wrap { max-width: 560px; margin: 0 auto; }
+.lc-loading { min-height: 50vh; }
+
+.lc {
+  text-align: center; color: #fff; background: #10213a; border-radius: 20px;
+  padding: 22px 18px 20px; box-shadow: 0 10px 30px rgba(15, 37, 64, 0.18);
+}
+.lc-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; margin-bottom: 16px; }
+.lc-h { margin: 4px 0 0; font-size: 27px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; color: #fff; outline: none; }
+.lc-hl { color: var(--coral); }
+.lc-copy { margin: 10px auto 0; max-width: 440px; font-size: 16px; line-height: 1.5; color: #d5dfea; }
+.lc-tap { margin: 18px 0 10px; font-size: 18px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--coral); }
+
+.lc-call {
+  display: flex; align-items: center; justify-content: center; gap: 16px;
+  width: 100%; min-height: 76px; padding: 10px 24px;
+  border-radius: 999px; background: var(--coral); color: #fff; text-decoration: none;
+  box-shadow: 0 8px 22px rgba(255, 90, 54, 0.35);
+  transition: background-color .15s ease, transform .1s ease;
+}
+.lc-call:hover { background: var(--coral-dark); color: #fff; }
+.lc-call:active { transform: scale(0.985); }
+.lc-call:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.lc-phone-ic { flex-shrink: 0; width: 30px; height: 30px; }
+.lc-call-txt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; text-align: left; }
+.lc-call-now { font-size: 24px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }
+.lc-call-num { margin-top: 4px; font-size: 19px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.lc-avail { display: inline-flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 15px; font-weight: 600; color: #fff; }
+.lc-dot { width: 10px; height: 10px; border-radius: 50%; background: #32d583; box-shadow: 0 0 0 4px rgba(50, 213, 131, 0.2); }
+.lc-hours { margin: 4px 0 0; font-size: 14px; color: #b6c4d4; }
+
+.lc-consent { display: flex; gap: 12px; align-items: flex-start; margin: 18px 0 0; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.18); border-radius: 12px; background: rgba(255,255,255,0.05); text-align: left; cursor: pointer; }
+.lc-consent input { flex-shrink: 0; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--coral); cursor: pointer; }
+.lc-consent span { font-size: 14px; line-height: 1.5; color: #e4ebf3; }
+.lc-err { margin: 8px 0 0; font-size: 14px; font-weight: 700; color: #ffb4a3; text-align: left; }
+.lc-err:empty { display: none; }
+
+.lc-benefits { list-style: none; margin: 18px 0 0; padding: 16px 0 0; border-top: 1px solid rgba(255,255,255,0.14); display: grid; gap: 12px; text-align: left; }
+.lc-benefits li { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; color: #fff; }
+.lc-benefits svg { flex-shrink: 0; color: #32d583; }
+
+.lc-disclosure { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.14); text-align: center; }
+.lc-disclosure p { margin: 0 0 8px; font-size: 13px; line-height: 1.55; color: #c3cfdc; }
+.lc-disclosure strong { color: #fff; }
+.lc-disclosure a { color: #fff; }
+.lc-demo { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: rgba(255,255,255,0.1); color: #fff; font-size: 13px; }
+.lc-decline { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: 15px; font-weight: 500; color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+
+.lc-sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(16, 33, 58, 0.97); box-shadow: 0 -4px 16px rgba(15, 37, 64, 0.2); }
+.lc-sticky[hidden] { display: none; }
+.lc-call--sticky { min-height: 62px; box-shadow: none; }
+.lc-call--sticky .lc-call-now { font-size: 19px; }
+.lc-call--sticky .lc-call-num { font-size: 16px; }
+@media (min-width: 720px) { .lc-sticky { display: none !important; } }
+
+.lc--state, .lc--fallback { text-align: left; }
+.lc-state-label { display: block; margin-top: 4px; font-size: 19px; font-weight: 700; color: #fff; }
+.lc-select { width: 100%; min-height: 52px; margin-top: 12px; padding: 0 14px; border: 2px solid var(--line); border-radius: 10px; background: var(--white); font: 400 16px var(--font); color: var(--navy); }
+.lc-note { margin: 8px 0 0; font-size: 13px; color: #c3cfdc; }
+.lc--fallback .lc-copy { margin-top: 0; }
+.lc-secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 14px; padding: 0 20px; border-radius: 999px; background: var(--coral); color: var(--white); font-weight: 600; text-decoration: none; }
+
+/* Page intro / about (below the component) */
+.lc-explain { max-width: 560px; margin: 28px auto 0; padding: 18px 16px; border-radius: 14px; background: var(--white); border: 1px solid var(--line); }
+.lc-explain h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--navy); }
+.lc-explain p { margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: var(--text); }
+.lc-explain a { color: var(--navy); }
+.lc-back { display: inline-block; margin-top: 14px; font-size: 14px; color: var(--muted); }
+
+/* Inside the Claim Calculator result screen */
+.cc-legal-call { margin-top: 24px; }
+.cc-legal-call .lc-h { font-size: 24px; }
+
+@media (max-width: 360px) {
+  .lc-h { font-size: 24px; }
+  .lc { padding: 18px 14px; }
+  .lc-call { gap: 10px; padding: 10px 16px; }
+  .lc-call-now { font-size: 21px; }
+  .lc-call-num { font-size: 17px; }
+  .lc-phone-ic { width: 26px; height: 26px; }
+}
+@media (min-width: 640px) {
+  .lc-main { padding: 36px 24px 64px; }
+  .lc { padding: 30px 34px 26px; }
+  .lc-h { font-size: 32px; }
+}
+
+/* Call screen image */
+.lc-fig { margin: 0 0 18px; }
+.lc-fig .lc-img { margin-bottom: 0; }
+.lc-cap { margin: 6px 0 0; font-size: 11px; color: #8fa1b5; text-align: right; }
+
+/* =================================================================
+   Offer card (C2C_LEGAL_CALL.offer), shared by Share Your Story and
+   the Claim Calculator completion screens. Light navy tint so it reads
+   as separate from the confirmation above it.
+   ================================================================= */
+.lo { margin: 22px 0 0; padding: 22px 18px 16px; border: 1px solid #d5e2f0; border-radius: 18px; background: #eef4fb; text-align: center; }
+.lo-h { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 800; color: var(--navy, #0f2540); }
+.lo-body { margin: 8px auto 0; max-width: 420px; font-size: 15px; line-height: 1.55; color: #33435a; }
+.lo-yes {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 58px; margin-top: 18px; padding: 10px 18px;
+  border: 0; border-radius: 999px; background: var(--coral, #ff5a36); color: #fff; font: 700 16px/1.25 var(--font, Inter, system-ui, sans-serif);
+  cursor: pointer; box-shadow: 0 8px 20px rgba(255, 90, 54, 0.3); text-align: center;
+}
+.lo-phone-ic { flex-shrink: 0; width: 22px; height: 22px; }
+.lo-yes:hover { background: var(--coral-dark, #e8482a); }
+.lo-yes:focus-visible, .lo-no:focus-visible { outline: 3px solid rgba(255, 90, 54, 0.4); outline-offset: 2px; }
+.lo-no { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; padding: 0 14px; border: 0; background: none; font: 600 15px var(--font, Inter, system-ui, sans-serif); color: var(--navy, #0f2540); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lo-note { margin: 4px auto 0; max-width: 400px; font-size: 13px; line-height: 1.5; color: #4a596d; }
+.lo-done { margin: 22px 0 0; padding: 14px 16px; border-radius: 12px; background: #eef4fb; font-size: 15px; color: var(--navy, #0f2540); text-align: center; outline: none; }
+.lo .lc-ptag { color: #4a596d; background: #fff; }
+
+/* Preview-only label: which path produced the campaign. */
+.lc-ptag { margin: 10px 0 0; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.08); color: #c3cfdc; font-size: 12px; line-height: 1.45; }
+
+/* =================================================================
+   /legal-options: dark navy page, call button above the fold on
+   standard phones (image, headline, one line of copy, button).
+   ================================================================= */
+.lc-page .lc-main { background: #10213a; }
+.lc-page .lc { box-shadow: none; padding: 6px 2px 18px; }
+.lc-page .lc-fig { margin: 0 0 14px; }
+.lc-page .lc-img { aspect-ratio: 2 / 1; object-position: 50% 30%; }
+.lc-page .lc-h { font-size: 28px; }
+.lc-page .lc-copy { margin-top: 8px; }
+.lc-page .lc-tap { margin: 16px 0 10px; }
+.lc-page .lc-explain { margin-top: 12px; }
+@media (min-width: 640px) {
+  .lc-page .lc { padding: 10px 0 24px; }
+  .lc-page .lc-img { aspect-ratio: 16 / 9; }
+  .lc-page .lc-h { font-size: 34px; }
+}

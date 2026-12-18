@@ -21,6 +21,10 @@
  */
 
 const crypto = require("crypto");
+// Shared answer options + potential_legal_candidate rules (also used
+// by /apply in the browser). Recomputed here so the stored value never
+// trusts the browser.
+const Q = require("../../questionnaire.js");
 
 const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -172,7 +176,42 @@ const COLUMNS = [
   // passed the COMPLETE gate, including the privacy check that
   // us_verification_passed above does not cover.
   "full_us_verification_passed", // "TRUE" for every row in this Sheet — only ever set once runUsVerification() (IP + privacy + phone, in that order) has fully passed.
+  // NEW (mobile funnel revision) — appended at the very end, same
+  // append-only pattern. Add these header names to the Sheet in this
+  // order, right after full_us_verification_passed.
+  "last_name", // first_name now holds the first name only
+  "accident_type", // "Car accident", "Truck accident", ...
+  "accident_circumstance", // "Rear-end collision", ... (replaces the free-text story box)
+  "accident_details", // optional short note, only offered for "Other"
+  "injured", // "Yes" / "No" / "Not sure"
+  "potential_legal_candidate", // "Yes" / "No" — server-computed, internal marketing indicator, NOT a legal determination
+  "qualification_version", // rules version used (questionnaire.js VERSION)
+  "personalization_notice_version", // "pn-v1" when the optional-resources notice was shown on the consent step, else ""
+  // NEW (standardized questionnaire) — appended after
+  // personalization_notice_version. has_hired_attorney keeps the
+  // chosen answer label; these split it into two separate signals.
+  "attorney_status", // "unrepresented" / "represented" / "settled" — server-derived
+  "attorney_search_intent", // "looking" / "not_searching" / "switching" / "none" — server-derived
 ];
+
+// Deploy previews and local servers never write to the recruitment
+// Sheet (so a test can never start the email / interview automation
+// that watches it). They answer like a successful submission with
+// dryRun: true. Whether this is a preview is decided by the deploy
+// context the build recorded (_shared/deploy.js), so it no longer
+// depends on the Host header Netlify passes to the function. The page
+// also asks for a dry run when it is served from a preview address
+// (preview_dry_run); that request can only skip a write, and is
+// ignored on the production deploy.
+// Set STORY_PREVIEW_WRITES=enabled on a preview to test real writes.
+const deploy = require("./_shared/deploy.js");
+function isPreviewDryRun(event, applicant) {
+  if (process.env.STORY_PREVIEW_WRITES === "enabled") return false;
+  var headers = (event && event.headers) || {};
+  if (deploy.isPreview(headers)) return true;
+  var production = deploy.context() === "production" || deploy.PRODUCTION_HOSTS.test(deploy.requestHost(headers));
+  return !production && !!(applicant && applicant.preview_dry_run === true);
+}
 
 // Duplicate-detection is keyed off these two columns. Resolved by
 // COLUMNS index rather than hard-coded letters, so if a column is
@@ -222,6 +261,11 @@ exports.handler = async function (event) {
   // form — never whatever raw formatting the client sent — regardless
   // of what the client did or didn't normalize on its end.
   applicant.phone = normalizedPhone;
+
+  if (isPreviewDryRun(event, applicant)) {
+    console.log("[submit-story-application] Preview dry run: nothing verified or written. applicant_id=" + applicantIdForLogging);
+    return jsonResponse(200, { ok: true, duplicate: false, dryRun: true, applicant_id: applicantIdForLogging });
+  }
 
   // -----------------------------------------------------------------
   // U.S. applicant verification gate (see runUsVerification() and its
@@ -844,6 +888,12 @@ function flattenColumn(valueRange) {
 // never read from the client payload, so there is nothing for a
 // tampered/spoofed browser value to override. Every other applicant
 // gets "" (never "Cold Lead", "Not Qualified", or any other label).
+// RETIRED (mobile funnel revision): the application no longer asks
+// "interested in an attorney?" and the answer labels changed, so this
+// can no longer return "HOT LEAD" for new rows (lead_status stays
+// blank, and the HOT-LEAD-only TrustedForm Retain call does not run).
+// Kept unchanged so historical behavior is documented and the column
+// stays in place. potential_legal_candidate replaces it.
 function computeLeadStatus(applicant) {
   var isAdult = applicant.age_18_confirmation === "Yes";
   var recentEnough = applicant.accident_timeframe === "Within the last 6 months" || applicant.accident_timeframe === "Within the last year";
@@ -1011,6 +1061,28 @@ function formatEasternTimestamp(isoString) {
   return map.month + "/" + map.day + "/" + map.year + " " + map.hour + ":" + map.minute + " " + map.dayPeriod;
 }
 
+// potential_legal_candidate (authoritative): 18+ from the DOB, accident
+// within two years, claim still ongoing, explicitly injured, not
+// currently represented. Unknown/blank/"Not sure" never qualifies.
+// Rules live in questionnaire.js (shared with the Claim Calculator).
+// A preliminary marketing indicator only: it does not mean the
+// applicant wants legal help.
+function legalAnswers(applicant) {
+  return {
+    dob: applicant.date_of_birth,
+    state: applicant.state,
+    accidentAge: applicant.accident_timeframe,
+    claimStatus: applicant.situation_status,
+    injured: applicant.injured,
+    attorney: applicant.has_hired_attorney,
+    fault: applicant.primary_fault,
+    treatment: applicant.medical_treatment_timing,
+  };
+}
+function computeLegalCandidate(applicant) {
+  return Q.classify(legalAnswers(applicant)).qualified;
+}
+
 function buildRow(applicant, serverSubmissionId, serverReceivedAt) {
   return COLUMNS.map(function (key) {
     if (key === "test_submission_label") {
@@ -1019,6 +1091,10 @@ function buildRow(applicant, serverSubmissionId, serverReceivedAt) {
     if (key === "server_submission_id") return serverSubmissionId;
     if (key === "server_received_at") return formatEasternTimestamp(serverReceivedAt);
     if (key === "lead_status") return computeLeadStatus(applicant);
+    if (key === "potential_legal_candidate") return computeLegalCandidate(applicant) ? "Yes" : "No";
+    if (key === "qualification_version") return Q.VERSION;
+    if (key === "attorney_status") return Q.representation(applicant.has_hired_attorney);
+    if (key === "attorney_search_intent") return Q.searchIntent(applicant.has_hired_attorney);
     var value = applicant[key];
     if (Array.isArray(value)) return value.join(", ");
     if (value === undefined || value === null) return "";
@@ -1185,6 +1261,8 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports.COLUMNS = COLUMNS;
   module.exports.formatEasternTimestamp = formatEasternTimestamp;
   module.exports.buildRow = buildRow;
+  module.exports.computeLegalCandidate = computeLegalCandidate;
+  module.exports.isPreviewDryRun = isPreviewDryRun;
   module.exports.retainTrustedFormCertificate = retainTrustedFormCertificate;
   module.exports.getClientIp = getClientIp;
   module.exports.verifyUsIp = verifyUsIp;

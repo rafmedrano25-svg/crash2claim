@@ -31,7 +31,15 @@ const COLUMNS = [
   "consent_version", "consent_text", "consent_scope", "consent_checked_at",
   "submission_url", "referrer", "trustedform_cert_url",
   "eligible_campaign", "distribution", "delete_after",
-].concat(ATTRIBUTION_KEYS);
+].concat(ATTRIBUTION_KEYS).concat([
+  // Standardized questionnaire (appended; existing columns keep their
+  // place). accident_age, fault and treatment above now hold the
+  // shared questionnaire codes; represented holds the representation
+  // status (unrepresented / represented / settled); accident_type
+  // holds the accident (vehicle) type.
+  "date_of_birth", "claim_status", "accident_circumstance", "accident_details", "injured",
+  "attorney_answer", "attorney_search_intent", "potential_legal_candidate", "qualification_version",
+]);
 
 function enabled(env) {
   return !!(env.CLAIM_LEADS_SHEET_ID && env.GOOGLE_SERVICE_ACCOUNT_EMAIL && env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY);

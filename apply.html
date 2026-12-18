@@ -12,6 +12,8 @@
 <link rel="preload" as="image" type="image/webp" href="/images/apply/apply-hero-story.webp" media="(min-width: 960px)">
 <link rel="preload" as="image" type="image/webp" imagesrcset="/images/apply/apply-hero-story-m-480.webp 480w, /images/apply/apply-hero-story-m.webp 694w" imagesizes="100vw" media="(max-width: 959px)">
 <link rel="stylesheet" href="/styles-apply-brand.css?v=20261217-3">
+<link rel="stylesheet" href="/styles-questionnaire.css?v=20261218-1">
+<link rel="stylesheet" href="/styles-legal.css?v=20261217-5">
 </head>
 <body class="apply-page">
 
@@ -75,10 +77,9 @@
     </div>
   </section>
 
-  <!-- JS-driven application flow mounts here: opening question,
-       then 8 more base questions (name through contact/consent), with
-       up to 4 additional conditional questions (attorney interest +
-       the 3 HOT LEAD questions) inserted dynamically -> thank-you.
+  <!-- JS-driven application flow mounts here (apply-app.js): Let's
+       Begin, the shared core questions (questionnaire.js), on-camera,
+       contact, agreement -> confirmation.
        In application mode this becomes the entire focused experience;
        the sections above/below marked apply-landing-only are hidden. -->
   <main id="applyRoot"></main>
@@ -158,7 +159,7 @@
 <script src="/analytics.js?v=20261216-2"></script>
 <script src="/site.js?v=20261216-2"></script>
 <script src="/attribution.js?v=20260822-1"></script>
-<script src="/config-apply.js?v=20261217-1"></script>
+<script src="/config-apply.js?v=20261217-2"></script>
 <script>
   // Populate the static info sections from APPLY_CONFIG so the copy
   // lives in exactly one place (config-apply.js).
@@ -187,7 +188,10 @@
     document.getElementById("startApplyBtn").click();
   });
 </script>
-<script src="/apply-payload.js?v=20261217-1"></script>
-<script src="/apply-app.js?v=20261217-2"></script>
+<script src="/questionnaire.js?v=20261217-1"></script>
+<script src="/legal-funnel.config.js?v=20261217-5"></script>
+<script src="/legal-call.js?v=20261217-5"></script>
+<script src="/apply-payload.js?v=20261217-5"></script>
+<script src="/apply-app.js?v=20261217-5"></script>
 </body>
 </html>

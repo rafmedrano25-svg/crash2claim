@@ -5,8 +5,11 @@
  * (netlify/functions/claim-submit.js), which accepts only the answer
  * values listed here.
  *
- * Flow: landing -> name -> the questions below, in this order ->
- * phone, email and consent -> confirmation (steps = questions + 2).
+ * Flow: landing (Let's Begin) -> the shared core questions from
+ * questionnaire.js (the same questions, options and order as Share
+ * Your Story) -> phone, email and consent -> confirmation. The name
+ * question is asked in the flow and sent with the contact details,
+ * so it is not an "answer" here.
  *
  * Public file: no advertiser rules, credentials or payouts. Which
  * answers an advertiser accepts lives server-side in
@@ -16,76 +19,15 @@
 (function (root) {
   "use strict";
 
-  var STATES = [
-    ["AL", "Alabama"], ["AK", "Alaska"], ["AZ", "Arizona"], ["AR", "Arkansas"], ["CA", "California"],
-    ["CO", "Colorado"], ["CT", "Connecticut"], ["DE", "Delaware"], ["DC", "District of Columbia"], ["FL", "Florida"],
-    ["GA", "Georgia"], ["HI", "Hawaii"], ["ID", "Idaho"], ["IL", "Illinois"], ["IN", "Indiana"],
-    ["IA", "Iowa"], ["KS", "Kansas"], ["KY", "Kentucky"], ["LA", "Louisiana"], ["ME", "Maine"],
-    ["MD", "Maryland"], ["MA", "Massachusetts"], ["MI", "Michigan"], ["MN", "Minnesota"], ["MS", "Mississippi"],
-    ["MO", "Missouri"], ["MT", "Montana"], ["NE", "Nebraska"], ["NV", "Nevada"], ["NH", "New Hampshire"],
-    ["NJ", "New Jersey"], ["NM", "New Mexico"], ["NY", "New York"], ["NC", "North Carolina"], ["ND", "North Dakota"],
-    ["OH", "Ohio"], ["OK", "Oklahoma"], ["OR", "Oregon"], ["PA", "Pennsylvania"], ["RI", "Rhode Island"],
-    ["SC", "South Carolina"], ["SD", "South Dakota"], ["TN", "Tennessee"], ["TX", "Texas"], ["UT", "Utah"],
-    ["VT", "Vermont"], ["VA", "Virginia"], ["WA", "Washington"], ["WV", "West Virginia"], ["WI", "Wisconsin"],
-    ["WY", "Wyoming"],
-  ];
+  var Q = (typeof module !== "undefined" && module.exports) ? require("../questionnaire.js") : root.C2C_Q;
+  var STATES = Q.STATES;
 
   var CLAIM = {
     submitEndpoint: "/.netlify/functions/claim-submit",
 
-    // One question per screen, in this order.
-    questions: [
-      { id: "state", name: "accident_state", type: "state", title: "Where did your accident happen?" },
-      {
-        id: "accidentAge", name: "accident_date", type: "choice",
-        title: "When did the accident happen?",
-        options: [
-          ["under_30d", "Within the last 30 days"],
-          ["1_3m", "1–3 months ago"],
-          ["3_6m", "3–6 months ago"],
-          ["6_12m", "6–12 months ago"],
-          ["1_2y", "1–2 years ago"],
-          ["over_2y", "More than 2 years ago"],
-        ],
-      },
-      {
-        id: "fault", name: "fault", type: "choice",
-        title: "Were you at fault for the accident?",
-        options: [["no", "No"], ["yes", "Yes"], ["partial", "Partially"], ["unsure", "Not sure"]],
-      },
-      {
-        id: "treatment", name: "medical_treatment", type: "choice",
-        title: "Did you receive medical treatment?",
-        options: [
-          ["hospital", "Emergency room / Hospital"],
-          ["urgent_care", "Urgent care"],
-          ["doctor", "Doctor / Chiropractor"],
-          ["none_yet", "No treatment yet"],
-          ["no_injury", "No injuries"],
-        ],
-      },
-      {
-        id: "represented", name: "representation", type: "choice",
-        title: "Are you currently represented by an attorney for this accident?",
-        options: [["no", "No"], ["yes", "Yes"]],
-      },
-      {
-        id: "accidentType", name: "accident_type", type: "choice",
-        title: "What type of accident were you involved in?",
-        hint: "Select the option that best describes the accident.",
-        options: [
-          ["rear_end", "Rear-end collision"],
-          ["intersection", "Intersection collision"],
-          ["head_on", "Head-on collision"],
-          ["sideswipe", "Sideswipe"],
-          ["rideshare", "Rideshare accident"],
-          ["truck", "Truck accident"],
-          ["motorcycle", "Motorcycle accident"],
-          ["pedestrian", "Pedestrian accident"],
-          ["other", "Other"],
-        ],
-      },
-    ],
+    // Core accident answers (codes), in flow order: everything in
+    // questionnaire.js CORE except the name.
+    questions: Q.CORE.filter(function (q) { return q.type !== "name"; }),
 
     states: STATES,
 
@@ -104,18 +46,8 @@
     for (var i = 0; i < CLAIM.questions.length; i++) if (CLAIM.questions[i].id === id) return CLAIM.questions[i];
     return null;
   };
-  CLAIM.optionValues = function (id) {
-    var q = CLAIM.question(id);
-    if (!q) return [];
-    if (q.type === "state") return STATES.map(function (s) { return s[0]; });
-    return q.options.map(function (o) { return o[0]; });
-  };
-  CLAIM.label = function (id, value) {
-    var q = CLAIM.question(id);
-    var list = q && q.type === "state" ? STATES : (q && q.options) || [];
-    for (var i = 0; i < list.length; i++) if (list[i][0] === value) return list[i][1];
-    return "";
-  };
+  CLAIM.optionValues = function (id) { return Q.optionsFor(id).map(function (o) { return o[0]; }); };
+  CLAIM.label = function (id, value) { return Q.labelFor(id, value); };
 
   if (typeof module !== "undefined" && module.exports) module.exports = CLAIM;
   else root.C2C_CLAIM = CLAIM;

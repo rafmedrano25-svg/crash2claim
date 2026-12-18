@@ -1,10 +1,13 @@
 /**
  * Claim Calculator: interface
  * -----------------------------------------------------------------
- * Landing -> name -> six accident questions (one per screen; single-
- * choice answers advance automatically) -> phone, email and consent
- * -> confirmation. Every completed questionnaire reaches the contact
- * screen; no advertiser rules live in this file.
+ * Landing (Let's Begin) -> the shared core questions (questionnaire.js:
+ * the same questions, options, order and screens as Share Your Story;
+ * single-choice answers advance automatically) -> phone, email and
+ * consent -> confirmation. Every completed questionnaire reaches the
+ * contact screen; no advertiser rules live in this file. After a
+ * submission, potential legal candidates see the shared optional
+ * offer card (legal-call.js), which leads to the click-to-call page.
  *
  * Tracking (analytics.js; no personal data, no answers):
  *   claim_calculator_start, claim_step_completed {step, step_id},
@@ -23,8 +26,10 @@
   var root = document.getElementById("cc");
   if (!CFG || !CONSENT || !root) return;
 
-  var Q = CFG.questions;
-  var TOTAL = Q.length + 2; // name + questions + contact
+  var QQ = window.C2C_Q;
+  if (!QQ) return;
+  var CORE = QQ.CORE; // name + accident questions, shared with Share Your Story
+  var TOTAL = CORE.length + 1; // core questions + contact
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var landingHtml = root.innerHTML;
   var isProduction = /^(www\.)?crash2claim\.com$/i.test(window.location.hostname);
@@ -33,7 +38,7 @@
   var S = freshState();
   function freshState() {
     return {
-      screen: "landing", // landing | name | q0..q5 | contact | done
+      screen: "landing", // landing | begin | <core question id> | contact | under18 | done
       answers: {}, startedAt: 0, submissionId: "",
       contact: { firstName: "", lastName: "", phone: "", email: "" },
       consent: false, consentAt: "", touched: {}, sending: false, result: null, formError: "",
@@ -54,7 +59,7 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function qIndex(screen) { return /^q\d$/.test(screen) ? Number(screen.slice(1)) : -1; }
+  function qIndex(screen) { for (var i = 0; i < CORE.length; i++) if (CORE[i].id === screen) return i; return -1; }
 
   // ---------------------------------------------------------------
   // Attribution (attribution.js keys + a few extra campaign keys)
@@ -80,8 +85,9 @@
   // ---------------------------------------------------------------
   // Navigation (browser Back button steps back through the funnel)
   // ---------------------------------------------------------------
-  var ORDER = ["landing", "name"].concat(Q.map(function (q, i) { return "q" + i; })).concat(["contact"]);
-  function stepOf(screen) { var i = ORDER.indexOf(screen); return i > 0 ? i : 0; }
+  // "begin" is the Let's Begin card (not a question, not a step).
+  var ORDER = ["landing", "begin"].concat(CORE.map(function (q) { return q.id; })).concat(["contact"]);
+  function stepOf(screen) { var i = qIndex(screen); return i >= 0 ? i + 1 : screen === "contact" ? TOTAL : 0; }
   function go(screen, dir, opts) {
     S.screen = screen;
     opts = opts || {};
@@ -90,14 +96,15 @@
     render(dir || "fwd", opts.focus !== false);
   }
   // A screen can be shown only once everything before it is answered.
+  function answeredCore(q) { return q.type === "name" ? !!(S.answers.firstName && S.answers.lastName) : !!S.answers[q.id]; }
   function reachable(screen) {
     var i = qIndex(screen);
     if (screen === "landing") return true;
     if (!S.startedAt) return false;
-    if (screen === "name") return true;
-    if (nameError("firstName") || nameError("lastName")) return false;
-    var upto = screen === "contact" ? Q.length : i;
-    for (var k = 0; k < upto; k++) if (!S.answers[Q[k].id]) return false;
+    if (screen === "begin") return true;
+    var upto = screen === "contact" ? CORE.length : i;
+    if (upto < 0) return false;
+    for (var k = 0; k < upto; k++) if (!answeredCore(CORE[k])) return false;
     return true;
   }
   window.addEventListener("popstate", function (e) {
@@ -142,65 +149,30 @@
   // ---------------------------------------------------------------
   // Rendering
   // ---------------------------------------------------------------
-  function stepHeader(step) {
-    var pct = Math.round((step / TOTAL) * 100);
-    return '<div class="cc-top"><button class="cc-back" type="button" data-action="back" aria-label="Back">' + ICON.back + "</button>" +
-      '<p class="cc-stepinfo">Step ' + step + " of " + TOTAL + "<b>" + pct + "%</b></p></div>" +
-      '<div class="cc-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>';
-  }
-
   function field(id, label, attrs) {
     var err = S.touched[id] ? contactError(id) : "";
-    return '<div class="cc-field"><label for="cc-' + id + '">' + label + "</label>" +
-      '<input class="cc-input" id="cc-' + id + '" name="' + id + '" ' + attrs + ' value="' + esc(S.contact[id]) + '" aria-describedby="cc-' + id + '-err"' + (err ? ' aria-invalid="true"' : "") + ">" +
-      '<p class="cc-err" id="cc-' + id + '-err">' + esc(err) + "</p></div>";
+    return QQ.field("cc-" + id, label, S.contact[id], 'name="' + id + '" ' + attrs, err);
   }
 
-  function nameScreen() {
-    var ready = !nameError("firstName") && !nameError("lastName");
-    return stepHeader(stepOf("name")) +
-      '<h1 class="cc-q" id="cc-q" tabindex="-1">What&rsquo;s your name?</h1>' +
-      '<form class="cc-form cc-form--name" novalidate><div class="cc-row">' +
-      field("firstName", "First name", 'type="text" autocomplete="given-name" autocapitalize="words" maxlength="50" placeholder="First name"') +
-      field("lastName", "Last name", 'type="text" autocomplete="family-name" autocapitalize="words" maxlength="50" placeholder="Last name"') +
-      '</div><button class="cc-dark-btn" type="submit"' + (ready ? "" : ' aria-disabled="true"') + ">Continue</button></form>";
+  // Shared question screens (questionnaire.js + styles-questionnaire.css).
+  // Let's Begin card, shared look with Share Your Story (q-begin).
+  function beginScreen() {
+    return '<h1 class="q-title" id="qTitle" tabindex="-1">Let&rsquo;s begin.</h1>' +
+      '<p class="q-lede">A few quick questions about you and your accident. Most people finish in about two minutes.</p>' +
+      '<button type="button" class="q-btn" data-action="begin">Let&rsquo;s Begin</button>';
   }
 
-  function choiceScreen(i) {
-    var q = Q[i];
-    var current = S.answers[q.id];
-    var opts = q.options.map(function (o) {
-      var on = o[0] === current;
-      return '<button class="cc-opt" type="button" role="radio" aria-checked="' + on + '" data-value="' + esc(o[0]) + '">' +
-        '<span class="cc-dot">' + (on ? ICON.checkCircle : "") + '</span><span class="cc-opt-label">' + esc(o[1]) + "</span>" + ICON.chev + "</button>";
-    }).join("");
-    return stepHeader(stepOf("q" + i)) +
-      '<h1 class="cc-q" id="cc-q" tabindex="-1">' + esc(q.title) + "</h1>" +
-      '<p class="cc-hint">' + esc(q.hint || "Select an answer to continue.") + "</p>" +
-      '<div class="cc-opts" role="radiogroup" aria-labelledby="cc-q">' + opts + "</div>";
-  }
-
-  function stateScreen(i) {
-    var q = Q[i];
-    var label = S.answers[q.id] ? CFG.label(q.id, S.answers[q.id]) : "";
-    return stepHeader(stepOf("q" + i)) +
-      '<h1 class="cc-q" id="cc-q" tabindex="-1">' + esc(q.title) + "</h1>" +
-      '<p class="cc-hint" id="cc-state-hint">Select an answer to continue.</p>' +
-      '<div class="cc-combo">' +
-      '<label class="ui-sr" for="cc-state">State</label>' +
-      '<input id="cc-state" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cc-state-list" aria-describedby="cc-state-hint" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Select or type a state" value="' + esc(label) + '">' +
-      '<button class="cc-combo-toggle" type="button" tabindex="-1" aria-label="Show all states" data-action="toggle-states">' + ICON.down + "</button>" +
-      '<ul id="cc-state-list" role="listbox" aria-label="States" hidden></ul></div>' +
-      '<button class="cc-dark-btn" type="button" data-action="state-continue"' + (S.answers[q.id] ? "" : " disabled") + ">Continue</button>";
+  function coreScreen(i) {
+    return QQ.header(i + 1, TOTAL) + QQ.render(CORE[i], S.answers);
   }
 
   function contactReady() { return S.consent && !contactError("phone") && !contactError("email"); }
 
   function contactScreen() {
-    return stepHeader(TOTAL) +
+    return QQ.header(TOTAL, TOTAL) +
       '<p class="cc-almost">' + ICON.almost + " You&rsquo;re almost done!</p>" +
-      '<h1 class="cc-q cc-q--final" id="cc-q" tabindex="-1">Explore your settlement potential, ' + esc(S.contact.firstName.trim()) + ".</h1>" +
-      '<p class="cc-lede">An attorney can help you understand your legal options and potential compensation following an accident.</p>' +
+      '<h1 class="q-title cc-q--final" id="qTitle" tabindex="-1">Explore your settlement potential, ' + esc(S.answers.firstName || "") + ".</h1>" +
+      '<p class="q-lede">An attorney can help you understand your legal options and potential compensation following an accident.</p>' +
       '<hr class="cc-rule">' +
       '<form class="cc-form" novalidate>' +
       field("phone", "Phone number", 'type="tel" inputmode="tel" autocomplete="tel-national" maxlength="14" placeholder="(555) 000-0000"') +
@@ -208,7 +180,7 @@
       '<label class="cc-consent"><input type="checkbox" name="consent"' + (S.consent ? " checked" : "") + "><span>" + esc(CONSENT.text(CONSENT.current)) + "</span></label>" +
       '<div class="cc-hp" aria-hidden="true"><label>Company <input type="text" name="company" tabindex="-1" autocomplete="off"></label></div>' +
       '<p class="cc-formerr" role="alert">' + esc(S.formError) + "</p>" +
-      '<button class="cc-cta" type="submit"' + (contactReady() ? "" : ' aria-disabled="true"') + ">" +
+      '<button class="q-btn cc-cta" type="submit"' + (contactReady() ? "" : ' aria-disabled="true"') + ">" +
       (S.sending ? '<span class="cc-sending" aria-hidden="true"></span> Sending&hellip;' : 'Connect Me With an Attorney <span aria-hidden="true">&rarr;</span>') + "</button>" +
       '<p class="cc-free">Free to submit &middot; No obligation</p>' +
       "</form>" +
@@ -219,35 +191,86 @@
   function doneScreen() {
     var r = S.result || {};
     var dup = r.status === "duplicate";
-    return '<div class="cc-result"><div class="cc-result-ic" aria-hidden="true">' + ICON.done + "</div>" +
-      '<h1 class="cc-q" id="cc-q" tabindex="-1">' + (dup ? "We already have your request." : "Your request has been received.") + "</h1>" +
-      '<p class="cc-result-text">' + (dup
+    return '<div class="q-done"><div class="q-done-ic" aria-hidden="true">' + ICON.done + "</div>" +
+      '<h1 class="q-title" id="qTitle" tabindex="-1">' + (dup ? "We already have your request." : "Your request has been received.") + "</h1>" +
+      '<p class="q-done-text">' + (dup
         ? "We received a request with this phone number recently, so there&rsquo;s no need to send it again."
-        : "Thanks, " + esc(S.contact.firstName.trim()) + ". We&rsquo;ve received your information. Crash2Claim may contact you by phone or text about your accident inquiry and the attorney connection options that may be available to you.") + "</p>" +
-      (r.leadId ? '<p class="cc-ref">Reference: ' + esc(r.leadId) + "</p>" : "") +
-      (r.dryRun ? '<p class="cc-preview">Preview only: nothing was stored or sent.</p>' : "") +
-      '<div class="cc-links"><a class="cc-cta" href="/stories">Watch real accident stories</a>' +
-      '<a class="cc-dark-btn" href="/resources/legal">Read our legal resources</a></div></div>';
+        : "Thanks, " + esc(S.answers.firstName || "") + ". We&rsquo;ve received your information. Crash2Claim may contact you by phone or text about your accident inquiry and the attorney connection options that may be available to you.") + "</p>" +
+      (r.leadId ? '<p class="q-ref">Reference: ' + esc(r.leadId) + "</p>" : "") +
+      (r.previewSample ? '<p class="cc-preview">Preview sample: nothing was submitted. Sample answers qualify for the optional legal resources card.</p>'
+        : r.dryRun ? '<p class="cc-preview">Preview only: nothing was stored or sent.</p>' : "") +
+      "</div>" +
+      // Optional offer card (legal-call.js), only for potential legal
+      // candidates with an active route; otherwise stays empty.
+      '<div id="ccLegalOffer" hidden></div>' +
+      '<div class="cc-links"><a class="q-btn" href="/stories">Watch real accident stories</a>' +
+      '<a class="cc-dark-btn" href="/resources/legal">Read our legal resources</a></div>';
+  }
+
+  function under18Screen() {
+    return '<div class="q-done"><h1 class="q-title" id="qTitle" tabindex="-1">Thanks for your interest</h1>' +
+      '<p class="q-done-text">The Claim Calculator is only available to people 18 or older.</p></div>' +
+      '<div class="cc-links"><a class="cc-dark-btn" href="/resources/legal">Read our legal resources</a></div>';
+  }
+
+  // The shared offer card (same as Share Your Story). Shown only where
+  // legal-funnel.config.js allows it (not crash2claim.com until
+  // approved), never for duplicates, only for potential legal
+  // candidates (questionnaire.js) and only when the server reports an
+  // active campaign for a Claim Calculator visitor in this state.
+  // "Yes" opens the click-to-call page; nothing is dialed or sent to
+  // an advertiser, and nothing goes to analytics.
+  function mountOffer() {
+    var el = root.querySelector("#ccLegalOffer");
+    var LF = window.C2C_LEGAL_FUNNEL;
+    var r = S.result || {};
+    if (!el || !LF || !window.C2C_LEGAL_CALL || !LF.offerAllowed(window.location.hostname)) return;
+    if (r.status === "duplicate" || !QQ.classify(S.answers).qualified) return;
+    var state = S.answers.state || "";
+    var ev = function (name, campaign) {
+      try {
+        fetch(LF.eventsEndpoint, {
+          method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+          body: JSON.stringify({ event: name, test: isTest, page: "claim-calculator", source: LF.sources.claim, applicant_id: r.leadId || "", attribution: attribution(), campaign_id: campaign.id, demo: !!campaign.demo }),
+        }).catch(function () {});
+      } catch (e) {}
+    };
+    window.C2C_LEGAL_CALL.route({ source: LF.sources.claim, state: state, candidate: true }).then(function (route) {
+      if (!route || !route.available || !route.campaign || S.screen !== "done") return;
+      var c = route.campaign;
+      ev("legal_offer_displayed", c);
+      window.C2C_LEGAL_CALL.offer(el, {
+        funnel: "claim",
+        route: route,
+        onYes: function () {
+          ev("legal_offer_selected", c);
+          window.location.href = LF.legalPagePath + "?from=claim&state=" + encodeURIComponent(state);
+        },
+        onNo: function () { ev("legal_offer_declined", c); },
+      });
+    });
   }
 
   function render(dir, focus) {
     var s = S.screen, html;
     var i = qIndex(s);
     if (s === "landing") html = landingHtml;
-    else if (s === "name") html = nameScreen();
-    else if (i >= 0) html = Q[i].type === "state" ? stateScreen(i) : choiceScreen(i);
+    else if (s === "begin") html = beginScreen();
+    else if (i >= 0) html = coreScreen(i);
     else if (s === "contact") html = contactScreen();
+    else if (s === "under18") html = under18Screen();
     else html = doneScreen();
     // The About text is for the landing page only: minimal copy in the funnel.
     document.body.classList.toggle("cc-in-funnel", s !== "landing");
-    if (s === "landing") root.innerHTML = html;
-    else root.innerHTML = '<div class="cc-screen" data-screen="' + s + '">' + html + "</div>";
+    if (s === "landing") { root.innerHTML = html; startTally(); }
+    else root.innerHTML = '<div class="cc-screen q-screen' + (s === "begin" ? " q-begin" : "") + '" data-screen="' + s + '">' + html + "</div>";
     var screen = root.firstElementChild;
     if (!reduceMotion && dir && screen) screen.classList.add(dir === "back" ? "cc-in-back" : "cc-in-fwd");
     bind();
+    if (s === "done") mountOffer();
     if (focus) {
-      var h = root.querySelector("#cc-q");
-      if (h) h.focus({ preventScroll: true });
+      if (i >= 0) QQ.focus(root, CORE[i]);
+      else { var h = root.querySelector("#qTitle"); if (h) h.focus({ preventScroll: true }); }
       var top = root.getBoundingClientRect().top;
       if (top < 0) window.scrollTo({ top: window.scrollY + top - 80, behavior: reduceMotion ? "auto" : "smooth" });
     }
@@ -261,13 +284,20 @@
   }
 
   function answered(i) {
-    completed("q" + i, Q[i].name);
-    if (i + 1 < Q.length) { go("q" + (i + 1), "fwd", { push: true }); return; }
+    completed(CORE[i].id, CORE[i].id);
+    if (i + 1 < CORE.length) { go(CORE[i + 1].id, "fwd", { push: true }); return; }
     track("claim_questionnaire_completed", { steps: TOTAL - 1 });
     if (!S.submissionId) S.submissionId = uuid();
     go("contact", "fwd", { push: true });
     track("claim_contact_form_view", {});
     loadTrustedForm();
+  }
+
+  function bindCore(i) {
+    QQ.bind(root, CORE[i], S.answers, function (res) {
+      if (res && res.stop === "under18") { go("under18", "fwd", { push: true }); return; }
+      answered(i);
+    });
   }
 
   // Shared input wiring: live error updates once a field was touched.
@@ -276,7 +306,7 @@
       var input = form.querySelector("#cc-" + id);
       function showErr() {
         var err = S.touched[id] ? contactError(id) : "";
-        form.querySelector("#cc-" + id + "-err").textContent = err;
+        form.querySelector("#cc-" + id + "Err").textContent = err;
         if (err) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
       }
       input.addEventListener("input", function (e) {
@@ -299,126 +329,6 @@
     var bad = ids.filter(function (id) { return contactError(id); })[0];
     if (bad) form.querySelector("#cc-" + bad).focus();
     return !bad;
-  }
-
-  function bindName() {
-    var form = root.querySelector(".cc-form--name");
-    var btn = form.querySelector(".cc-dark-btn");
-    var ids = ["firstName", "lastName"];
-    wireFields(form, ids, function () {
-      if (!nameError("firstName") && !nameError("lastName")) btn.removeAttribute("aria-disabled"); else btn.setAttribute("aria-disabled", "true");
-    });
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      if (!touchAll(form, ids)) return;
-      completed("name", "name");
-      go("q0", "fwd", { push: true });
-    });
-  }
-
-  function bindChoice(i) {
-    var q = Q[i];
-    root.querySelectorAll(".cc-opt").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        if (S.advancing) return;
-        S.answers[q.id] = btn.getAttribute("data-value");
-        root.querySelectorAll(".cc-opt").forEach(function (b) {
-          var on = b === btn;
-          b.setAttribute("aria-checked", on ? "true" : "false");
-          b.querySelector(".cc-dot").innerHTML = on ? ICON.checkCircle : "";
-        });
-        S.advancing = true;
-        setTimeout(function () { S.advancing = false; answered(i); }, reduceMotion ? 80 : 260);
-      });
-    });
-    // Arrow keys move between options (radiogroup pattern).
-    var group = root.querySelector(".cc-opts");
-    group.addEventListener("keydown", function (e) {
-      if (["ArrowDown", "ArrowUp"].indexOf(e.key) === -1) return;
-      var btns = Array.prototype.slice.call(group.querySelectorAll(".cc-opt"));
-      var at = btns.indexOf(document.activeElement);
-      var next = btns[(at + (e.key === "ArrowDown" ? 1 : -1) + btns.length) % btns.length];
-      if (next) { e.preventDefault(); next.focus(); }
-    });
-  }
-
-  function bindState(i) {
-    var q = Q[i];
-    var input = root.querySelector("#cc-state");
-    var list = root.querySelector("#cc-state-list");
-    var cont = root.querySelector('[data-action="state-continue"]');
-    var items = [];
-    var active = -1;
-
-    function norm(s) { return String(s).toLowerCase().replace(/[^a-z]/g, ""); }
-    function filter(text) {
-      var t = norm(text);
-      if (!t) return CFG.states.slice();
-      var starts = [], contains = [];
-      CFG.states.forEach(function (s) {
-        var n = norm(s[1]);
-        if (n.indexOf(t) === 0 || s[0].toLowerCase() === t) starts.push(s);
-        else if (n.indexOf(t) > 0) contains.push(s);
-      });
-      return starts.concat(contains);
-    }
-    function open(text) {
-      items = filter(text);
-      active = items.length ? 0 : -1;
-      list.innerHTML = items.length
-        ? items.map(function (s, k) { return '<li role="option" id="cc-st-' + s[0] + '" data-code="' + s[0] + '" aria-selected="' + (k === active) + '">' + esc(s[1]) + "</li>"; }).join("")
-        : '<li class="cc-empty" role="option" aria-disabled="true">No matching state</li>';
-      list.hidden = false;
-      input.setAttribute("aria-expanded", "true");
-      setActive(active);
-    }
-    function close() { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); }
-    function setActive(k) {
-      active = k;
-      list.querySelectorAll("li[data-code]").forEach(function (li, n) { li.setAttribute("aria-selected", n === k ? "true" : "false"); });
-      var li = list.querySelectorAll("li[data-code]")[k];
-      if (li) { input.setAttribute("aria-activedescendant", li.id); li.scrollIntoView({ block: "nearest" }); }
-    }
-    function choose(code) {
-      S.answers[q.id] = code;
-      input.value = CFG.label(q.id, code);
-      cont.disabled = false;
-      close();
-    }
-    input.addEventListener("focus", function () { if (!S.answers[q.id]) open(input.value); });
-    input.addEventListener("click", function () { open(S.answers[q.id] ? "" : input.value); });
-    input.addEventListener("input", function () { delete S.answers[q.id]; cont.disabled = true; open(input.value); });
-    input.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        if (list.hidden) { open(S.answers[q.id] ? "" : input.value); return; }
-        if (!items.length) return;
-        setActive((active + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length);
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        if (!list.hidden && items[active]) choose(items[active][0]);
-        else if (S.answers[q.id]) answered(i);
-      } else if (e.key === "Escape") close();
-    });
-    input.addEventListener("blur", function () {
-      setTimeout(function () {
-        if (!S.answers[q.id]) {
-          // An exact typed name counts as a choice.
-          var exact = CFG.states.filter(function (s) { return norm(s[1]) === norm(input.value) || s[0].toLowerCase() === norm(input.value); })[0];
-          if (exact) choose(exact[0]);
-        }
-        close();
-      }, 150);
-    });
-    list.addEventListener("mousedown", function (e) { e.preventDefault(); });
-    list.addEventListener("click", function (e) {
-      var li = e.target.closest("li[data-code]");
-      if (li) choose(li.getAttribute("data-code"));
-    });
-    root.querySelector('[data-action="toggle-states"]').addEventListener("click", function () {
-      if (list.hidden) { input.focus(); open(""); } else close();
-    });
-    cont.addEventListener("click", function () { if (S.answers[q.id]) answered(i); });
   }
 
   function bindContact() {
@@ -460,7 +370,7 @@
     var body = {
       submissionId: S.submissionId,
       answers: S.answers,
-      contact: { firstName: S.contact.firstName.trim(), lastName: S.contact.lastName.trim(), phone: phoneDigits(S.contact.phone), email: S.contact.email.trim() },
+      contact: { firstName: S.answers.firstName || "", lastName: S.answers.lastName || "", phone: phoneDigits(S.contact.phone), email: S.contact.email.trim() },
       consent: { agreed: true, version: version, text: CONSENT.text(version), checkedAt: S.consentAt },
       pageUrl: window.location.href.split("#")[0],
       referrer: document.referrer || "",
@@ -533,15 +443,73 @@
         S = freshState();
         S.startedAt = Date.now();
         track("claim_calculator_start", {});
-        go("name", "fwd", { push: true });
+        go("begin", "fwd", { push: true });
       });
     }
-    var b = root.querySelector('[data-action="back"]');
+    var begin = root.querySelector('[data-action="begin"]');
+    if (begin) begin.addEventListener("click", function () { go(CORE[0].id, "fwd", { push: true }); });
+    var b = root.querySelector("[data-q-back]");
     if (b) b.addEventListener("click", back);
-    if (s === "name") bindName();
-    if (i >= 0) { if (Q[i].type === "state") bindState(i); else bindChoice(i); }
+    if (i >= 0) bindCore(i);
     if (s === "contact") bindContact();
   }
 
   bind();
+  startTally();
+
+  // ---------------------------------------------------------------
+  // Landing: animated example counter. Counts up through a few EXAMPLE
+  // figures (labeled on the page as illustrative, not an estimate, a
+  // past settlement or a guaranteed amount). Display only: it never
+  // reads answers and has nothing to do with the questionnaire or its
+  // rules. Runs only while visible; static with reduced motion.
+  // ---------------------------------------------------------------
+  function startTally() {
+    var el = root.querySelector("[data-tally]");
+    var bar = root.querySelector("[data-tally-bar]");
+    if (!el || reduceMotion || !window.requestAnimationFrame) return;
+    var EXAMPLES = [8500, 27500, 64000];
+    var COUNT_MS = 1400, HOLD_MS = 2600;
+    var fmt = function (n) { return "$" + Math.round(n).toLocaleString("en-US"); };
+    var idx = 0, phaseStart = 0, visible = true, raf = 0;
+    function frame(t) {
+      if (!el.isConnected) return; // landing replaced by the questionnaire
+      if (!visible || document.hidden) { phaseStart = 0; raf = 0; return; }
+      if (!phaseStart) phaseStart = t;
+      var target = EXAMPLES[idx], dt = t - phaseStart;
+      var p = Math.min(1, dt / COUNT_MS), eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmt(target * eased);
+      if (bar) bar.style.transform = "scaleX(" + eased.toFixed(3) + ")";
+      if (dt >= COUNT_MS + HOLD_MS) { idx = (idx + 1) % EXAMPLES.length; phaseStart = t; }
+      raf = requestAnimationFrame(frame);
+    }
+    function resume() { if (!raf && visible && !document.hidden && el.isConnected) raf = requestAnimationFrame(frame); }
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; resume(); }).observe(el);
+    }
+    document.addEventListener("visibilitychange", resume);
+    resume();
+  }
+
+  // ---------------------------------------------------------------
+  // Preview-only direct links (deploy previews and localhost; ignored
+  // on crash2claim.com):
+  //   ?preview=begin    the Let's Begin card
+  //   ?preview=results  the completion screen for a qualified sample
+  //                     visitor, with the optional legal resources card
+  // Nothing is submitted, stored or tracked.
+  // ---------------------------------------------------------------
+  (function previewScreen() {
+    var LF = window.C2C_LEGAL_FUNNEL;
+    var which = new URLSearchParams(window.location.search).get("preview");
+    if (!which || !LF || !LF.isPreviewHost(window.location.hostname)) return;
+    S = freshState();
+    S.startedAt = Date.now();
+    if (which === "begin") { go("begin", null, { replace: true }); return; }
+    if (which === "results") {
+      S.answers = { accidentType: "car", firstName: "Sam", lastName: "Sample", dob: "1990-04-12", state: "FL", accidentAge: "1_3m", claimStatus: "ongoing", circumstance: "rear_end", fault: "other_party", injured: "yes", treatment: "yes_immediate", attorney: "looking" };
+      S.result = { status: "accepted", leadId: "", dryRun: true, previewSample: true };
+      go("done", null, { replace: true }); // render() mounts the offer
+    }
+  })();
 })();

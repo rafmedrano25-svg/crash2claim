@@ -44,15 +44,14 @@ the menu below 1024px (was 768px) because five links don't fit on tablets, and
 Step *n* of 8 (13% → 100%). The on-screen back arrow and the phone's Back
 button both step back, keeping earlier answers.
 
-1. **Landing**: "Every accident has a story. What's your next step?" with
+1. **Landing**: "Could You Be Entitled to Compensation?" ("Compensation?" in coral) with
    **Check My Claim**.
-2. **Step 1, name**: "What's your name?" First and last name, then **Continue**.
-   Kept for the rest of the flow and used to personalize the final screen.
-3. **Step 2, state**: "Where did your accident happen?" Searchable dropdown
-   (50 states + DC), then **Continue**.
-4. **Steps 3–7**: accident date, fault, medical treatment, attorney
-   representation, accident type. Tapping an answer moves to the next question.
-5. **Step 8, final screen**, shown to **everyone**, whether or not an advertiser
+2. **Questions 1–11**: the shared questionnaire (`questionnaire.js`), identical
+   to Share Your Story: accident type, first + last name, date of birth (18+;
+   under 18 ends the flow), state (searchable, 50 states + DC), accident date,
+   claim status, what happened, fault, injured, medical treatment, attorney
+   representation. Tapping an answer card moves to the next question.
+3. **Question 12, final screen**, shown to **everyone**, whether or not an advertiser
    matches: "You're almost done!" / "Explore your settlement potential, [First
    Name]." / supporting copy. Phone (required) and email (required) only. The
    name isn't asked again, and there's no address, city, residential state or
@@ -79,11 +78,15 @@ means "any".
 | Demo | `demo: true` campaigns match only on deploy previews and localhost | |
 | Recipient | `advertiser.name` set (legal name) | |
 | State | `rules.states`, `rules.excludeStates` | `FL`, `DC`, … |
-| Accident age | `rules.accidentAges` | `under_30d 1_3m 3_6m 6_12m 1_2y over_2y` |
-| Fault | `rules.fault` | `no yes partial unsure` |
-| Treatment | `rules.treatment` | `hospital urgent_care doctor none_yet no_injury` |
-| Represented | `rules.represented` | `no yes` |
-| Accident type | `rules.accidentTypes` | `rear_end intersection head_on sideswipe rideshare truck motorcycle pedestrian other` |
+| Age | `rules.minAge` | `18` |
+| Accident type | `rules.accidentTypes` | `car truck motorcycle rideshare pedestrian_bicycle other` |
+| Accident age | `rules.accidentAges` | `under_30d 1_3m 3_6m 6_12m 1_2y over_2y unsure` |
+| Claim status | `rules.claimStatus` | `ongoing settled not_filed denied unsure` |
+| What happened | `rules.circumstances` | `rear_end intersection head_on sideswipe hit_and_run single_vehicle other` |
+| Fault | `rules.fault` | `other_party me both undetermined unsure` |
+| Injured | `rules.injured` | `yes no unsure` |
+| Treatment | `rules.treatment` | `yes_immediate yes_later planning no prefer_not` |
+| Attorney | `rules.attorney` | `looking not_searching switching represented settled` (unrepresented = `looking`, `not_searching`) |
 | Caps | `caps.daily`, `caps.monthly` (accepted leads) | number or null |
 
 Eligible campaigns are tried by `priority`, highest first (ties keep file
@@ -110,10 +113,13 @@ file ships with an inactive example (`example-direct-post`):
   subId: "claim-calculator",
   rules: {
     states: ["FL"],
+    minAge: 18,
     accidentAges: ["under_30d", "1_3m", "3_6m", "6_12m"],
-    fault: ["no", "partial"],
-    treatment: ["hospital", "urgent_care", "doctor"],
-    represented: ["no"],
+    claimStatus: ["ongoing"],
+    injured: ["yes"],
+    attorney: ["looking", "not_searching"],
+    fault: ["other_party", "both"],
+    treatment: ["yes_immediate", "yes_later"],
     accidentTypes: [],                    // any
   },
   caps: { daily: 25, monthly: 400 },
@@ -143,8 +149,9 @@ are left out. Available sources:
 lead.id  lead.submittedAt  lead.test  lead.source
 campaign.key  campaign.campaignId  campaign.sourceId  campaign.subId  campaign.advertiserId
 contact.firstName  contact.lastName  contact.phone (10 digits)  contact.email
-answers.accidentAge  answers.state  answers.fault  answers.treatment
-answers.represented  answers.accidentType
+answers.accidentType  answers.dob  answers.state  answers.accidentAge
+answers.claimStatus  answers.circumstance  answers.circumstanceDetails
+answers.fault  answers.injured  answers.treatment  answers.attorney
 consent.text  consent.version  consent.timestamp
 consent.pageUrl  consent.trustedformCertUrl
 attribution.utm_source … utm_term  subid  subid2  gclid  fbclid  msclkid  ttclid
@@ -207,7 +214,7 @@ The browser sends `claim-submit` this (also synthetic):
 ```json
 {
   "submissionId": "6f1c2a9e-4b7d-4e21-9a3f-0c8d5e7b1a24",
-  "answers": { "state": "FL", "accidentAge": "3_6m", "fault": "no", "treatment": "hospital", "represented": "no", "accidentType": "rear_end" },
+  "answers": { "accidentType": "car", "dob": "1990-04-12", "state": "FL", "accidentAge": "3_6m", "claimStatus": "ongoing", "circumstance": "rear_end", "fault": "other_party", "injured": "yes", "treatment": "yes_immediate", "attorney": "looking" },
   "contact": { "firstName": "John", "lastName": "Synthetic", "phone": "3055550123", "email": "synthetic@example.com" },
   "consent": { "agreed": true, "version": "claim-consent-v2", "text": "<exact text from claim/consent.js>", "checkedAt": "2026-12-16T15:03:58.112Z" },
   "pageUrl": "https://deploy-preview-14--crash2claim.netlify.app/tools/claim-calculator?utm_source=test",
@@ -408,15 +415,18 @@ inquiry, columns as in `_claim/records.js` (`COLUMNS`). Nothing else stores
 them: not Netlify logs (lead ID only), analytics or the browser.
 
 Each row: `received_at` (submission date/time, UTC), `lead_id`, `status`,
-`test_lead` (`LIVE`/`TEST`), first and last name, phone, email, the six
+`test_lead` (`LIVE`/`TEST`), first and last name, phone, email, the
 answers (`accident_state`, `accident_age`, `fault`, `treatment`,
-`represented`, `accident_type`), `consent_version`, `consent_text` (exact
+`represented` = unrepresented / represented / settled, `accident_type`), `consent_version`, `consent_text` (exact
 words shown), `consent_scope`, `consent_checked_at` (when the box was
 ticked), `submission_url`, `referrer`, `trustedform_cert_url`,
 `eligible_campaign`, `distribution`, `delete_after`, then UTM and campaign
 attribution (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`,
 `utm_term`, `subid`, `subid2`, `fbclid`, `gclid`, `msclkid`, `ttclid`,
-`campaign_id`, `source_id`, `sub1`–`sub5`).
+`campaign_id`, `source_id`, `sub1`–`sub5`), then (appended for the shared
+questionnaire) `date_of_birth`, `claim_status`, `accident_circumstance`,
+`accident_details`, `injured`, `attorney_answer`, `attorney_search_intent`,
+`potential_legal_candidate`, `qualification_version`.
 
 * **Access**: sign in to the Google account that owns the sheet. Only that
   account and the service account should have access. Turn on 2-Step

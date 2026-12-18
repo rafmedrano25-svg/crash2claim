@@ -25,7 +25,11 @@ function ev(body, headers) {
   ipN++;
   return { httpMethod: "POST", headers: Object.assign({}, HOST, { "x-nf-client-connection-ip": "198.51.100." + (ipN % 250), "user-agent": "test" }, headers || {}), body: JSON.stringify(body) };
 }
-const ANSWERS = { state: "FL", accidentAge: "3_6m", fault: "no", treatment: "hospital", represented: "no", accidentType: "rear_end" };
+const Q = require("../questionnaire.js");
+const ANSWERS = {
+  accidentType: "car", dob: "1990-04-12", state: "FL", accidentAge: "3_6m", claimStatus: "ongoing", circumstance: "rear_end",
+  fault: "other_party", injured: "yes", treatment: "yes_immediate", attorney: "looking",
+};
 let n = 0;
 function uuid() { n++; return "00000000-0000-4000-8000-" + String(n).padStart(12, "0"); }
 function body(over) {
@@ -66,9 +70,10 @@ function liveCampaign(over) {
 }
 
 // ---------------- config ----------------
-test("flow order: state first, then date, fault, treatment, representation, type", () => {
-  assert.deepStrictEqual(CLAIM.questions.map((q) => q.id), ["state", "accidentAge", "fault", "treatment", "represented", "accidentType"]);
-  assert.strictEqual(CLAIM.question("state").title, "Where did your accident happen?");
+test("flow order: the shared questionnaire (same as Share Your Story), name sent as contact", () => {
+  assert.deepStrictEqual(CLAIM.questions.map((q) => q.id), ["accidentType", "dob", "state", "accidentAge", "claimStatus", "circumstance", "fault", "injured", "treatment", "attorney"]);
+  assert.deepStrictEqual(Q.CORE.map((q) => q.id), ["accidentType", "name"].concat(CLAIM.questions.map((q) => q.id).slice(1)));
+  assert.strictEqual(CLAIM.question("state").title, "What state did the accident happen in?");
   assert.strictEqual(CLAIM.optionValues("state").length, 51, "50 states + DC");
 });
 test("consent: first-party only, opt-out and rates disclosures present; only the live version approved", () => {
@@ -98,12 +103,17 @@ test("validateAnswers accepts configured options only", () => {
   assert.ok(!engine.validateAnswers(ANSWERS).error);
   assert.strictEqual(engine.validateAnswers(Object.assign({}, ANSWERS, { state: "ZZ" })).error, "invalid_state");
   assert.strictEqual(engine.validateAnswers(Object.assign({}, ANSWERS, { fault: "maybe" })).error, "invalid_fault");
+  assert.strictEqual(engine.validateAnswers(Object.assign({}, ANSWERS, { dob: "2015-01-01" })).error, "invalid_dob", "under 18");
+  assert.strictEqual(engine.validateAnswers(Object.assign({}, ANSWERS, { dob: "1990-02-30" })).error, "invalid_dob");
+  assert.strictEqual(engine.validateAnswers(Object.assign({}, ANSWERS, { circumstanceDetails: "x" })).answers.circumstanceDetails, "", "details only with Other");
+  assert.strictEqual(engine.validateAnswers(Object.assign({}, ANSWERS, { circumstance: "other", circumstanceDetails: " Parked " })).answers.circumstanceDetails, "Parked");
 });
 test("rules: states, exclusions, answer lists, caps, inactive, demo gating, priority", () => {
-  const c = liveCampaign({ rules: { states: ["FL"], represented: ["no"] }, caps: { daily: 2, monthly: 10 } });
+  const c = liveCampaign({ rules: { states: ["FL"], attorney: ["looking", "not_searching"], minAge: 18 }, caps: { daily: 2, monthly: 10 } });
   assert.deepStrictEqual(engine.reasons(c, ANSWERS, {}), []);
   assert.deepStrictEqual(engine.reasons(c, Object.assign({}, ANSWERS, { state: "TX" }), {}), ["state"]);
-  assert.ok(engine.reasons(c, Object.assign({}, ANSWERS, { represented: "yes" }), {}).includes("represented"));
+  assert.ok(engine.reasons(c, Object.assign({}, ANSWERS, { attorney: "represented" }), {}).includes("attorney"));
+  assert.ok(engine.reasons(c, Object.assign({}, ANSWERS, { dob: "" }), {}).includes("age"));
   assert.deepStrictEqual(engine.reasons(liveCampaign({ rules: { excludeStates: ["FL"] } }), ANSWERS, {}), ["state_excluded"]);
   assert.ok(engine.reasons(c, ANSWERS, { counts: () => ({ day: 2, month: 2 }) }).includes("daily_cap"));
   assert.ok(engine.reasons(c, ANSWERS, { counts: () => ({ day: 0, month: 10 }) }).includes("monthly_cap"));
@@ -127,7 +137,7 @@ test("production, collection off: 503 collection_disabled (never a false 'receiv
   assert.strictEqual(r.statusCode, 503); assert.strictEqual(parse(r).status, "collection_disabled");
 });
 test("not blocked when no advertiser matches (e.g. already represented)", async () => {
-  const d = parse(await submit.handler(ev(body({ answers: Object.assign({}, ANSWERS, { represented: "yes" }) }))));
+  const d = parse(await submit.handler(ev(body({ answers: Object.assign({}, ANSWERS, { attorney: "represented" }) }))));
   assert.strictEqual(d.status, "accepted");
 });
 test("collection gates: production host, switch, approved consent and records sheet all required", () => {
@@ -191,7 +201,11 @@ test("collecting: ONE record holds answers, contact and consent evidence", () =>
   assert.deepStrictEqual(Object.keys(row).filter((k) => !records.COLUMNS.includes(k)), [], "row has a column the sheet doesn't");
   assert.strictEqual(row.first_name, "Testy"); assert.strictEqual(row.last_name, "Synthetic");
   assert.strictEqual(row.phone, b.contact.phone); assert.strictEqual(row.email, "synthetic@example.com");
-  assert.strictEqual(row.accident_state, "FL"); assert.strictEqual(row.fault, "no"); assert.strictEqual(row.accident_type, "rear_end");
+  assert.strictEqual(row.accident_state, "FL"); assert.strictEqual(row.fault, "other_party"); assert.strictEqual(row.accident_type, "car");
+  assert.strictEqual(row.represented, "unrepresented"); assert.strictEqual(row.attorney_answer, "looking"); assert.strictEqual(row.attorney_search_intent, "looking");
+  assert.strictEqual(row.date_of_birth, "1990-04-12"); assert.strictEqual(row.claim_status, "ongoing"); assert.strictEqual(row.accident_circumstance, "rear_end");
+  assert.strictEqual(row.injured, "yes"); assert.strictEqual(row.potential_legal_candidate, "yes"); assert.strictEqual(row.qualification_version, Q.VERSION);
+  assert.deepStrictEqual(records.COLUMNS.slice(0, 24).concat(records.ATTRIBUTION_KEYS).length, records.COLUMNS.indexOf("date_of_birth"), "new columns appended after the existing ones");
   assert.strictEqual(row.consent_text, CONSENT.text(CONSENT.current)); assert.strictEqual(row.consent_version, CONSENT.current);
   assert.strictEqual(row.consent_scope, "first_party_calls_texts"); assert.ok(row.consent_checked_at);
   assert.strictEqual(row.utm_source, "test"); assert.strictEqual(row.sub1, "abc"); assert.ok(!("evil" in row));

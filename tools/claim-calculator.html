@@ -21,7 +21,9 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="preload" href="/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles-site.css?v=20261216-1">
-<link rel="stylesheet" href="/claim/claim.css?v=20261216-2">
+<link rel="stylesheet" href="/claim/claim.css?v=20261218-2">
+<link rel="stylesheet" href="/styles-questionnaire.css?v=20261218-1">
+<link rel="stylesheet" href="/styles-legal.css?v=20261217-5">
 </head>
 <body class="ui-page cc-page" data-page="tool-claim-calculator">
 <a class="ui-skip" href="#main">Skip to content</a>
@@ -51,10 +53,18 @@
       <div class="cc-screen" data-screen="landing">
         <section class="cc-hero" aria-labelledby="cc-h1">
           <p class="cc-eyebrow">Free Claim Calculator</p>
-          <h1 class="cc-hero-h" id="cc-h1">Every accident has a story. What&rsquo;s your next step?</h1>
-          <p class="cc-hero-sub">Answer a few simple questions to explore whether an attorney may be able to help with your accident claim.</p>
+          <h1 class="cc-hero-h" id="cc-h1">Could You Be Entitled to <span class="cc-hl">Compensation?</span></h1>
+          <p class="cc-hero-sub">Answer a few simple questions about your accident to explore your legal options and see if you may qualify for a free case review.</p>
           <button class="cc-cta" type="button" data-action="start" disabled>Check My Claim <span aria-hidden="true">&rarr;</span></button>
           <p class="cc-time"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Takes about 60 seconds</p>
+          <!-- Animated example counter (claim/app.js). Example figures only:
+               not an estimate, a past result or a guaranteed amount. -->
+          <figure class="cc-tally">
+            <p class="cc-tally-tag">Example only</p>
+            <p class="cc-tally-num" aria-hidden="true"><span data-tally>$27,500</span></p>
+            <span class="cc-tally-bar" aria-hidden="true"><span data-tally-bar></span></span>
+            <figcaption class="cc-tally-cap">Illustrative figures only. Not an estimate, a past settlement or a guaranteed amount.</figcaption>
+          </figure>
         </section>
         <ul class="cc-features">
           <li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l7 2.8v5.6c0 4.3-2.9 7.8-7 9.2-4.1-1.4-7-4.9-7-9.2V6z"/><path d="M9 12l2 2 4-4"/></svg>Private information</li>
@@ -124,8 +134,11 @@
 <script src="/site.js?v=20261216-2"></script>
 <!-- /build:scripts -->
 <script src="/attribution.js?v=20260822-1"></script>
-<script src="/claim/claim.config.js?v=20261216-2"></script>
+<script src="/questionnaire.js?v=20261217-1"></script>
+<script src="/claim/claim.config.js?v=20261217-1"></script>
 <script src="/claim/consent.js?v=20261216-3"></script>
-<script src="/claim/app.js?v=20261216-3"></script>
+<script src="/legal-funnel.config.js?v=20261217-5"></script>
+<script src="/legal-call.js?v=20261217-5"></script>
+<script src="/claim/app.js?v=20261218-1"></script>
 </body>
 </html>

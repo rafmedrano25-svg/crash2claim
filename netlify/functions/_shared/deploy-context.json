@@ -1,0 +1,4 @@
+{
+  "context": "",
+  "note": "Rewritten by tools/build.js on every Netlify build with Netlify's CONTEXT (production, deploy-preview, branch-deploy). Empty here: local runs and tests fall back to the request host."
+}
