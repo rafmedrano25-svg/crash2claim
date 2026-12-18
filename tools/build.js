@@ -16,7 +16,7 @@
  * 3. sitemap.xml (live stories + public pages only)
  * 4. Shared blocks in hand-written pages, between markers:
  *      <!-- build:NAME [arg] --> ... <!-- /build:NAME -->
- *    header, footer, chips, cards, topics, guides, cta,
+ *    header, footer, chips, cards, topics, home-topics, guides, cta,
  *    newsletter <variant> <form-id>, partner-cta <partner>,
  *    related <guide>
  *
@@ -29,6 +29,7 @@ const fs = require("fs");
 const path = require("path");
 const SITE = require("../site.config.js");
 const PARTNERS = require("../partners.config.js");
+const TOPICS = require("../topics.config.js");
 const UI = require("../story-cards.js");
 const { resolveStatus } = require("./story-status.js");
 const ARTICLE = require("./story-article.js");
@@ -213,6 +214,40 @@ function chips() {
     '<button type="button" class="ui-chip" data-topic="" aria-pressed="true">All Stories</button>' +
     UI.usedCategories().map((c) => `<button type="button" class="ui-chip" data-topic="${esc(c.key)}" aria-pressed="false">${esc(c.label)}</button>`).join("")
   );
+}
+
+// Explore by Topic (homepage): topics.config.js. Only topics with a
+// destination are shown; a story-filter topic also needs a story in
+// its category. Every link must resolve to a real page (and #anchor).
+function topicTarget(href) {
+  const [pathPart, hash] = href.split("#");
+  const route = pathPart.split("?")[0].replace(/^\//, "");
+  const candidates = route === "" ? ["index.html"] : [`${route}.html`, `${route}/index.html`];
+  const file = candidates.map((f) => path.join(ROOT, f)).find((f) => fs.existsSync(f));
+  if (!file) throw new Error(`topics.config.js: no page for ${href}`);
+  if (hash && !new RegExp(`id="${hash}"`).test(fs.readFileSync(file, "utf8"))) {
+    throw new Error(`topics.config.js: ${href} has no #${hash} on the page`);
+  }
+}
+
+function visibleTopics() {
+  const keys = new Set();
+  return TOPICS.filter((t) => {
+    if (!/^[a-z0-9-]+$/.test(t.key) || keys.has(t.key)) throw new Error(`topics.config.js: bad or duplicate key "${t.key}"`);
+    keys.add(t.key);
+    if (t.category && !UI.category(t.category)) throw new Error(`topics.config.js: unknown category "${t.category}"`);
+    if (!t.href) return false;
+    if (!t.href.startsWith("/")) throw new Error(`topics.config.js: ${t.key} must link to a page on this site`);
+    topicTarget(t.href);
+    if (t.homepage === false) return false;
+    return !t.category || UI.countFor(t.category) > 0;
+  });
+}
+
+function homeTopics() {
+  return visibleTopics().map((t) => `<li><a class="hp-topic" href="${esc(t.href)}" data-track="topic_click" data-track-value="${esc(t.key)}">
+          <svg class="hp-topic-icon" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t.icon}</svg>
+          <span>${esc(t.label)}</span><span class="hp-arrow" aria-hidden="true">&rarr;</span></a></li>`).join("\n        ");
 }
 
 function cards(list) {
@@ -467,6 +502,7 @@ function block(name, arg) {
     case "chips": return chips();
     case "cards": return cards(UI.sortStories(LIB.stories, "recent").slice(0, a1 ? Number(a1) : undefined));
     case "topics": return UI.usedCategories().map((c) => UI.topicCard(c, UI.countFor(c.key))).join("\n        ");
+    case "home-topics": return homeTopics();
     case "guides": return guides();
     case "cta": return ctaBlock();
     case "newsletter": return newsletter(a1, a2);
