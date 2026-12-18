@@ -29,7 +29,7 @@
  *   state        U.S. state.
  *   title        Headline (card, page <h1>).
  *   accidentType Short label shown above the headline.
- *   categories   Keys from CATEGORIES. Only add a category the
+ *   categories   Keys from CATEGORIES (one or more). Only add a category the
  *                interview actually covers.
  *   youtubeId    The 11-character YouTube video ID.
  *   publishDate  "YYYY-MM-DD" the video is scheduled to go public, or
@@ -71,15 +71,24 @@
 (function (root) {
   "use strict";
 
-  // Category keys are used in URLs (/?topic=<key>). A category only
-  // appears (filter chip, topic card) once a published story uses it.
+  // ACCIDENT TYPES: the story filter chips (homepage, /stories) and
+  // the tags on each story page, in this display order. Keys are used
+  // in URLs (/?topic=<key>). A category only appears once a published
+  // story uses it, so types with no stories yet stay hidden and switch
+  // on automatically when a story with that key is added below.
   // "guide" links a category to a resource page (internal linking).
+  // Educational topics (insurance claims, legal process, ...) are NOT
+  // categories: they live in topics.config.js (Explore by Topic).
   var CATEGORIES = [
     { key: "rear-end", label: "Rear-End", topic: "Rear-End Collisions", icon: "rear", guide: "legal" },
+    { key: "t-bone", label: "T-Bone", topic: "T-Bone Collisions", icon: "car", guide: "legal" },
+    { key: "head-on", label: "Head-On", topic: "Head-On Collisions", icon: "car", guide: "legal" },
+    { key: "hit-and-run", label: "Hit & Run", topic: "Hit & Run", icon: "car", guide: "auto-insurance" },
     { key: "weather-related", label: "Weather Related", topic: "Weather & Road Conditions", icon: "weather", guide: "auto-insurance" },
-    { key: "insurance", label: "Insurance", topic: "Insurance & Claims", icon: "insurance", guide: "auto-insurance" },
     { key: "total-loss", label: "Total Loss", topic: "Total Loss & Repairs", icon: "car", guide: "auto-insurance" },
-    { key: "recovery", label: "Recovery", topic: "Injury & Recovery", icon: "recovery", guide: "legal" },
+    { key: "distracted-driving", label: "Distracted Driving", topic: "Distracted Driving", icon: "car", guide: "legal" },
+    { key: "multi-vehicle", label: "Multi-Vehicle", topic: "Multi-Vehicle Crashes", icon: "car", guide: "legal" },
+    { key: "motorcycle", label: "Motorcycle", topic: "Motorcycle Accidents", icon: "car", guide: "legal" },
   ];
 
   var STORIES = [
@@ -89,7 +98,7 @@
       state: "Illinois",
       title: "Car Totaled After Minor Damage",
       accidentType: "Total loss",
-      categories: ["total-loss"],
+      categories: ["weather-related", "total-loss"],
       youtubeId: "iTfU25ix7K8",
       publishDate: "2026-12-16",
       duration: "4:02",
@@ -114,7 +123,7 @@
       state: "Wisconsin",
       title: "I Hydroplaned Into a Telephone Pole",
       accidentType: "Weather related",
-      categories: ["weather-related"],
+      categories: ["weather-related", "total-loss"],
       youtubeId: "goRcD27cXiE",
       publishDate: null,
       duration: "4:43",
