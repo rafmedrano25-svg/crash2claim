@@ -123,9 +123,18 @@
   border-bottom: 1px solid var(--line);
 }
 .hp-topics-title { flex: none; margin: 0; }
-.hp-topics-list { list-style: none; margin: 0; padding: 0; display: flex; flex: 1; justify-content: space-between; }
-.hp-topics-list li { display: flex; flex: 1 1 auto; justify-content: center; padding: 0 10px; }
-.hp-topics-list li + li { border-left: 1px solid var(--line); }
+/* Four topics in one even row; thin separators between them (and
+   between the rows of the 2x2 mobile grid) are box-shadows clipped at
+   the outer edges. */
+.hp-topics-list {
+  list-style: none; margin: 0; padding: 0; flex: 1;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  clip-path: inset(0);
+}
+.hp-topics-list li {
+  display: flex; align-items: center; justify-content: center; padding: 2px 12px;
+  box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line);
+}
 .hp-topic {
   display: inline-flex;
   align-items: center;
@@ -136,8 +145,19 @@
   font-weight: 500;
   color: var(--ink);
   text-decoration: none;
-  white-space: nowrap;
 }
+/* Long labels may wrap inside the four-column grid on narrow screens. */
+@media (min-width: 861px) { .hp-topic { line-height: 1.3; } }
+@media (min-width: 1025px) {
+  .hp-topics-list li, .hp-topics-list li:first-child { padding: 2px 6px; }
+  .hp-topic { gap: 9px; font-size: 15px; }
+}
+@media (min-width: 1366px) {
+  .hp-topics { gap: 20px; }
+  .hp-topic { white-space: nowrap; }
+}
+@media (min-width: 1600px) { .hp-topic { font-size: 16px; } }
+.hp-topic:focus-visible { outline: 3px solid var(--coral); outline-offset: -1px; }
 .hp-topic-icon { flex: none; width: 32px; height: 24px; color: var(--hero-navy); }
 .hp-arrow { color: var(--ink); transition: transform 0.15s ease; }
 .hp-topic:hover span:first-of-type { text-decoration: underline; text-underline-offset: 3px; }
@@ -190,9 +210,11 @@
   scroll-margin-top: 80px;
 }
 .hp-accent { display: block; width: 54px; height: 6px; border-radius: 3px; background: var(--coral); }
-.hp-about-title { margin: 18px 0 0; font-size: clamp(30px, 3.6vw, 42px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.hp-about-title { margin: 16px 0 0; font-size: clamp(36px, 4.4vw, 52px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
 .hp-about-title span { color: var(--coral); }
-.hp-about-copy p { margin-top: 14px; font-size: 16.5px; line-height: 1.55; color: #1f2b3a; }
+.hp-about-copy p { margin-top: 14px; font-size: 17.5px; line-height: 1.6; color: #1f2b3a; }
+.hp-about-copy .hp-about-close { margin-top: 18px; font-size: 19px; font-weight: 700; line-height: 1.45; letter-spacing: -0.01em; color: var(--ink); }
+.hp-about-close span { color: var(--coral); }
 .hp-about-img { width: 100%; height: auto; aspect-ratio: 1.75 / 1; object-fit: cover; object-position: 62% 50%; border-radius: 14px; }
 
 /* ---------- Follow Us ---------- */
@@ -231,12 +253,71 @@
 .hp-cta-btn { min-height: 50px; padding: 0 30px; font-size: 19px; font-weight: 700; border-radius: 10px; }
 
 /* =================================================================
+   Wide desktop (above 1024px only; tablet and mobile are unchanged)
+   -----------------------------------------------------------------
+   The homepage, including its header and footer, spans about 95% of
+   the window, capped for ultrawide screens. The split hero keeps its
+   50/50 panels but grows wider rather than taller.
+   ================================================================= */
+@media (min-width: 1025px) {
+  body[data-page="home"] .ui-wrap { width: 95%; max-width: 1760px; padding-left: 0; padding-right: 0; }
+
+  .hp .hp-grid { gap: 16px; }
+
+  /* Photo column a little wider than the copy, centred beside it. */
+  .hp-about { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 40px; padding: 32px 36px; }
+}
+/* Wide panels: from 1280px the hero grows wider rather than taller
+   (about 2:1, as in the reference mockup). Below that the panels keep
+   their original proportions. */
+@media (min-width: 1280px) {
+  /* About 2:1 (as wide panels go), never shorter than 360px. */
+  .hp-panel { aspect-ratio: auto; height: clamp(360px, calc(23.75vw - 4px), 440px); }
+  .hp-panel--stories .hp-panel-img { object-position: 55% 72%; }
+  /* Repair photo: fitted to the panel's height and anchored right, so
+     the whole car stays beside the headline; only empty sky is
+     cropped. Its left edge fades into a backdrop sampled from the
+     photo's own sky, tree line and wet road. */
+  .hp-panel--repair {
+    background: linear-gradient(180deg, #c2ddfb 0%, #cbe3fc 30%, #c4dcf8 52%, #cde2f9 60%, #c2d5ed 63%, #a6b7cf 65%, #686d7b 67.5%, #7f828c 71%, #a2b2cc 76%, #b4c8e3 84%, #a9bedb 91%, #93a5bf 100%);
+  }
+  .hp-panel--repair .hp-panel-img {
+    top: auto; left: auto; right: 0; bottom: 0; width: auto; height: 100%; max-width: none; aspect-ratio: 1374 / 1145;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14%);
+    mask-image: linear-gradient(to right, transparent 0, #000 14%);
+  }
+
+}
+@media (min-width: 1440px) {
+  /* Comfortable line length: the copy column stops growing, the photo
+     takes the extra width. */
+  .hp-about { grid-template-columns: minmax(0, 700px) minmax(0, 1fr); gap: 48px; }
+  .hp-about-copy p { font-size: 18px; }
+}
+
+@media (min-width: 1600px) {
+  /* Wider panels leave room to show the car larger: crop empty sky
+     only (backdrop stops re-mapped to the photo at 130%). */
+  .hp-panel--repair {
+    background: linear-gradient(180deg, #c9e2fc 0%, #cbe3fc 9%, #c4dcf8 37.6%, #cde2f9 48%, #c2d5ed 51.9%, #a6b7cf 54.5%, #686d7b 57.8%, #7f828c 62.3%, #a2b2cc 68.8%, #b4c8e3 79.2%, #a9bedb 88.3%, #93a5bf 100%);
+  }
+  .hp-panel--repair .hp-panel-img { height: 130%; }
+}
+
+/* =================================================================
    Tablet
    ================================================================= */
-@media (max-width: 1023px) {
+/* The heading sits beside the four topics once all of them fit on one
+   line each (1366px and up); below that it sits above them. */
+@media (max-width: 1365px) {
   .hp-topics { flex-direction: column; align-items: stretch; gap: 8px; }
+}
+@media (max-width: 1024px) {
   .hp-topics-list li { justify-content: flex-start; }
   .hp-topics-list li:first-child { padding-left: 0; }
+}
+
+@media (max-width: 1023px) {
   .hp-topic { font-size: 15px; gap: 8px; }
   .hp-topic-icon { width: 28px; height: 22px; }
   .hp-guide-icon { width: 92px; margin-right: 18px; }
@@ -245,10 +326,11 @@
 }
 
 @media (max-width: 860px) {
-  .hp-topics-list { flex-direction: column; }
-  .hp-topics-list li { flex: none; padding: 0; }
-  .hp-topics-list li + li { border-left: 0; border-top: 1px solid var(--line); }
-  .hp-topic { width: 100%; padding: 12px 0; }
+  /* Symmetrical 2x2 grid. */
+  .hp-topics-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hp-topics-list li, .hp-topics-list li:first-child { padding: 0 0 0 14px; }
+  .hp-topics-list li:nth-child(odd) { padding: 0 14px 0 0; }
+  .hp-topic { width: 100%; min-height: 56px; padding: 10px 0; line-height: 1.3; }
   .hp-topic .hp-arrow { margin-left: auto; }
   .hp-about { grid-template-columns: 1fr; }
   .hp-guides { grid-template-columns: 1fr; gap: 12px; }
@@ -285,6 +367,10 @@
   .hp .hp-grid > li { scroll-snap-align: start; }
 
   .hp-topics { margin-top: 20px; padding: 10px 0 4px; }
+  .hp-topic { gap: 7px; font-size: 14.5px; }
+  .hp-topic-icon { width: 26px; height: 20px; }
+  .hp-topics-list li, .hp-topics-list li:first-child { padding-left: 10px; }
+  .hp-topics-list li:nth-child(odd) { padding: 0 10px 0 0; }
   .hp-section { margin-top: 22px; }
   .hp-guide { padding: 14px 16px 14px 0; }
   .hp-guide-icon { width: 76px; margin-right: 14px; }
@@ -294,7 +380,9 @@
   .hp-guide-more { font-size: 15px; }
 
   .hp-about { margin-top: 24px; padding: 20px 16px; gap: 18px; }
-  .hp-about-copy p { font-size: 16px; }
+  .hp-about-title { font-size: clamp(28px, 8vw, 34px); }
+  .hp-about-copy p { font-size: 16.5px; }
+  .hp-about-copy .hp-about-close { font-size: 17.5px; }
   .hp-about-img { aspect-ratio: 16 / 9; object-position: 70% 50%; }
 
   .hp-follow { padding: 8px 14px; gap: 12px; justify-content: space-between; }
@@ -322,6 +410,10 @@
   .hp-dots span.is-on { width: 18px; border-radius: 4px; background: var(--hero-navy); }
 }
 @media (min-width: 641px) { .hp-dots { display: none; } }
+
+@media (max-width: 380px) {
+  .hp-topic { font-size: 14px; }
+}
 
 @media (max-width: 360px) {
   .hp-follow-title { border-right: 0; padding-right: 0; }
