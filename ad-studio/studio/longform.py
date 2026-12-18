@@ -73,7 +73,7 @@ def build(cfg, vis):
         elif cfg.get("pause_after_cold_open") and i == 0:
             k += ce(cfg["pause_after_cold_open"])          # clean cut: a beat instead of the title card
     if cfg.get("end_card"):
-        k += ce(0.5)
+        k += ce(cfg["end_card"].get("gap", 0.5))
         n = ce(cfg["end_card"]["dur"])
         seq.append({"card": "end", "k0": k, "k1": k + n})
         total_k = k + n
@@ -510,7 +510,11 @@ def render(cfg_path, clean=False):
             last, n_in = "v1", n_in + 1
         intro = cfg.get("intro")
         if intro:                                    # Max split-screen opening over the cold open
-            D, X = intro["dur"], intro.get("dissolve", 0.6)
+            X = intro.get("dissolve", 0.6)
+            if intro.get("persist"):                 # panel stays on screen until the outro begins
+                D, X = next(s["t0"] for s in seq if s.get("card") == "end"), 0.0
+            else:
+                D = intro["dur"]
             nI = int(round(D * fps))
             mov = os.path.join(tmp, "intro.mov")
             p = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba",

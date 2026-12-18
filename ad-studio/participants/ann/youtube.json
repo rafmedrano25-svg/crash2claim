@@ -8,7 +8,8 @@
  "lower_third": null,
  "end_card": {
   "style": "max",
-  "dur": 7.0
+  "dur": 7.0,
+  "gap": 0.0
  },
  "tail": 0.0,
  "out": "output/ann/ANN_YOUTUBE_LONGFORM.mp4",
@@ -43,7 +44,8 @@
    "Hit by a Pickup",
    "With 4 Grandkids"
   ],
-  "_timing": "Split screen over the cold open, hard cut to full frame in the first sentence-end pause."
+  "_timing": "Max split-screen layout held for the whole interview; hard cut to the outro card.",
+  "persist": true
  },
  "clips": [
   {
