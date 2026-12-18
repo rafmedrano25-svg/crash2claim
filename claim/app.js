@@ -215,47 +215,43 @@
       '<div class="cc-links"><a class="cc-dark-btn" href="/resources/legal">Read our legal resources</a></div>';
   }
 
-  // The shared offer card (same as Share Your Story). Shown only where
-  // legal-funnel.config.js allows it (not crash2claim.com until
-  // approved), never for duplicates, only for potential legal
-  // candidates (questionnaire.js) and only when the server reports an
-  // active campaign for a Claim Calculator visitor in this state.
-  // "Yes" opens the click-to-call page; nothing is dialed or sent to
-  // an advertiser, and nothing goes to analytics.
+  // The shared offer card (same as Share Your Story). Shown where
+  // legal-funnel.config.js allows it, after an accepted request (never
+  // for duplicates), for potential legal candidates in a state that may
+  // see it (LF.offerEligible). Display does not depend on an active
+  // advertiser: the call page asks the server and shows "Phone
+  // consultations are currently unavailable" until one is approved.
+  // "Yes" opens the click-to-call page; nothing is dialed or sent to an
+  // advertiser, and nothing goes to analytics.
   function mountOffer() {
     var el = root.querySelector("#ccLegalOffer");
     var LF = window.C2C_LEGAL_FUNNEL;
     var r = S.result || {};
     if (!el || !LF || !window.C2C_LEGAL_CALL || !LF.offerAllowed(window.location.hostname)) return;
-    if (r.status === "duplicate" || !QQ.classify(S.answers).qualified) return;
+    if (r.status === "duplicate" || !LF.offerEligible(QQ, S.answers)) return;
     var state = S.answers.state || "";
-    var ev = function (name, campaign) {
+    var token = typeof r.routeToken === "string" ? r.routeToken : "";
+    var ev = function (name) {
       try {
         fetch(LF.eventsEndpoint, {
           method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
-          body: JSON.stringify({ event: name, test: isTest, page: "claim-calculator", source: LF.sources.claim, applicant_id: r.leadId || "", attribution: attribution(), campaign_id: campaign.id, demo: !!campaign.demo }),
+          body: JSON.stringify({ event: name, test: isTest, page: "claim-calculator", source: LF.sources.claim, applicant_id: r.leadId || "", attribution: attribution() }),
         }).catch(function () {});
       } catch (e) {}
     };
-    var token = typeof r.routeToken === "string" ? r.routeToken : "";
-    window.C2C_LEGAL_CALL.route({ source: LF.sources.claim, state: state, candidate: true, token: token }).then(function (route) {
-      if (!route || !route.available || !route.campaign || S.screen !== "done") return;
-      var c = route.campaign;
-      ev("legal_offer_displayed", c);
-      window.C2C_LEGAL_CALL.offer(el, {
-        funnel: "claim",
-        route: route,
-        onYes: function () {
-          ev("legal_offer_selected", c);
-          // Context for the call page, kept in this tab only (never in
-          // the URL): the server's eligibility pass and the state.
-          try {
-            sessionStorage.setItem(LF.contextKey, JSON.stringify({ source: LF.sources.claim, state: state, token: token, at: Date.now() }));
-          } catch (e) {}
-          window.location.href = LF.legalPagePath + "?from=claim";
-        },
-        onNo: function () { ev("legal_offer_declined", c); },
-      });
+    ev("legal_offer_displayed");
+    window.C2C_LEGAL_CALL.offer(el, {
+      funnel: "claim",
+      onYes: function () {
+        ev("legal_offer_selected");
+        // Context for the call page, kept in this tab only (never in
+        // the URL): the server's eligibility pass and the state.
+        try {
+          sessionStorage.setItem(LF.contextKey, JSON.stringify({ source: LF.sources.claim, state: state, token: token, at: Date.now() }));
+        } catch (e) {}
+        window.location.href = LF.legalPagePath + "?from=claim";
+      },
+      onNo: function () { ev("legal_offer_declined"); },
     });
   }
 
@@ -515,7 +511,7 @@
     S.startedAt = Date.now();
     if (which === "begin") { go("begin", null, { replace: true }); return; }
     if (which === "results") {
-      S.answers = { accidentType: "car", firstName: "Sam", lastName: "Sample", dob: "1990-04-12", state: "FL", accidentAge: "1_3m", claimStatus: "ongoing", circumstance: "rear_end", fault: "other_party", injured: "yes", treatment: "yes_immediate", attorney: "looking" };
+      S.answers = { accidentType: "car", firstName: "Sam", lastName: "Sample", dob: "1990-04-12", state: "GA", accidentAge: "1_3m", claimStatus: "ongoing", circumstance: "rear_end", fault: "other_party", injured: "yes", treatment: "yes_immediate", attorney: "looking" };
       S.result = { status: "accepted", leadId: "", dryRun: true, previewSample: true };
       go("done", null, { replace: true }); // render() mounts the offer
     }

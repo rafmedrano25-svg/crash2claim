@@ -426,12 +426,32 @@ test("consent record: timestamp, version, verbatim text, source and recipient fr
 });
 
 // ---------------- browser config ----------------
-test("offer + notice: off on crash2claim.com, on for previews (offerMode preview)", () => {
-  assert.strictEqual(LF.offerMode, "preview");
-  assert.strictEqual(LF.offerAllowed("crash2claim.com"), false);
-  assert.strictEqual(LF.offerAllowed("www.crash2claim.com"), false);
-  assert.strictEqual(LF.offerAllowed("deploy-preview-18--crash2claim.netlify.app"), true);
-  assert.strictEqual(LF.offerAllowed("localhost"), true);
+test("offer display is live everywhere and decoupled from commercial routing", () => {
+  assert.strictEqual(LF.offerMode, "live");
+  ["crash2claim.com", "www.crash2claim.com", "deploy-preview-18--crash2claim.netlify.app", "localhost"].forEach((h) => assert.strictEqual(LF.offerAllowed(h), true, h));
+  // Display eligibility = shared qualification rules + excluded states.
+  assert.strictEqual(LF.offerEligible(Q, codes({ state: "GA" })), true);
+  assert.strictEqual(LF.offerEligible(Q, codes({ state: "Georgia" })), true, "state name");
+  assert.strictEqual(LF.offerEligible(Q, codes({ state: "FL" })), false, "Florida excluded");
+  assert.strictEqual(LF.offerEligible(Q, codes({ state: "New York" })), false, "New York excluded");
+  assert.strictEqual(LF.offerEligible(Q, codes({ state: "GA", attorney: "represented" })), false);
+  assert.strictEqual(LF.offerEligible(Q, codes({ state: "GA", injured: "no" })), false);
+  assert.strictEqual(LF.offerEligible(Q, codes({ state: "GA", claimStatus: "not_filed" })), false);
+  // Routing is still off: production returns no campaign.
+  assert.strictEqual(CAMPAIGNS.routingEnabled, false);
+  assert.deepStrictEqual(CAMPAIGNS.approvedStates, []);
+  const app = read("apply-app.js"), claimApp = read("claim/app.js");
+  assert(/LF\.offerEligible\(Q, STATE\.answers\)/.test(app) && /LF\.offerEligible\(QQ, S\.answers\)/.test(claimApp));
+  assert(!/route\.available/.test(app) && !/route\.available/.test(claimApp), "offer display never waits for an advertiser");
+});
+test("call page without an advertiser: full design, disabled button, no number or advertiser", () => {
+  const call = read("legal-call.js");
+  const m = call.match(/function unavailableHtml[\s\S]*?\n  \}\n/)[0];
+  assert(/Connect With an <span class="lc-hl">Attorney<\/span>/.test(m) && /imageHtml\(\{\}\)/.test(m));
+  assert(/<button[^>]*lc-call--off[^>]*disabled/.test(m), "disabled button, not a tel: link");
+  assert(!/tel:|lc-avail|lc-call-num|adv\.name|c\.advertiser|lcConsent/.test(m), "no number, availability or advertiser");
+  assert.strictEqual(LF.unavailableText, "Phone consultations are currently unavailable.");
+  assert(/whenUnavailable = "placeholder"/.test(read("legal-options.html")));
 });
 
 // ---------------- deploy context (preview detection) ----------------

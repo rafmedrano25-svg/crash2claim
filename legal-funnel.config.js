@@ -6,11 +6,18 @@
  *   "off"      nowhere
  *   "preview"  deploy previews and localhost only (NOT crash2claim.com)
  *   "live"     everywhere, including crash2claim.com
- * Keep "preview" until the privacy disclosures and the legal review
- * are approved. Even in "live", the offer only appears when the
- * applicant is a potential legal candidate (questionnaire.js)
- * AND an active, approved campaign accepts them (server-side,
- * netlify/functions/_legal/campaigns.js).
+ *
+ * DISPLAY IS SEPARATE FROM COMMERCIAL ROUTING. Where offerMode allows
+ * it, the offer card appears after an accepted submission for every
+ * potential legal candidate (questionnaire.js) whose accident state is
+ * not in displayExcludeStates, whether or not an advertiser is active.
+ * "Yes" opens /legal-options. The advertiser, its tracking number and
+ * the call button come ONLY from the server (legal-route), which stays
+ * disabled until advertiser and compliance approval
+ * (netlify/functions/_legal/campaigns.js). Until then the call page
+ * shows the design with a disabled call button and
+ * "Phone consultations are currently unavailable." No number, no
+ * advertiser, no availability indicator, nothing sent, no call.
  *
  * Nothing in this funnel is sent to Google Analytics, GTM or Meta:
  * tracking goes only to the first-party funnel-event function.
@@ -20,7 +27,11 @@
   "use strict";
 
   var CFG = {
-    offerMode: "preview",
+    offerMode: "live",
+    // Never shown the offer (same as the commercial hard block in
+    // netlify/functions/_legal/engine.js).
+    displayExcludeStates: ["FL", "NY"],
+    unavailableText: "Phone consultations are currently unavailable.",
     legalPagePath: "/legal-options",
     routeEndpoint: "/.netlify/functions/legal-route",
     eventsEndpoint: "/.netlify/functions/funnel-event",
@@ -104,6 +115,15 @@
       version: "lc-call-v2",
       text: "I understand that this call connects me with Sample Participating Law Firm (Preview), an independent law firm that advertises with Crash2Claim and is not Crash2Claim. Crash2Claim may be paid a fixed advertising fee for this call, which does not depend on whether I hire this firm or on the outcome of any case. Calling does not create an attorney-client relationship, and I am not agreeing to receive marketing calls or texts.",
     },
+  };
+
+  // Whether a completed questionnaire may see the offer card: the
+  // shared qualification rules (questionnaire.js) plus the excluded
+  // states. Display only; it never releases a phone number.
+  CFG.offerEligible = function (Q, answers) {
+    if (!Q || !answers || !Q.classify(answers).qualified) return false;
+    var st = Q.codeFor ? Q.codeFor("state", answers.state) : String(answers.state || "");
+    return !!st && CFG.displayExcludeStates.indexOf(String(st).toUpperCase()) === -1;
   };
 
   CFG.offerAllowed = function (host) {

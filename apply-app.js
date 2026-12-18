@@ -152,7 +152,7 @@
   // submitted, tracked or recorded.
   // -----------------------------------------------------------------
   var PREVIEW_SAMPLE = {
-    accidentType: "car", firstName: "Sam", lastName: "Sample", dob: "1990-04-12", state: "FL",
+    accidentType: "car", firstName: "Sam", lastName: "Sample", dob: "1990-04-12", state: "GA",
     accidentAge: "1_3m", claimStatus: "ongoing", circumstance: "rear_end", fault: "other_party",
     injured: "yes", treatment: "yes_immediate", attorney: "looking", camera: "yes",
   };
@@ -440,38 +440,35 @@
   // -----------------------------------------------------------------
   // Optional legal resources card (after a successful submission)
   // -----------------------------------------------------------------
-  // Shown only when ALL are true: the offer is allowed on this host
-  // (legal-funnel.config.js), the applicant is a potential legal
-  // candidate (questionnaire.js) and the server reports an active
-  // route for a story referral in their state. Otherwise the
+  // Shown after an accepted, new application when the offer is allowed
+  // on this host (legal-funnel.config.js offerMode) and the applicant is
+  // a potential legal candidate in a state that may see it
+  // (LF.offerEligible). Display does not depend on an active advertiser:
+  // the call page asks the server and shows "Phone consultations are
+  // currently unavailable" until one is approved. Otherwise the
   // confirmation is all they see. Nothing about it goes to analytics.
   function maybeShowOffer() {
     if (!LF || !window.C2C_LEGAL_CALL || !LF.offerAllowed(window.location.hostname)) return;
-    if (!Q.classify(STATE.answers).qualified) return;
-    window.C2C_LEGAL_CALL.route({ source: LF.sources.story, state: STATE.answers.state, candidate: true, token: STATE.routeToken || "" })
-      .then(function (route) {
-        var el = document.getElementById("legalOffer");
-        if (!el || !route || !route.available || !route.campaign) return;
-        var c = route.campaign;
-        sendEvent("legal_offer_displayed", { campaign_id: c.id, demo: !!c.demo });
-        window.C2C_LEGAL_CALL.offer(el, {
-          funnel: "story",
-          route: route,
-          onYes: function () {
-            sendEvent("legal_offer_selected", { campaign_id: c.id, demo: !!c.demo });
-            // Context for the call page, kept in this tab only (never in
-            // the URL): source, the application reference and the state
-            // used for routing. Nothing here goes to any advertiser.
-            try {
-              sessionStorage.setItem(LF.contextKey, JSON.stringify({
-                source: LF.sources.story, applicant_id: STATE.applicantId, state: STATE.answers.state, candidate: true, token: STATE.routeToken || "", at: Date.now(),
-              }));
-            } catch (e) {}
-            window.location.href = LF.legalPagePath + "?from=story";
-          },
-          onNo: function () { sendEvent("legal_offer_declined", { campaign_id: c.id, demo: !!c.demo }); },
-        });
-      });
+    if (!LF.offerEligible(Q, STATE.answers)) return;
+    var el = document.getElementById("legalOffer");
+    if (!el) return;
+    sendEvent("legal_offer_displayed", {});
+    window.C2C_LEGAL_CALL.offer(el, {
+      funnel: "story",
+      onYes: function () {
+        sendEvent("legal_offer_selected", {});
+        // Context for the call page, kept in this tab only (never in
+        // the URL): source, the application reference, the state and the
+        // server's eligibility pass. Nothing here goes to any advertiser.
+        try {
+          sessionStorage.setItem(LF.contextKey, JSON.stringify({
+            source: LF.sources.story, applicant_id: STATE.applicantId, state: STATE.answers.state, candidate: true, token: STATE.routeToken || "", at: Date.now(),
+          }));
+        } catch (e) {}
+        window.location.href = LF.legalPagePath + "?from=story";
+      },
+      onNo: function () { sendEvent("legal_offer_declined", {}); },
+    });
   }
 
   // -----------------------------------------------------------------

@@ -192,6 +192,26 @@
       (opts.sticky ? '<div class="lc-sticky" id="lcSticky" hidden><a class="lc-call lc-call--sticky" href="tel:' + esc(num.tel) + '" aria-label="Call now: ' + esc(num.display) + '">' + PHONE_ICON + '<span class="lc-call-txt"><span class="lc-call-now">Call Now</span><span class="lc-call-num">' + esc(num.display) + "</span></span></a></div>" : "");
   }
 
+  // The approved call-page design while no advertiser is active: the
+  // photo, headline, copy and coral call button, disabled. No number,
+  // no advertiser, no availability indicator; nothing dials or is sent.
+  function unavailableHtml(opts) {
+    return '<div class="lc lc--unavailable" data-campaign="">' +
+      imageHtml({}) +
+      '<h1 class="lc-h" tabindex="-1">Connect With an <span class="lc-hl">Attorney</span></h1>' +
+      '<p class="lc-copy">Discuss your accident and explore your options with an independent legal professional.</p>' +
+      '<button type="button" class="lc-call lc-call--off" id="lcCall" disabled aria-disabled="true" aria-describedby="lcUnavail">' + PHONE_ICON +
+      '<span class="lc-call-txt"><span class="lc-call-now">Call Now</span></span></button>' +
+      '<p class="lc-unavail" id="lcUnavail" role="status">' + esc(LF.unavailableText || "Phone consultations are currently unavailable.") + "</p>" +
+      '<div class="lc-disclosure">' +
+      "<p>Crash2Claim is not a law firm or lawyer referral service, does not provide legal advice and does not endorse or recommend any attorney. Nothing about you has been sent to any law firm or advertiser.</p>" +
+      (opts.storyReferral ? "<p><strong>Legal assistance is optional</strong> and unrelated to your Crash2Claim interview selection, publication or reward eligibility.</p>" : "") +
+      '<p><a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms of Use</a></p>' +
+      "</div>" +
+      (opts.declineHref || opts.onDecline ? '<a class="lc-decline" id="lcDecline" href="' + esc(opts.declineHref || "#") + '">No thanks, continue</a>' : "") +
+      "</div>";
+  }
+
   function bindCall(el, c, opts) {
     var consentBox = el.querySelector("#lcConsent");
     var consentLogged = false;
@@ -252,6 +272,14 @@
         el.hidden = false;
         el.querySelector("#lcState").addEventListener("change", function (e) {
           if (e.target.value) mount(el, Object.assign({}, opts, { state: e.target.value }));
+        });
+      } else if (opts.whenUnavailable === "placeholder") {
+        el.innerHTML = unavailableHtml(opts);
+        el.hidden = false;
+        var dec = el.querySelector("#lcDecline");
+        if (dec) dec.addEventListener("click", function (e) {
+          sendEvent(opts, "legal_call_declined", {});
+          if (opts.onDecline) { e.preventDefault(); opts.onDecline(); }
         });
       } else if (opts.whenUnavailable === "fallback") {
         el.innerHTML = fallbackHtml(result);
