@@ -47,6 +47,7 @@ const records = require("./_claim/records.js");
 const storeMod = require("./_claim/store.js");
 const http = require("./_claim/http.js");
 const Q = require("../../questionnaire.js");
+const eligibility = require("./_legal/eligibility.js");
 
 const MIN_FILL_MS = 5000; // elapsedMs counts from "Check My Claim"
 const DUPLICATE_DAYS = 30;
@@ -123,6 +124,14 @@ async function countsFor(store, campaigns) {
   return (id) => out[id] || { day: 0, month: 0 };
 }
 
+// Eligibility pass for the optional legal call (_legal/eligibility.js):
+// only for answers the server itself qualifies (questionnaire.js).
+function routeTokenFor(answers, leadId, headers) {
+  try { return eligibility.issue({ source: "c2c_claim_direct", answers, ref: leadId, headers }); }
+  catch (e) { return ""; }
+}
+function withToken(res, token) { if (token) res.routeToken = token; return res; }
+
 exports.handler = async function (event) {
   if (event.httpMethod !== "POST") return http.json(405, { error: "method_not_allowed" });
   const headers = event.headers || {};
@@ -167,7 +176,7 @@ exports.handler = async function (event) {
   if (gates.length) {
     log({ event: "inquiry", leadId, mode: "dry_run", gates, test, at: now.toISOString() });
     if (PRODUCTION_HOSTS.test(host)) return http.json(503, { status: "collection_disabled" });
-    const res = { status: "accepted", leadId, dryRun: true };
+    const res = withToken({ status: "accepted", leadId, dryRun: true }, routeTokenFor(answers, leadId, headers));
     await store.saveResult(submissionId, res);
     return http.json(200, res);
   }
@@ -248,7 +257,7 @@ exports.handler = async function (event) {
   await store.markSeen(fingerprint(contact.phone));
   log({ event: "inquiry", leadId, mode: "stored", status: row.status, eligible: row.eligible_campaign, distribution, test, at: now.toISOString() });
 
-  const res = { status: duplicate ? "duplicate" : "accepted", leadId, dryRun: false };
+  const res = withToken({ status: duplicate ? "duplicate" : "accepted", leadId, dryRun: false }, duplicate ? "" : routeTokenFor(answers, leadId, headers));
   await store.saveResult(submissionId, res);
   return http.json(200, res);
 };

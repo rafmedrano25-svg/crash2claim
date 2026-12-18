@@ -709,6 +709,7 @@ button, input, select { font: inherit; color: inherit; }
 .ui-story-yt { margin-top: 16px; font-size: 14px; }
 .ui-story-yt a { color: var(--teal); font-weight: 500; text-decoration: none; }
 .ui-story-yt a:hover { text-decoration: underline; }
+.ui-story-disclosure { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 
 /* ---------------------------------------------------------------
    Responsive
@@ -935,6 +936,7 @@ button, input, select { font: inherit; color: inherit; }
 .ui-prose strong { color: var(--ink); font-weight: 600; }
 .ui-prose a { color: var(--teal); text-underline-offset: 2px; }
 .ui-legal .ui-prose h2 { font-size: 19px; margin-top: 28px; }
+.ui-legal .ui-prose h3 { font-size: 16px; font-weight: 600; margin: 18px 0 6px; }
 .ui-legal .ui-prose { font-size: 15px; }
 .ui-legal { padding-bottom: 56px; }
 .ui-article-updated { margin-top: 28px; font-size: 13px; color: var(--muted); }

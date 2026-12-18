@@ -27,6 +27,11 @@
 .lc-call:hover { background: var(--coral-dark); color: #fff; }
 .lc-call:active { transform: scale(0.985); }
 .lc-call:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* Disabled until an advertiser is active (no number, never dials). */
+.lc-call--off, .lc-call--off:hover { font: inherit; border: 0; cursor: not-allowed; opacity: 0.55; background: var(--coral); color: #fff; }
+.lc-call--off:active { transform: none; }
+.lc--unavailable .lc-call { margin-top: 22px; }
+.lc-unavail { margin: 14px 0 0; font-size: 16px; font-weight: 600; color: #fff; }
 .lc-phone-ic { flex-shrink: 0; width: 30px; height: 30px; }
 .lc-call-txt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; text-align: left; }
 .lc-call-now { font-size: 24px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }

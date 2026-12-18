@@ -188,6 +188,7 @@ function sendApplicationPayload(payload) {
             dryRun: !!(body && body.dryRun),
             duplicate: !!(body && body.duplicate),
             usVerificationFailed: !!(body && body.usVerificationFailed),
+            routeToken: (body && typeof body.route_token === "string") ? body.route_token : "",
           };
         });
     })

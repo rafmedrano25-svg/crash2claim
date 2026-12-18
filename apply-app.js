@@ -88,203 +88,12 @@
   };
 
   // -----------------------------------------------------------------
-  // TrustedForm (ActiveProspect) — Round 7 architecture.
-  //
-  // Loads ONCE, for EVERY applicant, but NOT at page load. Per this
-  // round's requirement, Session Replay must never capture the
-  // recruitment landing page or the opening "Let's Begin" screen —
-  // only the actual application questions starting at the
-  // accident-type question. So initTrustedForm() is called exactly
-  // once, from inside bindBegin()'s click handler below, at the moment
-  // the applicant presses Let's Begin — before STATE.step is advanced
-  // and before render() draws the first accident question. It is NOT
-  // called on DOMContentLoaded, NOT called when the static "Start Your
-  // Application" hero button is clicked, and NOT called merely because
-  // the Let's Begin screen is on screen.
-  //
-  // Not gated by HOT LEAD status either way. Auto-Retain is disabled
-  // for this account, so loading the SDK broadly here has no
-  // per-record billing effect — billing only happens via the
-  // explicit, HOT-LEAD-gated server-side Retain API call in
-  // netlify/functions/submit-story-application.js. The HOT LEAD path
-  // no longer matches the current questions, so Retain does not run.
-  // Every applicant's certificate URL is still captured and sent to
-  // the Sheet (blank if unavailable).
-  //
-  // The TrustedForm Certify Web SDK requires a <form> element to exist
-  // in the DOM BEFORE the SDK script loads — a documented hard
-  // prerequisite ("If the form is injected into the page code after
-  // the TrustedForm Certify Web SDK starts, the hidden field will not
-  // be appended to the form." —
-  // https://developers.activeprospect.com/pages/trustedform/implementing-trustedform-certify).
-  // #applyRoot's contents are replaced wholesale on every step
-  // transition (see render()'s innerHTML assignment), so this form —
-  // and the SDK's auto-created hidden xxTrustedFormCertUrl field —
-  // must live OUTSIDE #applyRoot, appended directly to document.body,
-  // so it survives for the entire session regardless of step.
+  // TrustedForm (session replay) was removed from the storytelling
+  // application (compliance audit, December 2026): the editorial
+  // application has no commercial use for it. trustedform_cert_url
+  // stays in the payload (always "") so the Recruitment Sheet columns
+  // and the n8n workflow that reads them are unchanged.
   // -----------------------------------------------------------------
-  var tfHiddenForm = null;
-  // True only once the SDK <script> has actually been inserted into
-  // the page. Used at submission time to decide whether it's even
-  // worth polling for the hidden field — if insertion failed for some
-  // reason (see the try/catch in initTrustedForm() below), there is
-  // nothing to wait for, so submission stays fully synchronous exactly
-  // as it was before this integration.
-  var tfScriptLoadAttempted = false;
-
-  // Bounded fallback for the readiness gate below. initTrustedForm()
-  // only INSERTS the SDK <script> synchronously — the SDK itself is
-  // fetched and executed asynchronously by the browser — so the exact
-  // moment "recording has begun" cannot be observed directly with a
-  // public API. The best available proxy is the script element's own
-  // load/error event (i.e. the browser finished fetching and running
-  // it). This fallback exists so an ad blocker, network failure, or
-  // ActiveProspect outage — cases where neither event may ever fire —
-  // can never permanently trap the applicant on the Let's Begin
-  // screen: after this many ms with no load/error, initialization
-  // is treated as "as ready as it's going to get" and the flow
-  // continues anyway (matching this integration's existing philosophy
-  // elsewhere — see waitForTrustedFormCertUrl()'s own bounded poll —
-  // of never letting TrustedForm block submission).
-  var TF_INIT_FALLBACK_MS = 1500;
-
-  // onReady is called EXACTLY ONCE: as soon as the SDK script reports
-  // load or error, or after TF_INIT_FALLBACK_MS if neither ever fires.
-  // Callers must not render/enable anything that should be part of
-  // the TrustedForm-recorded session until onReady runs.
-  function initTrustedForm(onReady) {
-    var ready = typeof onReady === "function" ? onReady : function () {};
-
-    // One-time guard. The call site (bindBegin(), below) is
-    // itself guarded against re-firing while a call is in flight, but
-    // this still matters for real: the applicant can navigate Back to
-    // the payment-intent question and answer it again, which re-runs
-    // bindBegin() and calls initTrustedForm() a second time.
-    // That must never create a second hidden form/second SDK <script>
-    // insertion (which would risk a second certificate) — and since
-    // the SDK is already loaded (or already given up via fallback)
-    // from the first pass, there is nothing left to wait for, so
-    // readiness is reported immediately.
-    if (tfHiddenForm) {
-      ready();
-      return;
-    }
-
-    tfHiddenForm = document.createElement("form");
-    tfHiddenForm.id = "tfHiddenForm";
-    tfHiddenForm.setAttribute("aria-hidden", "true");
-    tfHiddenForm.style.display = "none";
-    document.body.appendChild(tfHiddenForm);
-
-    // "offer" is the highest-level consent-tagging role — it should be
-    // the element that completely captures the area where consent (and
-    // its requirements) is given. #applyRoot is the one element in this
-    // flow that persists across every step (only its children are
-    // replaced — see render()), so it's the correct, re-render-proof
-    // place for this tag, per ActiveProspect's consent-tagging guidance:
-    // https://developers.activeprospect.com/pages/trustedform/consent-tagging
-    if (applyRoot) {
-      applyRoot.setAttribute("data-tf-element-role", "offer");
-    }
-
-    // The SDK must load AFTER tfHiddenForm exists (see prerequisite
-    // note above). Configuration is the exact production values
-    // already confirmed for this account — hardcoded here directly
-    // rather than read from config-apply.js (which stays fully
-    // untouched by this integration):
-    //   field                = xxTrustedFormCertUrl
-    //   use_tagged_consent   = true
-    //   sandbox              = OFF (the parameter is simply omitted —
-    //                          per ActiveProspect's docs, sandbox mode
-    //                          is only enabled by explicitly adding
-    //                          "&sandbox=" + sandbox to the URL)
-    // The "&l=" cache-busting parameter (current timestamp + random)
-    // preserves ActiveProspect's standard cache-busting behavior, so
-    // the script is always fetched fresh rather than served from a
-    // stale browser cache.
-    var tfField = "xxTrustedFormCertUrl";
-    var tfScriptSrc =
-      (document.location.protocol === "https:" ? "https" : "http") +
-      "://api.trustedform.com/trustedform.js" +
-      "?field=" + encodeURIComponent(tfField) +
-      "&use_tagged_consent=true" +
-      "&l=" + new Date().getTime() + Math.random();
-
-    try {
-      var tf = document.createElement("script");
-      tf.type = "text/javascript";
-      tf.async = true;
-      tf.src = tfScriptSrc;
-
-      // Fire `ready` exactly once, however initialization resolves:
-      // the script loaded, the script errored (blocked by an ad
-      // blocker, 404, network failure — ActiveProspect being down
-      // must never trap the applicant), or the bounded fallback timer
-      // above elapses because neither event ever fired at all (some
-      // blockers silently drop the request without ever erroring).
-      var settled = false;
-      var fallbackTimer = null;
-      var settle = function () {
-        if (settled) return;
-        settled = true;
-        if (fallbackTimer) clearTimeout(fallbackTimer);
-        ready();
-      };
-      tf.onload = settle;
-      tf.onerror = settle;
-      fallbackTimer = setTimeout(settle, TF_INIT_FALLBACK_MS);
-
-      var firstScript = document.getElementsByTagName("script")[0];
-      if (firstScript && firstScript.parentNode) {
-        firstScript.parentNode.insertBefore(tf, firstScript);
-      } else {
-        document.head.appendChild(tf);
-      }
-      tfScriptLoadAttempted = true;
-    } catch (e) {
-      console.warn("[apply] TrustedForm: failed to insert SDK script:", e);
-      // Insertion itself failed synchronously — there is nothing to
-      // wait for, so report ready immediately rather than stalling
-      // the applicant for the full fallback window.
-      ready();
-    }
-  }
-
-  // Reads the SDK-populated hidden field. The SDK assigns its OWN
-  // auto-suffixed id (e.g. "xxTrustedFormCertUrl_0") but always keeps
-  // the fixed `name` "xxTrustedFormCertUrl" (matching the Web SDK's
-  // `field` config param), so this reads by NAME, never by id.
-  function readTrustedFormCertUrl() {
-    try {
-      var els = document.getElementsByName("xxTrustedFormCertUrl");
-      if (els && els.length > 0 && els[0].value) {
-        return els[0].value;
-      }
-    } catch (e) {
-      // no-op — TrustedForm capture is always non-blocking
-    }
-    return "";
-  }
-
-  // Bounded poll used only at final submission, in case the SDK
-  // hasn't finished creating/populating the field yet (slow network,
-  // ad blocker delay, etc). Resolves with "" — never rejects — once
-  // maxAttempts is reached, so a TrustedForm delay or failure can
-  // never prevent an applicant from submitting their application.
-  function waitForTrustedFormCertUrl(maxAttempts, intervalMs) {
-    return new Promise(function (resolve) {
-      var attempts = 0;
-      (function poll() {
-        var val = readTrustedFormCertUrl();
-        if (val || attempts >= maxAttempts) {
-          resolve(val || "");
-          return;
-        }
-        attempts++;
-        setTimeout(poll, intervalMs);
-      })();
-    });
-  }
 
   // -----------------------------------------------------------------
   // Sequence
@@ -327,8 +136,6 @@
       var banner = document.getElementById("applyTestBanner");
       if (banner) banner.style.display = "block";
     }
-    // TrustedForm starts only when the applicant presses Let's Begin
-    // (see bindBegin()), never on page load.
     bindStaticHeroButton();
     render();
     openPreviewScreen();
@@ -342,10 +149,10 @@
   //                              sample applicant, with the optional
   //                              legal resources card
   // Add &incentive=1 for the paid (reward) variant. Nothing is
-  // submitted, tracked or recorded; TrustedForm never starts.
+  // submitted, tracked or recorded.
   // -----------------------------------------------------------------
   var PREVIEW_SAMPLE = {
-    accidentType: "car", firstName: "Sam", lastName: "Sample", dob: "1990-04-12", state: "FL",
+    accidentType: "car", firstName: "Sam", lastName: "Sample", dob: "1990-04-12", state: "GA",
     accidentAge: "1_3m", claimStatus: "ongoing", circumstance: "rear_end", fault: "other_party",
     injured: "yes", treatment: "yes_immediate", attorney: "looking", camera: "yes",
   };
@@ -473,17 +280,13 @@
       '<button type="button" class="q-btn" id="qBeginBtn">Let&rsquo;s Begin</button>';
   }
   function bindBegin() {
-    // Guards a double tap while TrustedForm initializes; a fresh flag
-    // is created every time this step renders (e.g. after Back).
+    // Guards a double tap; a fresh flag is created every time this
+    // step renders (e.g. after Back).
     var advancing = false;
     document.getElementById("qBeginBtn").addEventListener("click", function () {
       if (advancing) return;
       advancing = true;
-      // TrustedForm begins here: the landing page and this opening
-      // screen are never part of the session replay. initTrustedForm()
-      // is idempotent and calls back once it is ready (or after its
-      // bounded fallback).
-      initTrustedForm(goNext);
+      goNext();
     });
   }
 
@@ -537,14 +340,16 @@
   function consentTemplate() {
     var text = rewardApplicant() ? APPLY_CONFIG.RECRUITMENT_CONSENT : APPLY_CONFIG.RECRUITMENT_CONSENT_GENERAL;
     return heading("Almost done &mdash; one final step", "Review the agreement below, then submit your application.") +
-      '<p class="apply-consent-text" data-tf-element-role="consent-language" style="margin:14px 0 0;">' + Q.esc(text) + "</p>" +
+      '<p class="apply-consent-text" style="margin:14px 0 0;">' + Q.esc(text) + "</p>" +
       '<div class="apply-consent-row">' +
-      '<input type="checkbox" id="qConsentAgreement" data-tf-element-role="consent-opt-in"' + (STATE.answers.consent === true ? " checked" : "") + ">" +
+      '<input type="checkbox" id="qConsentAgreement"' + (STATE.answers.consent === true ? " checked" : "") + ">" +
       '<label class="apply-consent-text" for="qConsentAgreement">I agree and consent to the above.</label>' +
       "</div>" +
       '<p class="q-err" id="qConsentError" role="alert"></p>' +
       (personalizationNoticeShown() ? '<p class="q-notice">' + Q.esc(LF.notice.text) + "</p>" : "") +
-      '<button type="button" class="q-btn" id="qConsentSubmit" data-tf-element-role="submit">Submit My Application</button>';
+      // Notice at collection (privacy laws): one line, no new consent.
+      '<p class="q-hint" style="margin:12px 0 0;">We don&rsquo;t sell your information. See our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/consumer-health-data" target="_blank" rel="noopener">Consumer Health Data Privacy Policy</a>.</p>' +
+      '<button type="button" class="q-btn" id="qConsentSubmit">Submit My Application</button>';
   }
   function bindConsent() {
     var box = document.getElementById("qConsentAgreement");
@@ -569,17 +374,8 @@
     var btn = document.getElementById("qConsentSubmit");
     if (btn) { btn.disabled = true; btn.textContent = "Submitting\u2026"; }
 
-    if (!tfScriptLoadAttempted) {
-      STATE.answers.trustedform_cert_url = "";
-      handleSubmit();
-      return;
-    }
-    STATE.isSubmitting = true;
-    // Best-effort TrustedForm certificate capture, bounded to 1.5s.
-    waitForTrustedFormCertUrl(15, 100).then(function (certUrl) {
-      STATE.answers.trustedform_cert_url = certUrl;
-      handleSubmit();
-    });
+    STATE.answers.trustedform_cert_url = "";
+    handleSubmit();
   }
 
   // Any synchronous error while preparing the submission resets the
@@ -609,6 +405,9 @@
         STATE.isDuplicate = !!result.duplicate;
         STATE.usVerificationFailed = !!result.usVerificationFailed;
         STATE.dryRun = !!result.dryRun;
+        // Server-issued eligibility pass (only for qualified, accepted
+        // applications); required by legal-route for live campaigns.
+        STATE.routeToken = typeof result.routeToken === "string" ? result.routeToken : "";
         var accepted = result.ok && !STATE.isDuplicate && !STATE.usVerificationFailed;
 
         // Analytics: only a real, accepted, new application counts.
@@ -618,11 +417,6 @@
         }
         if (accepted) sendEvent("story_application_completed");
 
-        try {
-          if (typeof window.trustedFormStopRecording === "function") window.trustedFormStopRecording();
-        } catch (tfErr) {
-          console.warn("[apply] TrustedForm: trustedFormStopRecording() failed:", tfErr);
-        }
 
         STATE.step = getTotalSteps() + 1;
         render();
@@ -646,38 +440,35 @@
   // -----------------------------------------------------------------
   // Optional legal resources card (after a successful submission)
   // -----------------------------------------------------------------
-  // Shown only when ALL are true: the offer is allowed on this host
-  // (legal-funnel.config.js), the applicant is a potential legal
-  // candidate (questionnaire.js) and the server reports an active
-  // route for a story referral in their state. Otherwise the
+  // Shown after an accepted, new application when the offer is allowed
+  // on this host (legal-funnel.config.js offerMode) and the applicant is
+  // a potential legal candidate in a state that may see it
+  // (LF.offerEligible). Display does not depend on an active advertiser:
+  // the call page asks the server and shows "Phone consultations are
+  // currently unavailable" until one is approved. Otherwise the
   // confirmation is all they see. Nothing about it goes to analytics.
   function maybeShowOffer() {
     if (!LF || !window.C2C_LEGAL_CALL || !LF.offerAllowed(window.location.hostname)) return;
-    if (!Q.classify(STATE.answers).qualified) return;
-    window.C2C_LEGAL_CALL.route({ source: LF.sources.story, state: STATE.answers.state, candidate: true })
-      .then(function (route) {
-        var el = document.getElementById("legalOffer");
-        if (!el || !route || !route.available || !route.campaign) return;
-        var c = route.campaign;
-        sendEvent("legal_offer_displayed", { campaign_id: c.id, demo: !!c.demo });
-        window.C2C_LEGAL_CALL.offer(el, {
-          funnel: "story",
-          route: route,
-          onYes: function () {
-            sendEvent("legal_offer_selected", { campaign_id: c.id, demo: !!c.demo });
-            // Context for the call page, kept in this tab only (never in
-            // the URL): source, the application reference and the state
-            // used for routing. Nothing here goes to any advertiser.
-            try {
-              sessionStorage.setItem(LF.contextKey, JSON.stringify({
-                source: LF.sources.story, applicant_id: STATE.applicantId, state: STATE.answers.state, candidate: true, at: Date.now(),
-              }));
-            } catch (e) {}
-            window.location.href = LF.legalPagePath + "?from=story";
-          },
-          onNo: function () { sendEvent("legal_offer_declined", { campaign_id: c.id, demo: !!c.demo }); },
-        });
-      });
+    if (!LF.offerEligible(Q, STATE.answers)) return;
+    var el = document.getElementById("legalOffer");
+    if (!el) return;
+    sendEvent("legal_offer_displayed", {});
+    window.C2C_LEGAL_CALL.offer(el, {
+      funnel: "story",
+      onYes: function () {
+        sendEvent("legal_offer_selected", {});
+        // Context for the call page, kept in this tab only (never in
+        // the URL): source, the application reference, the state and the
+        // server's eligibility pass. Nothing here goes to any advertiser.
+        try {
+          sessionStorage.setItem(LF.contextKey, JSON.stringify({
+            source: LF.sources.story, applicant_id: STATE.applicantId, state: STATE.answers.state, candidate: true, token: STATE.routeToken || "", at: Date.now(),
+          }));
+        } catch (e) {}
+        window.location.href = LF.legalPagePath + "?from=story";
+      },
+      onNo: function () { sendEvent("legal_offer_declined", {}); },
+    });
   }
 
   // -----------------------------------------------------------------

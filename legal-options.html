@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="preload" href="/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles-site.css?v=20261217-1">
-<link rel="stylesheet" href="/styles-legal.css?v=20261217-5">
+<link rel="stylesheet" href="/styles-legal.css?v=20261218-c3">
 </head>
 <body class="ui-page lc-page" data-page="legal-options">
 <a class="ui-skip" href="#main">Skip to content</a>
@@ -83,6 +83,7 @@
           <a href="/resources/legal">Legal Resources</a>
           <a href="/resources/auto-insurance">Auto Insurance</a>
           <a href="/privacy">Privacy Policy</a>
+          <a href="/consumer-health-data">Consumer Health Data Privacy</a>
           <a href="/terms">Terms of Use</a>
           <button type="button" class="ui-footer-linkbtn" data-consent-open>Cookie settings</button>
         </div>
@@ -90,7 +91,7 @@
       
     </div>
     <div class="ui-footer-bottom">
-      <p class="ui-footer-legal">Crash2Claim is an independent media platform. It is not a law firm, insurance company or insurance agency, and does not provide legal, insurance or financial advice.</p>
+      <p class="ui-footer-legal">Crash2Claim is an independent media platform. It is not a law firm, lawyer referral service, insurance company or insurance agency, and does not provide legal, insurance or financial advice. Attorney advertisements on this site are paid for by the participating law firms they name.</p>
     </div>
   </div>
 </footer>
@@ -98,13 +99,13 @@
 
 <!-- Events never go to GTM/GA/Meta here: this is an intake page (site.config.js analytics.intakePaths). -->
 <!-- build:scripts -->
-<script src="/site.config.js?v=20261216-2"></script>
-<script src="/analytics.js?v=20261216-2"></script>
-<script src="/site.js?v=20261216-2"></script>
+<script src="/site.config.js?v=20261218-1"></script>
+<script src="/analytics.js?v=20261218-1"></script>
+<script src="/site.js?v=20261218-1"></script>
 <!-- /build:scripts -->
 <script src="/attribution.js?v=20260822-1"></script>
-<script src="/legal-funnel.config.js?v=20261217-5"></script>
-<script src="/legal-call.js?v=20261217-5"></script>
+<script src="/legal-funnel.config.js?v=20261218-c3"></script>
+<script src="/legal-call.js?v=20261218-c3"></script>
 <script>
 (function () {
   "use strict";
@@ -120,21 +121,26 @@
   var ctx = null;
   try { ctx = JSON.parse(sessionStorage.getItem(LF.contextKey) || "null"); } catch (e) {}
   var fresh = ctx && ctx.source === LF.sources.story && Date.now() - (ctx.at || 0) < 6 * 3600000;
+  var claimCtx = ctx && ctx.source === LF.sources.claim && Date.now() - (ctx.at || 0) < 6 * 3600000 ? ctx : null;
   var opts;
   if (q.get("preview") === "story" && LF.isPreviewHost(window.location.hostname)) {
     // Preview-only direct link: the call page as a qualified story
     // applicant reaches it (ignored on crash2claim.com).
-    opts = { source: LF.sources.story, state: "FL", candidate: true, applicantId: "", storyReferral: true, declineHref: "/stories" };
+    opts = { source: LF.sources.story, state: "GA", candidate: true, applicantId: "", storyReferral: true, declineHref: "/stories" };
   } else if (q.get("from") === "story" && fresh) {
-    opts = { source: LF.sources.story, state: ctx.state, candidate: ctx.candidate === true, applicantId: ctx.applicant_id, storyReferral: true, declineHref: "/stories" };
+    opts = { source: LF.sources.story, state: ctx.state, candidate: ctx.candidate === true, token: ctx.token || "", applicantId: ctx.applicant_id, storyReferral: true, declineHref: "/stories" };
   } else if (q.get("from") === "claim") {
-    opts = { source: LF.sources.claim, state: q.get("state") || "" };
+    // Live campaigns need the server's eligibility pass (claimCtx);
+    // ?state= is honored only by preview (demo) campaigns.
+    opts = { source: LF.sources.claim, state: (claimCtx && claimCtx.state) || q.get("state") || "", token: (claimCtx && claimCtx.token) || "" };
   } else {
     opts = { source: LF.sources.organic };
   }
   opts.page = "legal-options";
   opts.declineHref = opts.declineHref || "/";
-  opts.whenUnavailable = "fallback";
+  // No active advertiser: the call design with a disabled button and
+  // "Phone consultations are currently unavailable."
+  opts.whenUnavailable = "placeholder";
   opts.askState = true;
   opts.sticky = true;
 

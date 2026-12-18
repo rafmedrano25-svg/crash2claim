@@ -38,7 +38,7 @@ const VIDEO = require("./video-schema.js");
 const ROOT = path.join(__dirname, "..");
 const LIB = UI.library;
 const esc = UI.esc;
-const V = "20261216-2"; // asset cache-busting version
+const V = "20261218-1"; // asset cache-busting version
 // Netlify sets CONTEXT; only deploy previews show scheduled articles.
 const PREVIEW = process.env.CONTEXT === "deploy-preview";
 const ART_V = "20261215-1"; // styles-article.css (story pages with an article only)
@@ -52,6 +52,7 @@ const PAGES = [
   "contact.html",
   "privacy.html",
   "terms.html",
+  "consumer-health-data.html",
   "newsletter.html",
   "newsletter-confirmed.html",
   "resources/legal.html",
@@ -60,7 +61,7 @@ const PAGES = [
   "tools/claim-calculator.html",
   "legal-options.html",
 ];
-const SITEMAP_PAGES = ["/", "/stories", "/tools/repair-estimator", "/tools/claim-calculator", "/resources/legal", "/resources/auto-insurance", ...(NL_ON ? ["/newsletter"] : []), "/contact", "/privacy", "/terms"];
+const SITEMAP_PAGES = ["/", "/stories", "/tools/repair-estimator", "/tools/claim-calculator", "/resources/legal", "/resources/auto-insurance", ...(NL_ON ? ["/newsletter"] : []), "/contact", "/privacy", "/consumer-health-data", "/terms"];
 
 const GUIDES = {
   legal: { url: "/resources/legal", title: "Legal Resources", label: "Guide", text: "When people consider speaking with an attorney, what to document and what to ask." },
@@ -180,6 +181,7 @@ function footer() {
           <a href="/resources/legal">Legal Resources</a>
           <a href="/resources/auto-insurance">Auto Insurance</a>
           <a href="/privacy">Privacy Policy</a>
+          <a href="/consumer-health-data">Consumer Health Data Privacy</a>
           <a href="/terms">Terms of Use</a>
           ${SITE.analytics && SITE.analytics.enabled && SITE.analytics.gtmId ? '<button type="button" class="ui-footer-linkbtn" data-consent-open>Cookie settings</button>' : ""}
         </div>
@@ -445,6 +447,7 @@ ${header()}
       ${art ? `<p class="ui-article-dek">${ARTICLE.inline(art.meta.subheadline)}</p>\n      ` : ""}<p class="ui-story-meta">${esc(s.name)} &middot; ${esc(s.state)}${v.duration ? ` &middot; <span class="ui-sr">Video length </span>${esc(v.duration)}${art ? " video" : ""}` : ""}${art ? ` &middot; ${art.minutes} min read` : ""}${v.live ? "" : ` &middot; <span class="ui-soon-text">${esc(v.upcomingLabel)}</span>`}</p>
     </header>
     ${media}
+    ${s.compensated === false ? "" : `<p class="ui-story-disclosure">${esc(s.name)} was compensated by ${esc(SITE.name)} for taking part in this interview. Compensation did not depend on the content of the interview.</p>`}
     <div class="ui-story-body${art ? " ui-article" : ""}">
 ${art ? `      <p class="ui-article-byline">As told to ${esc(SITE.name)}</p>
       <div class="ui-article-body">
