@@ -271,28 +271,105 @@ test("logs never contain names, phone numbers, emails or answers", () => collect
 }));
 
 // ---------------- records (Google Sheets calls, fetch stubbed) ----------------
-test("records: a new sheet gets the header row once, then rows are appended RAW", async () => {
-  const { privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-  const env = { CLAIM_LEADS_SHEET_ID: "SHEET", GOOGLE_SERVICE_ACCOUNT_EMAIL: "sa@example.iam.gserviceaccount.com", GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: privateKey.export({ type: "pkcs8", format: "pem" }) };
-  const calls = []; let sheetValues = [];
-  const orig = global.fetch;
-  global.fetch = async (url, opt) => {
-    opt = opt || {}; calls.push([opt.method || "GET", url]);
+function sheetStub(initial) {
+  const calls = []; const grid = initial.map((r) => r.slice());
+  const fetchStub = async (url, opt) => {
+    opt = opt || {}; calls.push([opt.method || "GET", url, opt.body]);
     const ok = (j) => ({ ok: true, status: 200, json: async () => j });
     if (url.includes("oauth2")) return ok({ access_token: "tok" });
     if (url.includes("?fields=")) return ok({ sheets: [{ properties: { title: "Inquiries" } }] });
-    if (url.includes(":append")) { sheetValues.push(JSON.parse(opt.body).values[0]); return ok({}); }
-    if (opt.method === "PUT") { sheetValues.unshift(JSON.parse(opt.body).values[0]); return ok({}); }
-    return ok({ values: sheetValues.slice(0, 1).map((r) => [r[0]]) });
+    if (url.includes(":append")) { grid.push(JSON.parse(opt.body).values[0]); return ok({}); }
+    if (url.includes(":batchUpdate")) {
+      const b = JSON.parse(opt.body);
+      assert.strictEqual(b.valueInputOption, "RAW");
+      b.data.forEach((d) => {
+        const m = /!([A-Z]+)1:([A-Z]+)1$/.exec(d.range);
+        const start = records.COLUMNS.findIndex((c, i) => records.colLetter(i) === m[1]);
+        if (!grid[0]) grid[0] = [];
+        d.values[0].forEach((v, k) => { assert.ok(!String(grid[0][start + k] || "").trim(), "overwrote a filled header cell"); grid[0][start + k] = v; });
+      });
+      return ok({});
+    }
+    if (decodeURIComponent(url).includes("!1:1")) return ok(grid[0] && grid[0].length ? { values: [grid[0]] } : {});
+    return ok({});
   };
-  try {
-    await records.append(env, { lead_id: "A", first_name: "=HYPERLINK(1)" });
-    await records.append(env, { lead_id: "B" });
-  } finally { global.fetch = orig; }
-  assert.deepStrictEqual(sheetValues[0], records.COLUMNS, "header row first");
-  assert.strictEqual(sheetValues.length, 3, "header once + two rows");
-  assert.strictEqual(calls.filter((c) => c[0] === "PUT").length, 1);
+  return { calls, grid, fetchStub };
+}
+async function withSheet(initial, fn) {
+  const { privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const env = { CLAIM_LEADS_SHEET_ID: "SHEET", GOOGLE_SERVICE_ACCOUNT_EMAIL: "sa@example.iam.gserviceaccount.com", GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: privateKey.export({ type: "pkcs8", format: "pem" }) };
+  const st = sheetStub(initial); const orig = global.fetch; global.fetch = st.fetchStub;
+  try { await fn(env, st); } finally { global.fetch = orig; }
+  return st;
+}
+test("records: a new sheet gets the header row once, then rows are appended RAW", async () => {
+  const outs = [];
+  const { calls, grid } = await withSheet([], async (env) => {
+    outs.push(await records.append(env, { lead_id: "A", first_name: "=HYPERLINK(1)" }));
+    outs.push(await records.append(env, { lead_id: "B" }));
+  });
+  assert.deepStrictEqual(grid[0], records.COLUMNS, "header row first");
+  assert.strictEqual(grid.length, 3, "header once + two rows");
+  assert.strictEqual(calls.filter((c) => c[1].includes(":batchUpdate")).length, 1);
+  assert.deepStrictEqual(outs.map((o) => o.header), ["header_written", "ok"]);
   assert.ok(calls.filter((c) => c[1].includes(":append")).every((c) => /valueInputOption=RAW/.test(c[1])), "never parsed as formulas");
+});
+test("records: header cells missing at the end (older sheet) are filled, nothing else written", async () => {
+  const old = records.COLUMNS.slice(0, records.COLUMNS.indexOf("date_of_birth"));
+  const lead = old.map((c) => "data-" + c);
+  let out;
+  const { grid, calls } = await withSheet([old, lead], async (env) => { out = await records.append(env, { lead_id: "N" }); });
+  assert.deepStrictEqual(grid[0], records.COLUMNS);
+  assert.deepStrictEqual(grid[1], lead, "existing lead row untouched");
+  assert.strictEqual(out.header, "header_filled:AQ-AY");
+  const w = JSON.parse(calls.find((c) => c[1].includes(":batchUpdate"))[2]).data;
+  assert.deepStrictEqual(w.map((d) => d.range), ["Inquiries!AQ1:AY1"], "only the missing cells");
+});
+test("records: blank header cells in the middle are filled one run at a time", async () => {
+  const h = records.COLUMNS.slice(); h[2] = ""; h[3] = " "; h[10] = "";
+  let out;
+  const { grid, calls } = await withSheet([h], async (env) => { out = await records.append(env, { lead_id: "N" }); });
+  assert.deepStrictEqual(grid[0].map((v) => String(v).trim()), records.COLUMNS);
+  assert.strictEqual(out.header, "header_filled:C-D,K");
+  assert.deepStrictEqual(JSON.parse(calls.find((c) => c[1].includes(":batchUpdate"))[2]).data.map((d) => d.range), ["Inquiries!C1:D1", "Inquiries!K1:K1"]);
+});
+test("records: a renamed, moved or extra header column means no header write, but the lead is still stored", async () => {
+  for (const h of [
+    records.COLUMNS.slice(0, 30).map((c, i) => (i === 5 ? "Last Name (edited)" : c)),
+    [records.COLUMNS[1], records.COLUMNS[0]].concat(records.COLUMNS.slice(2, 20)),
+    records.COLUMNS.concat(["my_notes"]),
+  ]) {
+    let out;
+    const before = h.slice();
+    const { grid, calls } = await withSheet([h], async (env) => { out = await records.append(env, { lead_id: "N" }); });
+    assert.ok(/^header_mismatch:/.test(out.header), out.header);
+    assert.strictEqual(calls.filter((c) => c[1].includes(":batchUpdate")).length, 0, "nothing written to row 1");
+    assert.deepStrictEqual(grid[0], before);
+    assert.strictEqual(grid.length, 2, "lead row still appended");
+  }
+});
+test("records: headers matching except for case or spaces count as matching; a complete header is left alone", async () => {
+  assert.deepStrictEqual(records.headerPlan(records.COLUMNS.map((c) => " " + c.toUpperCase() + " ")), { action: "ok" });
+  assert.deepStrictEqual(records.headerPlan(records.COLUMNS), { action: "ok" });
+  assert.deepStrictEqual(records.headerPlan([]), { action: "write_all" });
+  assert.deepStrictEqual(records.headerPlan(["", ""]), { action: "write_all" });
+  assert.strictEqual(records.colLetter(0), "A"); assert.strictEqual(records.colLetter(26), "AA"); assert.strictEqual(records.colLetter(50), "AY");
+});
+test("records: a header check that fails never blocks the lead", async () => {
+  const { privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const env = { CLAIM_LEADS_SHEET_ID: "SHEET", GOOGLE_SERVICE_ACCOUNT_EMAIL: "sa@example.iam.gserviceaccount.com", GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: privateKey.export({ type: "pkcs8", format: "pem" }) };
+  const orig = global.fetch; let appended = 0;
+  global.fetch = async (url, opt) => {
+    const ok = (j) => ({ ok: true, status: 200, json: async () => j });
+    if (url.includes("oauth2")) return ok({ access_token: "tok" });
+    if (url.includes("?fields=")) return ok({ sheets: [{ properties: { title: "Inquiries" } }] });
+    if (url.includes(":append")) { appended++; return ok({}); }
+    if (url.includes(":batchUpdate")) return { ok: false, status: 403, json: async () => ({}) };
+    return ok({ values: [records.COLUMNS.slice(0, 10)] });
+  };
+  let out;
+  try { out = await records.append(env, { lead_id: "N" }); } finally { global.fetch = orig; }
+  assert.strictEqual(appended, 1); assert.strictEqual(out.header, "header_write_failed_403");
 });
 
 // ---------------- results tiers (claim/results.js) ----------------

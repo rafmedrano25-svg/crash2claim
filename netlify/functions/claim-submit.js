@@ -240,7 +240,9 @@ exports.handler = async function (event) {
   records.ATTRIBUTION_KEYS.forEach((k) => { row[k] = attribution[k] || ""; });
 
   try {
-    await (appendImpl || records.append)(e, row);
+    const out = await (appendImpl || records.append)(e, row);
+    // Header status: logged only when something was written or is off.
+    if (out && out.header && out.header !== "ok") log({ event: "sheet_header", leadId, result: out.header });
   } catch (err) {
     log({ event: "record_failed", leadId, error: err && err.message });
     return http.json(502, { status: "error", leadId });
