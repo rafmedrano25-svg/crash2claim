@@ -3,7 +3,8 @@
  * -----------------------------------------------------------------
  * One component for every place the optional legal call appears:
  *   - /legal-options (story referrals, organic visitors, direct links)
- *   - the Claim Calculator's results card (C2C_LEGAL_CALL.inline)
+ *   - the Claim Calculator's results page (its own form and button,
+ *     using C2C_LEGAL_CALL.route / event / number)
  * and the offer card that leads to it (C2C_LEGAL_CALL.offer), shown
  * after a Share Your Story application or a Claim Calculator estimate.
  *
@@ -257,57 +258,6 @@
   }
 
   // -----------------------------------------------------------------
-  // Inline call block for the Claim Calculator results card:
-  //   C2C_LEGAL_CALL.inline(el, { source, state, candidate, page,
-  //     label: "Connect with an Attorney", buttonClass, icon })
-  // Same routing, acknowledgment, disclosure, demo protection and
-  // first-party events as mount(), without leaving the page. Renders
-  // only when the server (or, on previews only, the page's simulated
-  // campaign) returns an available call campaign; otherwise leaves el
-  // untouched and resolves with the route result so the caller can
-  // show its own state.
-  // -----------------------------------------------------------------
-  function inlineHtml(c, opts) {
-    var num = resolveNumber(c);
-    var adv = c.advertiser || {};
-    var label = opts.label || "Connect with an Attorney";
-    var consent = c.consent && c.consent.required
-      ? '<label class="lc-ack"><input type="checkbox" id="lcConsent"><span>' + esc(c.consent.text) + "</span></label>" +
-        '<p class="lc-err lc-ack-err" id="lcConsentErr" role="alert"></p>'
-      : "";
-    return '<div class="lc-inline" data-campaign="' + esc(c.id) + '">' +
-      consent +
-      '<a class="lc-call ' + esc(opts.buttonClass || "") + '" id="lcCall" href="tel:' + esc(num.tel) + '" aria-describedby="lcDisclosure">' +
-      (opts.icon || "") + "<span>" + esc(label) + "</span></a>" +
-      '<p class="lc-inline-num">Tap to call ' + esc(num.display) + "</p>" +
-      (c.availableNow ? '<p class="lc-inline-avail"><span class="lc-dot" aria-hidden="true"></span>Available to take your call</p>' : "") +
-      (c.hoursLabel ? '<p class="lc-inline-hours">Hours: ' + esc(c.hoursLabel) + "</p>" : "") +
-      '<div class="lc-inline-disc" id="lcDisclosure">' +
-      "<p><strong>Advertisement.</strong> Your call will be answered by " + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
-      ". Crash2Claim may be paid by this advertiser for calls from this page. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>" +
-      "<p>We don&rsquo;t send your calculator answers to the advertiser, and calling does not sign you up for marketing calls or texts.</p>" +
-      (adv.privacyUrl ? '<p><a href="' + esc(adv.privacyUrl) + '" rel="noopener" target="_blank">' + esc(adv.name) + " privacy policy</a></p>" : "") +
-      "</div>" +
-      (c.demo ? '<p class="lc-demo lc-inline-demo" id="lcDemo">Preview only: this is a sample campaign. No call will be placed.</p>' : "") +
-      "</div>";
-  }
-
-  function inline(el, opts) {
-    if (!el || !LF) return Promise.resolve({ available: false, via: "none" });
-    opts = opts || {};
-    el.setAttribute("aria-busy", "true");
-    return route(opts).then(function (result) {
-      el.removeAttribute("aria-busy");
-      if (result.available && result.campaign && result.campaign.type === "call") {
-        el.innerHTML = inlineHtml(result.campaign, opts) + previewTag(result);
-        bindCall(el, result.campaign, opts);
-        sendEvent(opts, "legal_offer_displayed", { campaign_id: result.campaign.id, demo: !!result.campaign.demo });
-      }
-      return result;
-    });
-  }
-
-  // -----------------------------------------------------------------
   // Offer card: "Would you like to explore legal resources?"
   //   C2C_LEGAL_CALL.offer(el, { funnel: "story" | "claim", onYes, onNo })
   // Renders into el and wires the buttons. The affirmative button is
@@ -335,5 +285,8 @@
     });
   }
 
-  window.C2C_LEGAL_CALL = { mount: mount, offer: offer, inline: inline, route: route, previewTag: previewTag };
+  // event / number: used by the Claim Calculator results page, which
+  // renders its own form and call button but keeps the same routing,
+  // first-party events and tracking-number logic.
+  window.C2C_LEGAL_CALL = { mount: mount, offer: offer, route: route, previewTag: previewTag, event: sendEvent, number: resolveNumber };
 })();

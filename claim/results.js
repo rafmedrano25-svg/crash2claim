@@ -72,10 +72,10 @@
         badge: "Initial Criteria Matched",
         body: [
           (name ? name + ", your" : "Your") + " responses about " + acc + " match our initial screening criteria.",
-          "An attorney can help you explore your potential compensation options.",
+          "Explore your potential compensation options with an independent legal professional.",
         ],
         nextIcon: "phone", next: "Discuss your accident with a legal professional.",
-        cta: "call", footnote: "Preliminary screening only. Not legal advice or a guarantee of representation.",
+        cta: "call", footnote: "Preliminary screening only. Consultation subject to availability.",
       };
     }
     if (t.tier === 2) {
@@ -93,7 +93,7 @@
           why,
         ],
         nextIcon: "phone", next: "Review your circumstances with a legal professional.",
-        cta: "call", footnote: "Subject to qualification. Preliminary screening only, not legal advice.",
+        cta: "call", footnote: "Preliminary screening only. Consultation subject to availability.",
       };
     }
     return {
