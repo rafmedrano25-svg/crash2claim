@@ -253,3 +253,4 @@
   .cr .cr-cta { min-height: 92px; font-size: 23px; }
 }
 .cr .lc-ptag { color: #5b6b7e; background: transparent; }
+.cr-id { white-space: nowrap; }

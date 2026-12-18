@@ -238,7 +238,7 @@
       '<p class="cr-foot">' + esc(c.footnote) + "</p>" +
       "</section>" +
       '<p class="cr-ref">' + (dup ? "We already have your request from this phone number, so there&rsquo;s no need to send it again." : "Your request has been received.") +
-      (r.leadId ? " Reference: " + esc(r.leadId) : "") + "</p>" +
+      (r.leadId ? ' Reference: <span class="cr-id">' + esc(r.leadId) + "</span>" : "") + "</p>" +
       (r.previewSample ? '<p class="cc-preview cr-preview">Preview sample (tier ' + c.tier + "): nothing was submitted.</p>"
         : r.dryRun ? '<p class="cc-preview cr-preview">Preview only: nothing was stored or sent.</p>' : "") +
       "</div>";
