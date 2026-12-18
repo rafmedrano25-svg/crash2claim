@@ -151,24 +151,149 @@ def render_shot(cfg, seg, out, tmp, vis):
     trf = os.path.join(tmp, "s.trf")
     src = ["-ss", f"{f0 / fps:.4f}", "-t", f"{(nf + 4) / fps:.4f}", "-i", cfg["video"]]
     crop = f"crop={w}:{h}:{x}:{y},trim=start_frame=0:end_frame={nf},setpts=PTS-STARTPTS"
-    run(["ffmpeg", "-nostdin", "-v", "error", "-y", *src, "-vf",
-         f"{crop},vidstabdetect=shakiness=5:accuracy=15:result={trf}", "-f", "null", "-"])
     fw = round(w * OH / h / 2) * 2
-    fg = (f"vidstabtransform=input={trf}:smoothing=10:zoom=2:optzoom=0:interpol=bicubic:crop=keep,"
-          f"trim=start_frame={pre}:end_frame={pre + real},setpts=PTS-STARTPTS"
-          + (f",tpad=start={hold}:start_mode=clone" if hold else ""))
-    tint = (f"color=c=0x0F2540:s={OW}x{OH}:r={fps}[navy];"
-            f"[bl][navy]blend=all_mode=normal:all_opacity=0.68:shortest=1[bg];") if cfg.get("tint", True) \
-        else "[bl]null[bg];"
+    trim = (f"trim=start_frame={pre}:end_frame={pre + real},setpts=PTS-STARTPTS"
+            + (f",tpad=start={hold}:start_mode=clone" if hold else ""))
+    if cfg.get("stabilize", True):
+        run(["ffmpeg", "-nostdin", "-v", "error", "-y", *src, "-vf",
+             f"{crop},vidstabdetect=shakiness=5:accuracy=15:result={trf}", "-f", "null", "-"])
+        fg = f"vidstabtransform=input={trf}:smoothing=10:zoom=2:optzoom=0:interpol=bicubic:crop=keep," + trim
+    else:
+        fg = trim
+    fg += color_match(cfg, f0 + pre, real)
+    bgc = cfg.get("bg", {})
+    op = bgc.get("tint", 0.68 if cfg.get("tint", True) else 0)
+    tint = (f"color=c=0x{bgc.get('color', '0F2540')}:s={OW}x{OH}:r={fps}[navy];"
+            f"[bl][navy]blend=all_mode=normal:all_opacity={op}:shortest=1[bg];") if op else "[bl]null[bg];"
     graph = (f"[0:v]{crop},{fg},eq=contrast=1.03:saturation=1.04,split[a][b];"
              f"[a]scale={fw}:{OH}:flags=lanczos,unsharp=5:5:0.35[fg];"
-             f"[b]scale={OW}:-2:flags=bilinear,crop={OW}:{OH},gblur=sigma=60,"
-             f"eq=brightness=-0.16:saturation=0.6[bl];"
+             f"[b]scale={OW}:-2:flags=bilinear,crop={OW}:{OH},gblur=sigma={bgc.get('sigma', 60)},"
+             f"eq=brightness={bgc.get('brightness', -0.16)}:saturation={bgc.get('saturation', 0.6)}[bl];"
              f"{tint}"
              f"[bg][fg]overlay=(W-w)/2:0:shortest=1,format=yuv420p[v]")
     run(["ffmpeg", "-nostdin", "-v", "error", "-y", *src, "-filter_complex", graph, "-map", "[v]",
          "-frames:v", str(seg["n"]), "-r", str(fps), "-c:v", "libx264", "-preset", "medium",
          "-crf", "10", "-pix_fmt", "yuv420p", out])
+
+
+def color_match(cfg, f0, n):
+    """Natural colour: pull this shot's skin balance part of the way toward a neutral target
+    (gains only, clamped to +-10%; nothing local, no change to features)."""
+    cm = cfg.get("color_match")
+    if not cm:
+        return ""
+    fps = cfg["fps"]
+    x, y, w, h = cm["region"]
+    raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{f0 / fps:.3f}", "-t", f"{n / fps:.3f}",
+                          "-i", cfg["video"], "-vf", f"crop={w}:{h}:{x}:{y},fps=4,scale=32:32", "-f", "rawvideo",
+                          "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+    m = np.frombuffer(raw, np.uint8).reshape(-1, 3).astype(float).mean(0)
+    k = cm.get("strength", 0.6)
+    gr = np.clip((cm["r_g"] / (m[0] / m[1])) ** k, 0.9, 1.1)
+    gb = np.clip((cm["b_g"] / (m[2] / m[1])) ** k, 0.9, 1.1)
+    norm = 1 / (0.299 * gr + 0.587 + 0.114 * gb)                  # keep brightness
+    return f",colorchannelmixer=rr={gr * norm:.4f}:gg={norm:.4f}:bb={gb * norm:.4f}"
+
+
+# ---- Max-style YouTube graphics (matched to the approved Max video) --------------------
+YT = {"navy": (16, 47, 66), "orange": (237, 144, 83), "state": (195, 212, 232), "tag": (167, 196, 212)}
+
+
+def _fit(text, weight, ink_w, fill, tracking=0.0):
+    """Inter text whose ink width equals ink_w (sizes matched to the reference frames)."""
+    size = 60
+    for _ in range(4):
+        im = O.text_img(text, size, weight, fill=fill, tracking=tracking)
+        bb = im.getbbox()
+        size = size * ink_w / (bb[2] - bb[0])
+    im = O.text_img(text, round(size), weight, fill=fill, tracking=tracking)
+    return im.crop(im.getbbox()), round(size)
+
+
+def _logo(ink_w):
+    full, size = _fit("Crash2Claim", 700, ink_w, (255, 255, 255))
+    parts = [O.text_img(t, size, 700, fill=c) for t, c in
+             (("Crash", (255, 255, 255)), ("2", YT["orange"]), ("Claim", (255, 255, 255)))]
+    f = C.font(size, 700)
+    w = int(f.getlength("Crash2Claim")) + 8
+    im = Image.new("RGBA", (w, parts[0].height), (0, 0, 0, 0))
+    xx = 0
+    for p, t in zip(parts, ("Crash", "2", "Claim")):
+        im.alpha_composite(p, (int(xx), 0))
+        xx += f.getlength(t)
+    return im.crop(im.getbbox())
+
+
+def _wrap(words, weight, size, max_w):
+    lines, cur = [], ""
+    for wd in words.split():
+        t = (cur + " " + wd).strip()
+        if cur and C.font(size, weight).getlength(t) > max_w:
+            lines.append(cur)
+            cur = wd
+        else:
+            cur = t
+    return lines + [cur]
+
+
+def intro_panel_frames(cfg, n, fps):
+    """Left navy panel of the split-screen opening (960x1080, the right half stays transparent).
+    Layout measured from the Max video: 74 px margin; logo, tagline, orange rule, headline,
+    name and state on the same baselines and sizes."""
+    it = cfg["intro"]
+    L = 74
+    head_size = _fit("Rear-Ended at", 700, 608, (255, 255, 255))[1]
+    name_size = _fit("Max, 34", 700, 247, (255, 255, 255))[1]
+    state_size = _fit("Massachusetts", 600, 354, YT["state"])[1]
+    items = [(_logo(423), L, 67, 0.0),
+             (_fit("REAL ACCIDENT STORIES", 600, 525, (255, 255, 255), tracking=0.14)[0], L, 164, 0.1)]
+    bar = Image.new("RGBA", (112, 12), YT["orange"] + (255,))
+    items.append((bar, L - 5, 318, 0.2))
+    for j, line in enumerate(it.get("headline_lines") or _wrap(it["headline"], 700, head_size, 812)):
+        im = O.text_img(line, head_size, 700)
+        items.append((im.crop((0, 0, im.width, im.height)), L, 385 + j * 107, 0.3 + 0.08 * j, "head"))
+    name = it["name"] + (f", {it['age']}" if it.get("age") else "")
+    nm = O.text_img(name, name_size, 700)
+    items.append((nm, L, 741, 0.5, "name"))
+    if it.get("state"):
+        items.append((O.text_img(it["state"], state_size, 600, fill=YT["state"]), L, 827, 0.6, "name"))
+    dur = n / fps
+    for k in range(n):
+        t = k / fps
+        im = Image.new("RGBA", (OW, OH), (0, 0, 0, 0))
+        im.paste(YT["navy"] + (255,), (0, 0, OW // 2, OH))
+        for it_ in items:
+            layer, x, y, start = it_[:4]
+            if len(it_) == 4:                                      # ink-cropped: y is the ink top
+                yy = y
+            else:                                                  # text line: y is the ink top too
+                yy = y - layer.getbbox()[1]
+            a = C.ease_out_cubic(C.prog(t, start, 0.5))
+            lay = layer.copy()
+            lay.putalpha(lay.getchannel("A").point(lambda v, a=a: int(v * a)))
+            im.alpha_composite(lay, (int(x), int(yy + (1 - a) * 14)))
+        yield im
+
+
+def outro_frames(cfg, n, fps):
+    """The Max closing card, centred, measured from the reference frame."""
+    bg = Image.new("RGB", (OW, OH), YT["navy"])
+    items = [(_logo(352), 348),
+             (_fit("REAL ACCIDENT STORIES", 400, 501, YT["tag"], tracking=0.28)[0], 438),
+             (Image.new("RGBA", (100, 12), YT["orange"] + (255,)), 491),
+             (_fit("Every accident has a story.", 600, 608, (255, 255, 255))[0], 566),
+             (_fit("Subscribe for more real stories.", 400, 561, (255, 255, 255))[0], 659),
+             (_fit("crash2claim.com", 400, 309, YT["orange"])[0], 755)]
+    fade_in, fade_out = 0.5, 0.8
+    for k in range(n):
+        t = k / fps
+        im = bg.copy().convert("RGBA")
+        for layer, cy in items:
+            im.alpha_composite(layer, (OW // 2 - layer.width // 2, int(cy - layer.height / 2)))
+        a = min(1.0, t / fade_in, max(0.0, (n / fps - t) / fade_out))
+        if a < 1:
+            im = Image.blend(Image.new("RGBA", im.size, (0, 0, 0, 255)), im, a)
+        yield im.convert("RGB")
 
 
 def card_frames(kind, cfg, n, fps):
@@ -215,10 +340,12 @@ def card_frames(kind, cfg, n, fps):
 
 def render_card(kind, cfg, n, out):
     fps = cfg["fps"]
+    gen = outro_frames(cfg, n, fps) if (kind == "end" and cfg["end_card"].get("style") == "max") \
+        else card_frames(kind, cfg, n, fps)
     p = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
                           "-s", f"{OW}x{OH}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "medium",
                           "-crf", "10", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
-    for im in card_frames(kind, cfg, n, fps):
+    for im in gen:
         p.stdin.write(im.tobytes())
     p.stdin.close()
     p.wait()
@@ -339,7 +466,10 @@ def render(cfg_path, clean=False):
     os.chdir(C.ROOT)
     fps = cfg["fps"]
     last = max(c["a"][1] for c in cfg["clips"]) + 5
-    vis = visible_mask(cfg["video"], cfg["strip"], fps, last)
+    if cfg.get("edit_source"):                       # an approved edit: every frame is the participant
+        vis = np.ones(int(last * fps) + fps, bool)
+    else:
+        vis = visible_mask(cfg["video"], cfg["strip"], fps, last)
     seq, frames, total = build(cfg, vis)
     segs = segments(frames)
     out = cfg["out"]
@@ -366,21 +496,41 @@ def render(cfg_path, clean=False):
         open(lst, "w").write("".join(f"file '{p}'\n" for p in parts))
         wav = os.path.join(tmp, "mix.wav")
         build_audio(cfg, seq, total, wav, tmp)
+        extra, chains, n_in = [], [], 1
+        last = "0:v"
         lt = cfg.get("lower_third")
         if lt:
             ltp = os.path.join(tmp, "lt.png")
             lower_third(cfg, ltp)
             lt0 = next(s["t0"] for s in seq if s.get("i") == lt["clip"]) + 0.4
             d = lt["dur"]
-            graph = (f"[1:v]format=rgba,fade=in:st=0:d=0.35:alpha=1,fade=out:st={d - 0.35}:d=0.35:alpha=1,"
-                     f"setpts=PTS+{lt0}/TB[lt];[0:v][lt]overlay=0:0:eof_action=pass,format=yuv420p[v]")
-            extra = ["-loop", "1", "-framerate", str(fps), "-t", str(d), "-i", ltp]
-        else:
-            graph = "[0:v]format=yuv420p[v]"
-            extra = []
+            extra += ["-loop", "1", "-framerate", str(fps), "-t", str(d), "-i", ltp]
+            chains.append(f"[{n_in}:v]format=rgba,fade=in:st=0:d=0.35:alpha=1,fade=out:st={d - 0.35}:d=0.35:alpha=1,"
+                          f"setpts=PTS+{lt0}/TB[lt];[{last}][lt]overlay=0:0:eof_action=pass[v1]")
+            last, n_in = "v1", n_in + 1
+        intro = cfg.get("intro")
+        if intro:                                    # Max split-screen opening over the cold open
+            D, X = intro["dur"], intro.get("dissolve", 0.6)
+            nI = int(round(D * fps))
+            mov = os.path.join(tmp, "intro.mov")
+            p = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba",
+                                  "-s", f"{OW}x{OH}", "-r", str(fps), "-i", "-", "-c:v", "qtrle", mov],
+                                 stdin=subprocess.PIPE)
+            for im in intro_panel_frames(cfg, nI, fps):
+                p.stdin.write(im.tobytes())
+            p.stdin.close()
+            p.wait()
+            extra += ["-i", mov]
+            fo = f",fade=out:st={D - X}:d={X}:alpha=1" if X else ""   # X=0: hard cut to full frame (on a pause)
+            chains.append(f"[{last}]split[im][ic];[ic]trim=end={D},crop={OW // 2}:{OH}:{OW // 4}:0,format=rgba"
+                          f"{fo}[ir];[im][ir]overlay={OW // 2}:0:eof_action=pass[i2];"
+                          f"[{n_in}:v]format=rgba{fo}[ip];"
+                          f"[i2][ip]overlay=0:0:eof_action=pass[v2]")
+            last, n_in = "v2", n_in + 1
+        graph = ";".join(chains + [f"[{last}]format=yuv420p[v]"])
         run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst,
              *extra, "-i", wav,
-             "-filter_complex", graph, "-map", "[v]", "-map", f"{2 if lt else 1}:a",
+             "-filter_complex", graph, "-map", "[v]", "-map", f"{n_in}:a",
              "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-profile:v", "high", "-level", "4.2",
              "-pix_fmt", "yuv420p", "-r", str(fps), "-g", str(fps * 2),
              "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
@@ -389,5 +539,19 @@ def render(cfg_path, clean=False):
     print(f"{out}: {total:.2f}s, {len(segs)} shots")
 
 
+def preview(cfg_path, out_dir):
+    """Stills of the intro panel and outro card for a side-by-side check with the reference."""
+    cfg = C.load_json(cfg_path)
+    fps = cfg["fps"]
+    if cfg.get("intro"):
+        im = list(intro_panel_frames(cfg, int(fps * 2), fps))[-1]
+        im.save(os.path.join(out_dir, "intro_panel.png"))
+    im = list(outro_frames(cfg, int(fps * 4), fps))[2 * fps]
+    im.save(os.path.join(out_dir, "outro.png"))
+
+
 if __name__ == "__main__":
-    render(sys.argv[1], clean="--clean" in sys.argv[2:])
+    if "--preview" in sys.argv:
+        preview(sys.argv[1], sys.argv[sys.argv.index("--preview") + 1])
+    else:
+        render(sys.argv[1], clean="--clean" in sys.argv[2:])

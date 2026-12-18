@@ -1,0 +1,225 @@
+{
+ "_note": "Ann YouTube long-form (16:9) from the user's approved edit (Claude_Edit_Anna_.mp4, Emma already removed). Times are seconds in that edit; cut points sit in measured pauses and every join was checked by transcription. Removed: 'and I guess the seatbelt ... no concussions' (115.9-124.0, detail list + the most awkward camera stretch) and a repeated 'I was scared' (153.0-153.8); pauses over 0.5 s shortened. Max-style split-screen intro + outro.",
+ "fps": 25,
+ "edit_source": true,
+ "stabilize": false,
+ "tint": false,
+ "title": null,
+ "lower_third": null,
+ "end_card": {
+  "style": "max",
+  "dur": 7.0
+ },
+ "tail": 0.0,
+ "out": "output/ann/ANN_YOUTUBE_LONGFORM.mp4",
+ "video": "media/ann/edit/ann_edit_studio.mp4",
+ "audio": "media/ann/edit/ann_edit.mp4",
+ "strip": [
+  657,
+  0,
+  606,
+  1080
+ ],
+ "color_match": {
+  "region": [
+   760,
+   200,
+   400,
+   500
+  ],
+  "r_g": 1.4,
+  "b_g": 0.92,
+  "strength": 0.6
+ },
+ "intro": {
+  "dur": 8.68,
+  "dissolve": 0.0,
+  "headline": "Hit by a Pickup With 4 Grandkids",
+  "name": "Ann",
+  "age": null,
+  "state": null,
+  "_verified": "Age and state are not stated in the interview or on file: name only.",
+  "headline_lines": [
+   "Hit by a Pickup",
+   "With 4 Grandkids"
+  ],
+  "_timing": "Split screen over the cold open, hard cut to full frame in the first sentence-end pause."
+ },
+ "clips": [
+  {
+   "a": [
+    0.0,
+    5.06
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    5.39,
+    44.58
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    44.67,
+    48.54
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    48.94,
+    54.41
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    54.47,
+    62.7
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    62.93,
+    96.2
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    96.21,
+    115.89
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    123.98,
+    126.69
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    126.72,
+    130.68
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    130.96,
+    132.67
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    132.99,
+    137.26
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    137.28,
+    145.53
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    145.6,
+    149.74
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    150.06,
+    152.98
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    153.84,
+    162.35
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    162.41,
+    171.94
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    172.25,
+    179.62
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    179.68,
+    186.58
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    186.65,
+    189.97
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    190.29,
+    211.43
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    211.75,
+    223.7
+   ],
+   "gap": 0.0,
+   "say": ""
+  }
+ ],
+ "bg": {
+  "sigma": 140,
+  "brightness": -0.22,
+  "saturation": 0.5,
+  "tint": 0.55,
+  "color": "102F42"
+ }
+}
