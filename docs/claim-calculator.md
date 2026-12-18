@@ -44,7 +44,7 @@ the menu below 1024px (was 768px) because five links don't fit on tablets, and
 Step *n* of 8 (13% → 100%). The on-screen back arrow and the phone's Back
 button both step back, keeping earlier answers.
 
-1. **Landing**: "Every accident has a story. What's your next step?" with
+1. **Landing**: "Could You Be Entitled to Compensation?" ("Compensation?" in coral) with
    **Check My Claim**.
 2. **Questions 1–11**: the shared questionnaire (`questionnaire.js`), identical
    to Share Your Story: accident type, first + last name, date of birth (18+;

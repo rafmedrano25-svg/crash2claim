@@ -170,3 +170,4 @@
 .cc-tally-bar span { display: block; height: 100%; width: 100%; background: var(--coral); transform-origin: left; }
 .cc-tally-cap { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: #aebdcc; }
 @media (min-width: 640px) { .cc-tally-num { font-size: 48px; } }
+.cc-hl { color: var(--coral); }
