@@ -1,0 +1,19 @@
+{
+  "extends": "../v2/_base.json",
+  "_about": "Ann shorts: V2 look + CTA, 25 fps source, animated captions on, dialogue first (music/SFX sit well under the voice).",
+  "participant": "ann",
+  "participant_file": "shorts.json",
+  "fps": 25,
+  "target_duration": [30, 40],
+  "captions": { "enabled": true },
+  "caption_y": 1220,
+  "voice": { "chain": "natural" },
+  "grade": { "strength": 1.0, "sat": 1.02, "vignette": 0.22, "grain": 2.5 },
+  "sfx": { "enabled": true, "transitions": { "whip": "whoosh", "zoom": "whoosh", "flash": "whoosh" }, "punch": "tick", "end": true, "level_db": -9 },
+  "end_card": {
+    "style": "kinetic",
+    "duration": 4.8,
+    "kinetic_lines": ["EVERY STORY", "DESERVES", "TO BE HEARD."],
+    "disclaimer": "Crash2Claim is not a law firm and does not provide legal advice. Submitting a request does not guarantee representation or compensation. The person shown is sharing a personal experience."
+  }
+}

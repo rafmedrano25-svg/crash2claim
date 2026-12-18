@@ -1,0 +1,16 @@
+{
+  "extends": "_base.json",
+  "id": "ann-4-guilt",
+  "_title": "The Guilt No One Talks About After a Crash",
+  "sequence": [
+    { "bite": "c4_cry",       "frame": { "zoom": [1.108, 1.132] }, "punches": [{ "word": "weeks", "zoom": 1.192 }], "hold": 0.2 },
+    { "bite": "c4_physical",  "in": "whip_left", "frame": { "zoom": [1.0, 1.012] } },
+    { "bite": "c4_struggled", "frame": { "zoom": [1.072, 1.09], "face_x": 0.47 }, "punches": [{ "word": "guilty", "zoom": 1.156 }] },
+    { "bite": "c4_protector", "in": "zoom", "frame": { "zoom": [1.0, 1.018] }, "punches": [{ "word": "protector", "zoom": 1.144 }] },
+    { "bite": "c4_fear",      "in": "whip_right", "frame": { "zoom": [1.084, 1.102], "face_x": 0.53 } },
+    { "bite": "c4_knots",     "frame": { "zoom": [1.0, 1.018] }, "punches": [{ "word": "knots", "zoom": 1.096 }] },
+    { "bite": "c4_icried",    "frame": { "zoom": [1.156, 1.168] }, "l": 0.4 }
+  ],
+  "music": { "style": "keys", "start": 6.0, "fade_in": 2.0, "bpm": 76, "level_db": -12, "duck_db": -9, "end_lift_db": 5 },
+  "cover": { "t": 0.9 }
+}

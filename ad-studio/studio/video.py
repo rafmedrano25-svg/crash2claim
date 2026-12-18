@@ -79,17 +79,20 @@ FRAMING = {
 }
 
 
-def crop_frame(src, center, zoom, dx=0.0, dy=0.0, face_y=0.36, out_w=None, out_h=None, face_x=0.5):
+def crop_frame(src, center, zoom, dx=0.0, dy=0.0, face_y=0.36, out_w=None, out_h=None, face_x=0.5,
+               bounds=None):
     """Crop around the face and scale to out_w x out_h. face_x places the face
-    horizontally (0.5 = centred, 0.38 = left third)."""
+    horizontally (0.5 = centred, 0.38 = left third). bounds = [x0, x1]: the usable picture
+    in the source (e.g. a phone strip); the crop never leaves it."""
     out_w, out_h = out_w or C.W, out_h or C.H
+    bx0, bx1 = bounds or (0, SRC_W)
     crop_h = SRC_H / zoom
     crop_w = crop_h * out_w / out_h
-    if crop_w > SRC_W:
-        crop_w = SRC_W
-        crop_h = crop_w * out_h / out_w
+    if crop_w > bx1 - bx0:
+        crop_w = bx1 - bx0
+        crop_h = min(SRC_H, crop_w * out_h / out_w)
     cx, cy = center
-    x0 = min(max(cx - face_x * crop_w + dx, 0), SRC_W - crop_w)
+    x0 = min(max(cx - face_x * crop_w + dx, bx0), bx1 - crop_w)
     y0 = min(max(cy - face_y * crop_h + dy, 0), SRC_H - crop_h)
     s = crop_h / out_h
     M = np.float32([[1 / s, 0, -x0 / s], [0, 1 / s, -y0 / s]])

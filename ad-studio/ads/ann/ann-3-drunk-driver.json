@@ -1,0 +1,15 @@
+{
+  "extends": "_base.json",
+  "id": "ann-3-drunk-driver",
+  "_title": "The Driver Who Hit Us Was Drunk",
+  "sequence": [
+    { "bite": "c3_drunk",      "frame": { "zoom": [1.12, 1.144] }, "punches": [{ "word": "drunk", "zoom": 1.228 }], "hold": 0.3 },
+    { "bite": "c3_right",      "in": "whip_left", "frame": { "zoom": [1.0, 1.018] }, "punches": [{ "word": "green", "zoom": 1.096 }] },
+    { "bite": "c3_green",      "frame": { "zoom": [1.084, 1.102], "face_x": 0.54 } },
+    { "bite": "c3_vigilant",   "in": "flash", "frame": { "zoom": [1.0, 1.012] }, "punches": [{ "word": "vigilant", "zoom": 1.12 }] },
+    { "bite": "c3_rightthing", "frame": { "zoom": [1.096, 1.108], "face_x": 0.46 } },
+    { "bite": "c3_lesson",     "in": "zoom", "frame": { "zoom": [1.0, 1.018] }, "punches": [{ "word": "trust", "zoom": 1.132 }], "l": 0.3 }
+  ],
+  "music": { "style": "pulse", "start": 6.0, "fade_in": 2.0, "bpm": 92, "level_db": -13, "duck_db": -9, "end_lift_db": 5 },
+  "cover": { "t": 1.0 }
+}

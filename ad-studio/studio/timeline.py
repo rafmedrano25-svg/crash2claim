@@ -26,7 +26,7 @@ def build(cfg, participant):
     for idx, item in enumerate(cfg["sequence"]):
         b = bites[item["bite"]]
         a0 = b["in"] if b.get("exact_in") else src.snap(b["in"])
-        a1 = src.snap(b["out"])
+        a1 = b["out"] if b.get("exact_out") else src.snap(b["out"])
         ranges = [[a0, a1]]
         for r0, r1 in b.get("remove", []):
             new = []

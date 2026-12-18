@@ -263,7 +263,7 @@ def main():
     for st in states:
         cfg = C.load_ad(os.path.abspath(args.ad), {"state": st} if st else None)
         cfg.setdefault("state", "")
-        participant = C.load_json(C.path("participants", cfg["participant"], "participant.json"))
+        participant = C.load_json(C.path("participants", cfg["participant"], cfg.get("participant_file", "participant.json")))
         os.makedirs(args.out, exist_ok=True)
         if cfg.get("engine") == 2:
             from . import compose

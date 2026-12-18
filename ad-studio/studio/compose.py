@@ -119,7 +119,8 @@ class Composer:
             for k in range(seg["frames"]):
                 raw = r.read()
                 z, fx = self.framing(seg, k / fps)
-                img = video.crop_frame(raw, seg["center"], z, face_x=fx, out_w=self.vw, out_h=self.vh)
+                img = video.crop_frame(raw, seg["center"], z, face_x=fx, out_w=self.vw, out_h=self.vh,
+                                       bounds=self.p.get("frame_bounds"))
                 img = self.grade(img, seg["start_f"] + k).astype(np.float32)
                 # transition into this shot
                 tr = seg["in"] if i > 0 else "cut"
