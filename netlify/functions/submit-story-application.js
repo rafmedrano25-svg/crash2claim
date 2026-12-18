@@ -205,6 +205,20 @@ const COLUMNS = [
 // ignored on the production deploy.
 // Set STORY_PREVIEW_WRITES=enabled on a preview to test real writes.
 const deploy = require("./_shared/deploy.js");
+const eligibility = require("./_legal/eligibility.js");
+
+// Eligibility pass for the optional legal call (_legal/eligibility.js):
+// issued only when the server's own classification (shared rules,
+// questionnaire.js) qualifies the application. "" otherwise. It holds
+// no contact details and is never written to the Sheet.
+function routeTokenFor(applicant, event, applicantId) {
+  try {
+    return eligibility.issue({ source: "c2c_story_referral", answers: legalAnswers(applicant), ref: applicantId, headers: (event && event.headers) || {} });
+  } catch (e) {
+    return "";
+  }
+}
+
 function isPreviewDryRun(event, applicant) {
   if (process.env.STORY_PREVIEW_WRITES === "enabled") return false;
   var headers = (event && event.headers) || {};
@@ -261,10 +275,14 @@ exports.handler = async function (event) {
   // form — never whatever raw formatting the client sent — regardless
   // of what the client did or didn't normalize on its end.
   applicant.phone = normalizedPhone;
+  // TrustedForm is no longer used on the storytelling application
+  // (compliance audit, December 2026). The column stays, always blank,
+  // and no certificate URL from a client is ever retained.
+  applicant.trustedform_cert_url = "";
 
   if (isPreviewDryRun(event, applicant)) {
     console.log("[submit-story-application] Preview dry run: nothing verified or written. applicant_id=" + applicantIdForLogging);
-    return jsonResponse(200, { ok: true, duplicate: false, dryRun: true, applicant_id: applicantIdForLogging });
+    return jsonResponse(200, { ok: true, duplicate: false, dryRun: true, applicant_id: applicantIdForLogging, route_token: routeTokenFor(applicant, event, applicantIdForLogging) });
   }
 
   // -----------------------------------------------------------------
@@ -382,7 +400,7 @@ exports.handler = async function (event) {
       await retainTrustedFormCertificate(applicant.trustedform_cert_url, applicant, applicantIdForLogging);
     }
 
-    return jsonResponse(200, { ok: true, duplicate: false, applicant_id: applicantIdForLogging });
+    return jsonResponse(200, { ok: true, duplicate: false, applicant_id: applicantIdForLogging, route_token: routeTokenFor(applicant, event, applicantIdForLogging) });
   } catch (err) {
     console.error("[submit-story-application] Delivery failed. applicant_id=" + applicantIdForLogging + " reason=" + (err && err.message));
     return jsonResponse(502, { ok: false, error: "sheet_write_failed", applicant_id: applicantIdForLogging });

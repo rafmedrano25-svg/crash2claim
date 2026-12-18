@@ -51,6 +51,12 @@
  *                its exact YouTube publication time (ISO 8601 with time
  *                zone, e.g. "2026-12-14T21:00:17+00:00") from the
  *                YouTube Data API. Never type a guessed date.
+ *   compensated  Optional. Published participants receive a thank-you
+ *                payment under the program terms, so every story page
+ *                shows a short material-connection note under the
+ *                video (FTC Endorsement Guides, 16 CFR 255.5), without
+ *                any amount. Set to false ONLY for an interview that
+ *                was confirmed to be unpaid.
  *   thumbnailPhoto  Optional. Set to false if the YouTube thumbnail
  *                does not follow the branded template (photo on the
  *                right 45%); the card then shows the navy panel only.

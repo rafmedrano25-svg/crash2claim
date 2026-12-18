@@ -1,6 +1,6 @@
 # Crash2Claim — Pre-Launch Compliance & Consent Audit
 
-**Status:** Recommendations only. Nothing here has been implemented, and commercial routing is still disabled on production.
+**Status:** Approved on 2026-12-18 with these changes: the Claim Calculator name, hero and counter stay as they are, flagged for advertiser and attorney approval; caps are handled in the advertiser's call-tracking platform; a static tracking number only. See **Implementation status** at the end. Commercial routing stays disabled.
 **Prepared:** 2026-12-18. The audit covers production as merged in 701dffe (PR 18).
 **Reference site:** AutoAccidentTeam.com (AAT). It was used to compare disclosure placement, consent structure and policy structure. None of its wording was copied. Its practices are treated as industry benchmarks, not as proof of what the law requires.
 
@@ -196,3 +196,25 @@ Further background: [AU Law Review survey](https://digitalcommons.wcl.american.e
 8. Configure the campaign only after advertiser approval.
 
 Routing stays disabled throughout until you explicitly approve activation.
+
+---
+
+## Implementation status (compliance revision PR)
+
+| Item | Status |
+|---|---|
+| G1 Privacy Policy and Terms rewritten for the real model (no sale, inbound calls, editorial program) | Done |
+| G2 Separate Consumer Health Data Privacy Policy (`/consumer-health-data`), linked in every footer | Done |
+| G3 TrustedForm removed from `/apply`. The Sheet column is kept (always blank) for n8n | Done |
+| G4 Discreet compensation note on every published story (no amount) | Done (`compensated: false` turns it off for a confirmed unpaid interview) |
+| G5 Claim Calculator name, hero and counter | **Kept by decision; flagged for advertiser and attorney approval** |
+| G6 Sponsor disclosure (firm, office, responsible attorney, fixed fee) required on live campaigns | Done (the `/sponsors` page is deferred) |
+| G7 Story applicant texting consent | Pending: confirm whether applicants are texted |
+| G8 Claim consent (claim-consent-v2) | Unchanged, first-party only. Attorney review still pending |
+| G9 `FUNNEL_EVENTS_SHEET_ID` and retention | The schedule is published in the Privacy Policy. Setting the env var is your step |
+| G10 FL and NY never routed (hard-coded), plus `approvedStates` / `heldStates` | Done |
+| G11 / T1 Server-side qualification and source verification (signed eligibility pass) | Done. Needs `LEGAL_ROUTE_SECRET` at activation |
+| G12 / T2 Daily caps in the advertiser's call-tracking platform | Done (documented; site cap code removed) |
+| G13 / T3 Campaign-specific qualification | Done |
+| G14 Notice at collection on both forms; no sale or sharing | Done |
+| Offer card and call page disclosures (audit §4 A–B), consent `lc-call-v2` | Done |

@@ -273,7 +273,7 @@ address and browser details are **not** stored: Privacy Policy section 4 says
 the Site doesn't collect them. (Adding them as consent evidence needs a policy
 update first.)
 
-**TrustedForm** is already used on `/apply`. Here it's off
+**TrustedForm** was removed from `/apply` (compliance audit, December 2026). Here it's off
 (`claim.config.js → trustedForm.enabled: false`). Turned on, the page loads the
 Certify script on the final screen and the server records the certificate URL.
 No new paid service is added.

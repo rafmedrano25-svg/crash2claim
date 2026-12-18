@@ -12,6 +12,7 @@
 | Call page | `legal-options.html` (`/legal-options`, noindex) |
 | Campaigns (tracking number, GEO, hours, status, approvals) | `netlify/functions/_legal/campaigns.js` |
 | Matching | `netlify/functions/_legal/engine.js`, `legal-route.js` |
+| Server-side eligibility pass (qualification + source verification) | `netlify/functions/_legal/eligibility.js` (issued by `claim-submit.js` and `submit-story-application.js`) |
 | Internal events + consent records | `netlify/functions/funnel-event.js`, `_legal/records.js` |
 
 Core order (both funnels): accident type, first + last name, date of birth, state, accident
@@ -41,10 +42,40 @@ legal help is recorded only when the person taps "Yes, I'd Like to Speak With an
 1. `legal-funnel.config.js` `offerMode`: `"preview"` shows the offer and the consent-step
    notice on deploy previews/localhost only. `"live"` enables them on crash2claim.com.
 2. `_legal/campaigns.js` `routingEnabled: true` **and** Netlify env `LEGAL_ROUTING_ENABLED=true`.
-3. Per campaign: `active: true`, `status: "active"`, `approvals.advertiserApprovedTrafficModel`
-   and `approvals.complianceReviewed` both `true`.
+3. Netlify env `LEGAL_ROUTE_SECRET` (a random value of 32+ characters). Without it production
+   issues and accepts no eligibility passes, so no live campaign can be served.
+4. `_legal/campaigns.js` `approvedStates`: the states counsel has approved, as two-letter
+   codes (empty today). `heldStates` blocks TX, CA, CO, WA, NV, NJ, SC and LA until state review.
+   Florida and New York are blocked in `engine.js` and can never be routed.
+5. Per campaign: `active: true`, `status: "active"`, `approvals.advertiserApprovedTrafficModel`
+   and `approvals.complianceReviewed` both `true`, `phone.provider: "static"` with the
+   advertiser's tracking number, and `advertiser.responsibleAttorney` + `advertiser.office`
+   filled in (shown in the sponsor disclosure).
 
 Demo campaigns (`demo: true`) match only on previews/localhost and never open the dialer.
+
+## Server-side verification
+
+The tracking number is released only to a visitor the server has qualified. After an accepted,
+non-duplicate submission, `claim-submit` / `submit-story-application` classify the answers with
+`questionnaire.js` and, only if they qualify, return a signed pass (HMAC, 30 minutes) holding the
+source, two-letter state, rules version and answer codes; no contact details. The page keeps it in
+`sessionStorage` (never in the URL) and sends it to `legal-route`, which takes the source, state and
+answers from the pass, not from the browser. Direct or organic visitors to `/legal-options` have no
+pass and never see a live campaign.
+
+## Campaign-specific qualification
+
+`qualification` on a campaign narrows the shared rules, e.g.
+`{ accidentAge: ["under_30d", "1_3m", "3_6m"], attorney: ["looking"] }`. Checked server-side
+against the pass. Empty = the shared rules only.
+
+## Daily call caps
+
+Set daily and concurrency caps (and hours) on the tracking number in the advertiser's
+call-tracking platform; over-cap calls go to its overflow message. `caps.dailyCalls` in
+`campaigns.js` is a record of the agreed cap only. To stop traffic from our side, pause the
+campaign or set `routingEnabled: false`. No call-tracking software is needed on our side.
 
 ## How a function knows it is on a preview
 
@@ -130,7 +161,7 @@ Set `FUNNEL_EVENTS_SHEET_ID` (share the Sheet with the existing service account)
 events are only written to the function log. Events: story_application_started/completed,
 legal_offer_displayed/selected/declined, legal_page_viewed, legal_consent_captured,
 legal_call_initiated, legal_call_declined. `legal_payable_call_confirmed` is reserved for
-advertiser (e.g. Retreaver) call reporting and is refused from the browser.
+advertiser call reporting and is refused from the browser.
 
 No personal data, injury, claim, DOB, attorney or qualification information is recorded in
 events or sent to Google/Meta. /apply, /tools/claim-calculator and /legal-options are analytics

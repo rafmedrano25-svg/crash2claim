@@ -20,7 +20,7 @@
     wordmark: ["Crash", "2", "Claim"],
     url: "https://crash2claim.com",
     tagline: "Real accident and claim stories, told by the people who lived them.",
-    disclaimer: "Crash2Claim is an independent media platform. It is not a law firm, insurance company or insurance agency, and does not provide legal, insurance or financial advice.",
+    disclaimer: "Crash2Claim is an independent media platform. It is not a law firm, lawyer referral service, insurance company or insurance agency, and does not provide legal, insurance or financial advice. Attorney advertisements on this site are paid for by the participating law firms they name.",
     contactEmail: "social@crash2claim.com",
     privacyEmail: "privacy@crash2claim.com",
     ogImage: "/og-image.png",

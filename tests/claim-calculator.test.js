@@ -132,6 +132,18 @@ test("preview, collection off: accepted as a dry run, nothing stored or sent", a
   assert.ok(/^C2C-MVA-[0-9A-F]{8}-[0-9A-F]{8}$/.test(d.leadId));
   assert.strictEqual(rows.length, r0); assert.strictEqual(fetchCalls, f0);
 });
+test("eligibility pass: issued server-side only for qualified, accepted answers (claim source)", async () => {
+  const elig = require("../netlify/functions/_legal/eligibility.js");
+  const d = parse(await submit.handler(ev(body())));
+  const p = elig.verify(d.routeToken, { headers: PREVIEW });
+  assert.ok(p, "qualified -> pass");
+  assert.strictEqual(p.src, "c2c_claim_direct");
+  assert.strictEqual(p.st, "FL", "state recorded as answered; FL is blocked by the routing policy");
+  const d2 = parse(await submit.handler(ev(body({ answers: Object.assign({}, ANSWERS, { attorney: "represented" }) }))));
+  assert.strictEqual(d2.routeToken, undefined, "represented -> no pass");
+  const r = await submit.handler(ev(body(), PROD));
+  assert.strictEqual(parse(r).routeToken, undefined, "production with collection off -> no pass");
+});
 test("production, collection off: 503 collection_disabled (never a false 'received')", async () => {
   const r = await submit.handler(ev(body(), PROD));
   assert.strictEqual(r.statusCode, 503); assert.strictEqual(parse(r).status, "collection_disabled");

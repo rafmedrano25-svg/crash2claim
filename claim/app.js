@@ -184,7 +184,9 @@
       (S.sending ? '<span class="cc-sending" aria-hidden="true"></span> Sending&hellip;' : 'Connect Me With an Attorney <span aria-hidden="true">&rarr;</span>') + "</button>" +
       '<p class="cc-free">Free to submit &middot; No obligation</p>' +
       "</form>" +
-      '<p class="cc-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> | <a href="/terms" target="_blank" rel="noopener">Terms of Use</a></p>' +
+      // Notice at collection (privacy laws): one line, no new consent.
+      '<p class="cc-legal">We use your answers to respond to you and, if you choose, show you optional resources. We don&rsquo;t sell your information or send your answers to advertisers.</p>' +
+      '<p class="cc-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> | <a href="/consumer-health-data" target="_blank" rel="noopener">Consumer Health Data</a> | <a href="/terms" target="_blank" rel="noopener">Terms of Use</a></p>' +
       (isProduction ? "" : '<p class="cc-preview">Preview only: nothing you enter here is stored or sent.</p>');
   }
 
@@ -235,7 +237,8 @@
         }).catch(function () {});
       } catch (e) {}
     };
-    window.C2C_LEGAL_CALL.route({ source: LF.sources.claim, state: state, candidate: true }).then(function (route) {
+    var token = typeof r.routeToken === "string" ? r.routeToken : "";
+    window.C2C_LEGAL_CALL.route({ source: LF.sources.claim, state: state, candidate: true, token: token }).then(function (route) {
       if (!route || !route.available || !route.campaign || S.screen !== "done") return;
       var c = route.campaign;
       ev("legal_offer_displayed", c);
@@ -244,7 +247,12 @@
         route: route,
         onYes: function () {
           ev("legal_offer_selected", c);
-          window.location.href = LF.legalPagePath + "?from=claim&state=" + encodeURIComponent(state);
+          // Context for the call page, kept in this tab only (never in
+          // the URL): the server's eligibility pass and the state.
+          try {
+            sessionStorage.setItem(LF.contextKey, JSON.stringify({ source: LF.sources.claim, state: state, token: token, at: Date.now() }));
+          } catch (e) {}
+          window.location.href = LF.legalPagePath + "?from=claim";
         },
         onNo: function () { ev("legal_offer_declined", c); },
       });

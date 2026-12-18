@@ -40,13 +40,14 @@
       body: "If you\u2019re interested in speaking with an attorney about your accident, you can explore your legal options through an independent legal professional.",
       primary: "Yes, I\u2019d Like to Speak With an Attorney",
       secondary: "No Thanks",
+      // Shown directly under the buttons (approved audit language A).
       disclosure: {
-        story: "This is completely optional and does not affect your interview, publication selection or reward eligibility.",
-        claim: "This is completely optional and does not change your estimate.",
+        story: "Advertisement. If you choose to call, you\u2019ll speak with an independent law firm that pays Crash2Claim to advertise. Crash2Claim is not a law firm or lawyer referral service and doesn\u2019t recommend any attorney. This is completely optional and does not affect your interview, publication selection or reward eligibility.",
+        claim: "Advertisement. If you choose to call, you\u2019ll speak with an independent law firm that pays Crash2Claim to advertise. Crash2Claim is not a law firm or lawyer referral service and doesn\u2019t recommend any attorney. This is completely optional and does not change your results.",
       },
       declined: {
         story: "No problem. Your application is complete, and there\u2019s nothing else you need to do.",
-        claim: "No problem. Your estimate is above whenever you need it.",
+        claim: "No problem. Your request is complete, and there\u2019s nothing else you need to do.",
       },
     },
 
@@ -91,8 +92,8 @@
     type: "call",
     demo: true,
     simulated: true,
-    advertiser: { id: "preview-simulated", name: "Sample Participating Law Firm (Preview)", description: "a sample attorney advertiser used only on preview builds", privacyUrl: "" },
-    phone: { provider: "static", tel: "+15555550100", display: "(555) 555-0100", retreaverKey: "" },
+    advertiser: { id: "preview-simulated", name: "Sample Participating Law Firm (Preview)", description: "a sample attorney advertiser used only on preview builds", privacyUrl: "", responsibleAttorney: "Sample Attorney (Preview)", office: "Sample City, ST" },
+    phone: { provider: "static", tel: "+15555550100", display: "(555) 555-0100" },
     hoursLabel: "Every day, 24 hours (sample preview hours)",
     image: null,
     availableNow: true,
@@ -100,8 +101,8 @@
     clickoutUrl: "",
     consent: {
       required: true,
-      version: "lc-call-v1",
-      text: "I understand that this call connects me with Sample Participating Law Firm (Preview), an independent advertiser that is not Crash2Claim, and that Crash2Claim may be paid for this call. Calling does not create an attorney-client relationship, and I am not agreeing to receive marketing calls or texts.",
+      version: "lc-call-v2",
+      text: "I understand that this call connects me with Sample Participating Law Firm (Preview), an independent law firm that advertises with Crash2Claim and is not Crash2Claim. Crash2Claim may be paid a fixed advertising fee for this call, which does not depend on whether I hire this firm or on the outcome of any case. Calling does not create an attorney-client relationship, and I am not agreeing to receive marketing calls or texts.",
     },
   };
 

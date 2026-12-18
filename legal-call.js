@@ -12,6 +12,8 @@
  *     state:       accident state (name or two-letter code), optional
  *     candidate:   true when /apply classified the applicant as a
  *                  potential legal candidate (story referrals only)
+ *     token:       the eligibility pass the submit function returned
+ *                  (required for live campaigns)
  *     applicantId: APP-... reference (story referrals), optional
  *     page:        short page name for internal tracking
  *     storyReferral: true adds the "calling is optional and does not
@@ -94,7 +96,10 @@
     return fetch(LF.routeEndpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ source: opts.source, state: opts.state || "", candidate: opts.candidate === true }),
+      // token: the server-issued eligibility pass. Live campaigns are
+      // only returned with a valid pass; state/candidate below are used
+      // only by preview (demo) campaigns.
+      body: JSON.stringify({ source: opts.source, token: opts.token || "", state: opts.state || "", candidate: opts.candidate === true }),
     })
       .then(function (r) { return r.ok ? r.json() : { available: false, reason: "http_" + r.status }; })
       .catch(function () { return { available: false, reason: "network" }; })
@@ -120,8 +125,8 @@
     return t ? '<p class="lc-ptag">' + t + "</p>" : "";
   }
 
-  // Future Retreaver number pools plug in here (phone.provider
-  // "retreaver"); until then the static tracking number is used.
+  // The advertiser's static tracking number (no call-tracking
+  // software on our side; caps are enforced by the advertiser).
   function resolveNumber(campaign) {
     return { tel: campaign.phone.tel, display: campaign.phone.display };
   }
@@ -172,8 +177,11 @@
       consent +
       (c.benefits && c.benefits.length ? '<ul class="lc-benefits">' + c.benefits.map(function (b) { return "<li>" + CHECK + "<span>" + esc(b) + "</span></li>"; }).join("") + "</ul>" : "") +
       '<div class="lc-disclosure" id="lcDisclosure">' +
-      "<p><strong>Advertisement.</strong> Your call will be answered by " + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
-      ". Crash2Claim may be paid by this advertiser for calls from this page. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>" +
+      "<p><strong>Paid attorney advertisement" + (adv.name ? " for " + esc(adv.name) + (adv.office ? ", " + esc(adv.office) : "") : "") + ".</strong>" +
+      (adv.responsibleAttorney ? " Responsible attorney: " + esc(adv.responsibleAttorney) + "." : "") +
+      " Your call will be answered by " + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
+      ". Crash2Claim may be paid a fixed advertising fee for calls from this page; it does not depend on whether you hire this firm or on the outcome of any case. Crash2Claim is not a law firm or lawyer referral service, does not provide legal advice and does not endorse or recommend any attorney. You don&rsquo;t have to hire this firm, and you may contact any attorney you choose. Calling does not create an attorney-client relationship.</p>" +
+      "<p>Past results do not guarantee a similar outcome. The decision to hire a lawyer is important and should not be based solely on advertisements. The firm may record calls; ask it about its own practices.</p>" +
       (opts.storyReferral ? "<p><strong>Legal assistance is optional</strong> and unrelated to your Crash2Claim interview selection, publication or reward eligibility.</p>" : "") +
       "<p>We don&rsquo;t send your application or calculator answers to the advertiser, and calling does not sign you up for marketing calls or texts.</p>" +
       '<p><a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms of Use</a>' + (adv.privacyUrl ? ' &middot; <a href="' + esc(adv.privacyUrl) + '" rel="noopener" target="_blank">' + esc(adv.name) + " privacy policy</a>" : "") + "</p>" +
