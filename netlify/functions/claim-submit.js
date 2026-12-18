@@ -230,7 +230,7 @@ exports.handler = async function (event) {
     accident_details: answers.circumstanceDetails, injured: answers.injured,
     attorney_answer: answers.attorney, attorney_search_intent: Q.searchIntent(answers.attorney),
     potential_legal_candidate: Q.classify(answers).qualified ? "yes" : "no", qualification_version: Q.VERSION,
-    consent_version: version, consent_text: CONSENT.text(version), consent_scope: "first_party_calls_texts",
+    consent_version: version, consent_text: CONSENT.text(version), consent_scope: (CONSENT.get(version) || {}).scope || "first_party_calls_texts",
     consent_checked_at: /^\d{4}-\d{2}-\d{2}T/.test(checkedAt) ? checkedAt : now.toISOString(),
     submission_url: pageUrl, referrer: http.str(input.referrer, 300),
     trustedform_cert_url: TF_RE.test(tf) ? tf : "",

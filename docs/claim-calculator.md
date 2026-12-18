@@ -1,8 +1,9 @@
 # Claim Calculator: MVA lead qualification funnel
 
 Page: `/tools/claim-calculator` (`tools/claim-calculator.html`).
-Status: **ready for production collection.** The consent version
-`claim-consent-v2` is approved (site owner, 2026-12-16). Inquiries are stored
+Status: **ready for production collection.** The current consent version
+`claim-consent-v3` (attorney connection service, no calls or texts) is
+approved (site owner, 2026-12-18; `claim-consent-v2` before it, 2026-12-16). Inquiries are stored
 on crash2claim.com once the private sheet is set up and
 `CLAIM_INQUIRY_COLLECTION=enabled` ([Production setup](#production-setup)).
 Deploy previews never store anything. Third-party distribution stays **off**
@@ -41,52 +42,64 @@ the menu below 1024px (was 768px) because five links don't fit on tablets, and
 
 ## Consumer flow
 
-Step *n* of 8 (13% → 100%). The on-screen back arrow and the phone's Back
-button both step back, keeping earlier answers.
+Step *n* of 11 (the questions); the results page has no progress bar. The
+on-screen back arrow and the phone's Back button both step back, keeping
+earlier answers. Going Back after submitting starts a fresh calculator.
 
-1. **Landing**: "Could You Be Entitled to Compensation?" ("Compensation?" in coral) with
-   **Check My Claim**.
+1. **Landing**: "Could You Be Entitled to Compensation?" ("Compensation?" in
+   coral) with **Check My Claim** and the animated tally counter (example
+   dollar figures, coral progress bar, and the visible caption "Illustrative
+   figures only. Not an estimate, a past settlement or a guaranteed amount.").
 2. **Questions 1–11**: the shared questionnaire (`questionnaire.js`), identical
    to Share Your Story: accident type, first + last name, date of birth (18+;
    under 18 ends the flow), state (searchable, 50 states + DC), accident date,
    claim status, what happened, fault, injured, medical treatment, attorney
    representation. Tapping an answer card moves to the next question.
-3. **Question 12, final screen**, shown to **everyone**, whether or not an advertiser
-   matches: "You're almost done!" / "Explore your settlement potential, [First
-   Name]." / supporting copy. Phone (required) and email (required) only. The
-   name isn't asked again, and there's no address, city, residential state or
-   ZIP. Then the unchecked consent box, **Connect Me With an Attorney**,
-   "Free to submit · No obligation", and Privacy Policy | Terms of Use.
-4. **Results** (replaces the old confirmation): one of three tiers, chosen
+3. **Results + conversion page** (one screen, straight after the last
+   question; no other results page, no redirect). One of three tiers, chosen
    deterministically from the answers by `claim/results.js` (built on the
    existing `classify()` in `questionnaire.js`, which is unchanged). Only the
-   visitor's own tier is shown. Everything on the card is centered.
+   visitor's own tier is shown. Headings, card, badge, copy, consent text,
+   CTA and notes are centered (field labels stay left-aligned).
 
-   | Tier | When | Card | CTA |
+   | Tier | When | Card | Below the card |
    |---|---|---|---|
-   | 1 Strong Match for Case Review | screening passed (18+, within 2 years, claim ongoing, injured, not represented) **and** other party at fault **and** treated | light green, green check, "Initial Criteria Matched" | Connect with an Attorney |
-   | 2 Potential Claim | screening passed, but fault or treatment is anything else | light amber, gold scales, "Additional Review" | Connect with an Attorney |
-   | 3 Further Review Recommended | screening not passed | light blue, blue magnifier, "Review Your Options" | Explore Legal Resources |
+   | 1 Strong Match for Case Review | screening passed (18+, within 2 years, claim ongoing, injured, not represented) **and** other party at fault **and** treated | light green, green check, "Initial Criteria Matched" | contact form + Connect with an Attorney |
+   | 2 Potential Claim | screening passed, but fault or treatment is anything else | light amber, gold scales, "Additional Review" | contact form + Connect with an Attorney |
+   | 3 Further Review Recommended | screening not passed | light blue, blue magnifier, "Review Your Options" | Next Step + Explore Legal Resources only (no form, no routing) |
 
    Copy is personalized (first name, accident type, state). No scores, dollar
    amounts or guarantees; tier 3 says the answers "do not currently match our
-   initial screening criteria" and that this "isn't a legal opinion". A small
-   line under the card confirms the request (reference ID) or the duplicate.
+   initial screening criteria" and that this "isn't a legal opinion".
 
-   **Connect with an Attorney** is the existing click-to-call, embedded on the
-   card (`C2C_LEGAL_CALL.inline` in `legal-call.js`: same `legal-route`
-   routing, unchecked acknowledgment, advertiser disclosure, demo protection
-   and first-party events as `/legal-options`, with no redirect). It is shown
-   **disabled** with "Attorney phone connections aren't available through
-   Crash2Claim yet…" wherever `legal-funnel.config.js` `offerMode` doesn't
-   allow the offer (crash2claim.com today) and no request is made to
-   `legal-route`. Where allowed, it becomes a tel: link only when the server
-   returns an active, approved campaign for the visitor; otherwise it is
-   replaced by Explore Legal Resources with "…aren't available for your area
-   right now." No number, advertiser or availability indicator is shown
-   without a campaign. The tier is never sent to analytics.
+   Tiers 1–2, in order: "Claim Calculator Results", the card (headline,
+   badge, copy), "Connect with an Attorney", Phone number, Email address,
+   the unchecked `claim-consent-v3` box, the advertiser's acknowledgment box
+   (only when a campaign that requires one is returned), the coral
+   **Connect with an Attorney** button (phone icon above bold white text),
+   then the availability/advertiser disclosures, "Preliminary screening only.
+   Consultation subject to availability." and Privacy Policy | Terms of Use.
 
-   Preview links: `/tools/claim-calculator?preview=results&tier=1|2|3`.
+   Tapping the button validates phone, email, consent (and the
+   acknowledgment), submits to `claim-submit` (server-side validation, rate
+   limit, honeypot, consent record), then replaces the form on the same page
+   with "Your request has been received." (or the duplicate notice) and the
+   reference ID. Only after the inquiry and consent are recorded, and only if
+   `legal-route` returned an active, approved campaign, does it fire
+   `legal_call_initiated` and open the dialer (`tel:`), leaving a Connect
+   with an Attorney tel: button as a fallback. Preview sample campaigns never
+   dial.
+
+   On crash2claim.com today `legal-funnel.config.js` `offerMode` doesn't allow
+   the offer: no request is made to `legal-route`, no number, advertiser or
+   availability indicator is shown, and the page says "Attorney phone
+   consultations aren't available through Crash2Claim yet. You can still
+   submit your request." (after submitting: "…so no call will be connected
+   right now."). Where routing is allowed but no campaign matches: "…aren't
+   available for your area right now." The tier is never sent to analytics.
+
+   Preview links: `/tools/claim-calculator?preview=results&tier=1|2|3`
+   (add `&submitted=1` for the confirmation state; nothing is submitted).
 
 ## Qualification engine
 
@@ -272,7 +285,8 @@ version and **exactly** the same text, and the inquiry record stores that text.
 
 | Version | Covers | Approved |
 |---|---|---|
-| `claim-consent-v2` (current) | Calls and texts **from Crash2Claim** about the inquiry and attorney connection options. Not a condition of purchase, msg & data rates, frequency, STOP/HELP. Same words as the draft below. | **yes**, site owner 2026-12-16; attorney review pending |
+| `claim-consent-v3` (current) | "I agree to use Crash2Claim's attorney connection service to explore a case review with an independent legal professional. I understand that participation is voluntary and does not guarantee representation or compensation." **No** calls or texts (`covers.calls/texts: false`), no sharing. Record `consent_scope`: `attorney_connection_service`. | **yes**, site owner 2026-12-18; attorney review pending |
+| `claim-consent-v2` | Calls and texts **from Crash2Claim** about the inquiry and attorney connection options. Not a condition of purchase, msg & data rates, frequency, STOP/HELP. Same words as the draft below. Record `consent_scope`: `first_party_calls_texts`. | **yes**, site owner 2026-12-16 (inquiries before 2026-12-18) |
 | `claim-consent-v2-draft` | The reviewed draft of the wording above (kept for history) | no |
 | `claim-consent-v2-automated-draft` | Same, plus calls/texts made with automated technology and prerecorded or artificial voice | no |
 
@@ -536,7 +550,12 @@ Ready:
 Still needs attorney review (not blocking collection by the owner's decision,
 but should be done promptly):
 
-1. **Consent wording** (`claim-consent-v2`): TCPA and state mini-TCPA rules
+0. **v3 means no outbound contact.** Inquiries recorded under
+   `claim-consent-v3` did **not** agree to calls or texts from Crash2Claim.
+   Don't call or text them (check `consent_version` per row); v2 rows keep
+   their v2 consent. Privacy Policy section 15 (SMS) should be reviewed
+   against the new flow.
+1. **Consent wording** (`claim-consent-v2`, and `claim-consent-v3`): TCPA and state mini-TCPA rules
    (e.g. FL, OK, MD, WA), quiet hours, frequency, and STOP/HELP handling on
    whatever number sends texts. Until an automated version is approved, all
    follow-up calls and texts must be **manual** (no autodialer, automated
@@ -556,8 +575,8 @@ but should be done promptly):
 5. **Headline copy**: "Explore your settlement potential" and "potential
    compensation" under attorney advertising and consumer protection rules.
 6. **Terms of Use**: confirm they cover the Claim Calculator.
-7. **Already represented**: people who already have an attorney also reach
-   the final screen. Confirm following up with them is appropriate.
+7. **Already represented**: people who already have an attorney now get tier
+   3 (no form, nothing collected).
 8. **Before any distribution** (separate approval): attorney-sharing consent,
    persistent store, advertiser contracts, attorney advertising and referral
    rules per state.

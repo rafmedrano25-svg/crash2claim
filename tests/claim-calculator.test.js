@@ -76,15 +76,19 @@ test("flow order: the shared questionnaire (same as Share Your Story), name sent
   assert.strictEqual(CLAIM.question("state").title, "What state did the accident happen in?");
   assert.strictEqual(CLAIM.optionValues("state").length, 51, "50 states + DC");
 });
-test("consent: first-party only, opt-out and rates disclosures present; only the live version approved", () => {
-  assert.strictEqual(CONSENT.current, "claim-consent-v2");
-  assert.strictEqual(CONSENT.text("claim-consent-v2"), CONSENT.text("claim-consent-v2-draft"), "live wording = the reviewed draft");
+test("consent: v3 (attorney connection service) is current; no calls/texts wording; older versions keep their disclosures", () => {
+  assert.strictEqual(CONSENT.current, "claim-consent-v3");
+  const v3 = CONSENT.get("claim-consent-v3");
+  assert.strictEqual(v3.text, "I agree to use Crash2Claim\u2019s attorney connection service to explore a case review with an independent legal professional. I understand that participation is voluntary and does not guarantee representation or compensation.");
+  assert.ok(!/call|text messag|SMS|STOP|HELP|rates|frequency|carrier|autodial|prerecorded/i.test(v3.text), "v3 must not mention outbound calls or SMS");
+  assert.deepStrictEqual([v3.covers.calls, v3.covers.texts, v3.covers.automatedTechnology, v3.covers.shareWithThirdParties], [false, false, false, false]);
+  assert.strictEqual(v3.scope, "attorney_connection_service");
+  assert.strictEqual(CONSENT.text("claim-consent-v2"), CONSENT.text("claim-consent-v2-draft"), "v2 wording = the reviewed draft");
   Object.entries(CONSENT.versions).forEach(([k, v]) => {
-    assert.strictEqual(v.approved, k === CONSENT.current, k);
+    assert.strictEqual(v.approved, k === "claim-consent-v3" || k === "claim-consent-v2", k);
     assert.strictEqual(v.covers.shareWithThirdParties, false);
-    assert.ok(/from Crash2Claim/.test(v.text) && /Reply STOP/.test(v.text) && /not a condition of purchase/.test(v.text) && /data rates/.test(v.text));
+    if (k !== "claim-consent-v3") assert.ok(/from Crash2Claim/.test(v.text) && /Reply STOP/.test(v.text) && /not a condition of purchase/.test(v.text) && /data rates/.test(v.text), k);
   });
-  assert.strictEqual(CONSENT.get(CONSENT.current).covers.automatedTechnology, false, "default draft must not claim automated-call consent");
 });
 test("shipped campaigns: only the demo is active, nothing approved, no credential values", () => {
   assert.ok(CAMPAIGNS.campaigns.filter((c) => c.active).every((c) => c.demo));
@@ -207,7 +211,7 @@ test("collecting: ONE record holds answers, contact and consent evidence", () =>
   assert.strictEqual(row.injured, "yes"); assert.strictEqual(row.potential_legal_candidate, "yes"); assert.strictEqual(row.qualification_version, Q.VERSION);
   assert.deepStrictEqual(records.COLUMNS.slice(0, 24).concat(records.ATTRIBUTION_KEYS).length, records.COLUMNS.indexOf("date_of_birth"), "new columns appended after the existing ones");
   assert.strictEqual(row.consent_text, CONSENT.text(CONSENT.current)); assert.strictEqual(row.consent_version, CONSENT.current);
-  assert.strictEqual(row.consent_scope, "first_party_calls_texts"); assert.ok(row.consent_checked_at);
+  assert.strictEqual(row.consent_scope, "attorney_connection_service"); assert.ok(row.consent_checked_at);
   assert.strictEqual(row.utm_source, "test"); assert.strictEqual(row.sub1, "abc"); assert.ok(!("evil" in row));
   assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(row.delete_after));
 }));

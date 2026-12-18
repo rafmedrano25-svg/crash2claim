@@ -32,7 +32,7 @@
   var QQ = window.C2C_Q;
   if (!QQ) return;
   var CORE = QQ.CORE; // name + accident questions, shared with Share Your Story
-  var TOTAL = CORE.length + 1; // core questions + contact
+  var TOTAL = CORE.length; // the questions; the results page has no progress bar
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var landingHtml = root.innerHTML;
   var isProduction = /^(www\.)?crash2claim\.com$/i.test(window.location.hostname);
@@ -45,6 +45,7 @@
       answers: {}, startedAt: 0, submissionId: "",
       contact: { firstName: "", lastName: "", phone: "", email: "" },
       consent: false, consentAt: "", touched: {}, sending: false, result: null, formError: "",
+      route: null, ack: false, // legal-route answer for the results page; advertiser acknowledgment
     };
   }
 
@@ -89,8 +90,8 @@
   // Navigation (browser Back button steps back through the funnel)
   // ---------------------------------------------------------------
   // "begin" is the Let's Begin card (not a question, not a step).
-  var ORDER = ["landing", "begin"].concat(CORE.map(function (q) { return q.id; })).concat(["contact"]);
-  function stepOf(screen) { var i = qIndex(screen); return i >= 0 ? i + 1 : screen === "contact" ? TOTAL : 0; }
+  var ORDER = ["landing", "begin"].concat(CORE.map(function (q) { return q.id; })).concat(["results"]);
+  function stepOf(screen) { var i = qIndex(screen); return i >= 0 ? i + 1 : 0; }
   function go(screen, dir, opts) {
     S.screen = screen;
     opts = opts || {};
@@ -105,14 +106,14 @@
     if (screen === "landing") return true;
     if (!S.startedAt) return false;
     if (screen === "begin") return true;
-    var upto = screen === "contact" ? CORE.length : i;
+    var upto = screen === "results" ? CORE.length : i;
     if (upto < 0) return false;
     for (var k = 0; k < upto; k++) if (!answeredCore(CORE[k])) return false;
     return true;
   }
   window.addEventListener("popstate", function (e) {
     var target = (e.state && e.state.cc) || "landing";
-    if (S.screen === "done") { S = freshState(); go("landing", "back", { replace: true }); return; }
+    if (S.result) { S = freshState(); go("landing", "back", { replace: true }); return; } // already submitted
     if (S.sending) { history.pushState({ cc: S.screen }, ""); return; }
     if (ORDER.indexOf(target) === -1 || !reachable(target)) target = "landing";
     go(target, ORDER.indexOf(target) < ORDER.indexOf(S.screen) ? "back" : "fwd");
@@ -169,28 +170,6 @@
     return QQ.header(i + 1, TOTAL) + QQ.render(CORE[i], S.answers);
   }
 
-  function contactReady() { return S.consent && !contactError("phone") && !contactError("email"); }
-
-  function contactScreen() {
-    return QQ.header(TOTAL, TOTAL) +
-      '<p class="cc-almost">' + ICON.almost + " You&rsquo;re almost done!</p>" +
-      '<h1 class="q-title cc-q--final" id="qTitle" tabindex="-1">Explore your settlement potential, ' + esc(S.answers.firstName || "") + ".</h1>" +
-      '<p class="q-lede">An attorney can help you understand your legal options and potential compensation following an accident.</p>' +
-      '<hr class="cc-rule">' +
-      '<form class="cc-form" novalidate>' +
-      field("phone", "Phone number", 'type="tel" inputmode="tel" autocomplete="tel-national" maxlength="14" placeholder="(555) 000-0000"') +
-      field("email", "Email address", 'type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="Email address"') +
-      '<label class="cc-consent"><input type="checkbox" name="consent"' + (S.consent ? " checked" : "") + "><span>" + esc(CONSENT.text(CONSENT.current)) + "</span></label>" +
-      '<div class="cc-hp" aria-hidden="true"><label>Company <input type="text" name="company" tabindex="-1" autocomplete="off"></label></div>' +
-      '<p class="cc-formerr" role="alert">' + esc(S.formError) + "</p>" +
-      '<button class="q-btn cc-cta" type="submit"' + (contactReady() ? "" : ' aria-disabled="true"') + ">" +
-      (S.sending ? '<span class="cc-sending" aria-hidden="true"></span> Sending&hellip;' : 'Connect Me With an Attorney <span aria-hidden="true">&rarr;</span>') + "</button>" +
-      '<p class="cc-free">Free to submit &middot; No obligation</p>' +
-      "</form>" +
-      '<p class="cc-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> | <a href="/terms" target="_blank" rel="noopener">Terms of Use</a></p>' +
-      (isProduction ? "" : '<p class="cc-preview">Preview only: nothing you enter here is stored or sent.</p>');
-  }
-
   // Results card (claim/results.js decides the tier from the answers;
   // only the matching tier is rendered). Everything is centered.
   var RICON = {
@@ -202,45 +181,100 @@
     callSolid: '<svg class="cr-cta-ic" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z"/></svg>',
   };
   var CALL_LABEL = "Connect with an Attorney";
-  var NOT_YET = "Attorney phone connections aren\u2019t available through Crash2Claim yet. Crash2Claim may contact you about your inquiry.";
+  var NOT_YET = "Attorney phone consultations aren\u2019t available through Crash2Claim yet. You can still submit your request.";
+  var NOT_YET_DONE = "Attorney phone consultations aren\u2019t available through Crash2Claim yet, so no call will be connected right now.";
+  var NO_AREA = "Attorney phone consultations aren\u2019t available for your area right now. You can still submit your request.";
+  function tierContent() { return window.C2C_CLAIM_RESULTS.content(S.answers, S.answers.firstName); }
   function callAllowed() {
     var LF = window.C2C_LEGAL_FUNNEL;
     return !!(LF && window.C2C_LEGAL_CALL && LF.offerAllowed(window.location.hostname));
   }
-  function resourcesCta(note) {
-    return (note ? '<p class="cr-avail">' + esc(note) + "</p>" : "") +
-      '<a class="cr-res" href="/resources/legal" data-cr-resources>Explore Legal Resources</a>';
-  }
-  function ctaHtml(c) {
-    if (c.cta !== "call") return '<div class="cr-cta-wrap">' + resourcesCta("") + "</div>";
-    // Disabled until the server returns an approved, active campaign
-    // for this visitor (mountCall below). No number, no advertiser and
-    // no availability indicator until then.
-    return '<div class="cr-cta-wrap" id="crCall">' +
-      '<button type="button" class="cr-cta" disabled aria-describedby="crAvail">' + RICON.callSolid + "<span>" + CALL_LABEL + "</span></button>" +
-      '<p class="cr-avail" id="crAvail">' + (callAllowed() ? "Checking availability&hellip;" : esc(NOT_YET)) + "</p></div>";
+  // The campaign the server returned for this visitor (call type only).
+  function campaign() {
+    var r = S.route;
+    return r && r.available && r.campaign && r.campaign.type === "call" ? r.campaign : null;
   }
 
-  function doneScreen() {
-    var r = S.result || {};
-    var dup = r.status === "duplicate";
-    var c = window.C2C_CLAIM_RESULTS.content(S.answers, S.answers.firstName);
-    return '<div class="cr cr--' + c.key + '" data-tier="' + c.tier + '">' +
-      '<p class="cr-kicker">Claim Calculator Results</p>' +
+  function resultCard(c) {
+    return '<p class="cr-kicker">Claim Calculator Results</p>' +
       '<section class="cr-card" aria-labelledby="qTitle">' +
       '<div class="cr-ic">' + RICON[c.icon] + "</div>" +
       '<h1 class="cr-h" id="qTitle" tabindex="-1">' + esc(c.headline) + "</h1>" +
       '<p class="cr-badge">' + esc(c.badge) + "</p>" +
       c.body.map(function (t, k) { return '<p class="cr-text' + (k ? " cr-text--sub" : "") + '">' + esc(t) + "</p>"; }).join("") +
-      '<div class="cr-next"><span class="cr-next-ic">' + RICON[c.nextIcon] + "</span>" +
-      '<h2 class="cr-next-h">Next Step</h2><p class="cr-next-p">' + esc(c.next) + "</p></div>" +
-      ctaHtml(c) +
-      '<p class="cr-foot">' + esc(c.footnote) + "</p>" +
-      "</section>" +
-      '<p class="cr-ref">' + (dup ? "We already have your request from this phone number, so there&rsquo;s no need to send it again." : "Your request has been received.") +
-      (r.leadId ? ' Reference: <span class="cr-id">' + esc(r.leadId) + "</span>" : "") + "</p>" +
-      (r.previewSample ? '<p class="cc-preview cr-preview">Preview sample (tier ' + c.tier + "): nothing was submitted.</p>"
-        : r.dryRun ? '<p class="cc-preview cr-preview">Preview only: nothing was stored or sent.</p>' : "") +
+      "</section>";
+  }
+
+  // Advertiser acknowledgment (only when a campaign requires one),
+  // shown on this page above the button.
+  function ackHtml(cp) {
+    if (!cp || !cp.consent || !cp.consent.required) return "";
+    return '<label class="cc-consent cr-consent cr-ack"><input type="checkbox" name="ack"' + (S.ack ? " checked" : "") + "><span>" + esc(cp.consent.text) + "</span></label>";
+  }
+  // Availability + advertiser disclosure under the button.
+  function discHtml(cp, after) {
+    if (!cp) {
+      var note = !callAllowed() ? (after ? NOT_YET_DONE : NOT_YET)
+        : !S.route ? "Checking availability&hellip;" : (after ? NOT_YET_DONE : NO_AREA);
+      return '<p class="cr-avail">' + (note.indexOf("&") !== -1 ? note : esc(note)) + "</p>";
+    }
+    var adv = cp.advertiser || {};
+    var num = window.C2C_LEGAL_CALL.number(cp);
+    return (cp.availableNow ? '<p class="cr-live"><span class="lc-dot" aria-hidden="true"></span>Available to take your call</p>' : "") +
+      '<p class="cr-avail">' + (after ? "Tap to call " : "Calls go to ") + esc(num.display) + (cp.hoursLabel ? " &middot; Hours: " + esc(cp.hoursLabel) : "") + "</p>" +
+      '<div class="cr-adv" id="crAdvDisc"><p><strong>Advertisement.</strong> Your call will be answered by ' + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
+      ". Crash2Claim may be paid by this advertiser for calls from this page. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>" +
+      "<p>We don&rsquo;t send your calculator answers or contact details to the advertiser.</p>" +
+      (adv.privacyUrl ? '<p><a href="' + esc(adv.privacyUrl) + '" rel="noopener" target="_blank">' + esc(adv.name) + " privacy policy</a></p>" : "") + "</div>" +
+      (cp.demo ? '<p class="cc-preview cr-preview" id="crDemo">Preview only: this is a sample campaign. No call will be placed.</p>' : "");
+  }
+
+  function legalLinks() {
+    return '<p class="cc-legal cr-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> | <a href="/terms" target="_blank" rel="noopener">Terms of Use</a></p>';
+  }
+
+  // Final page: results + (tiers 1-2) contact capture and the call.
+  function resultsScreen() {
+    var c = tierContent();
+    var cp = campaign();
+    var html = '<div class="cr cr--' + c.key + '" data-tier="' + c.tier + '">' + resultCard(c);
+    if (c.cta !== "call") {
+      // Tier 3: results and educational resources, no contact capture
+      // and no commercial routing.
+      return html + '<div class="cr-next"><span class="cr-next-ic">' + RICON[c.nextIcon] + "</span>" +
+        '<h2 class="cr-next-h">Next Step</h2><p class="cr-next-p">' + esc(c.next) + "</p></div>" +
+        '<div class="cr-cta-wrap"><a class="cr-res" href="/resources/legal">Explore Legal Resources</a></div>' +
+        '<p class="cr-foot">' + esc(c.footnote) + "</p></div>";
+    }
+    if (S.result) {
+      // Submitted: confirmation on the same page (no new page).
+      var r = S.result, dup = r.status === "duplicate";
+      return html + '<div class="cr-done" id="crDone">' +
+        '<h2 class="cr-sub">' + (dup ? "We already have your request." : "Your request has been received.") + "</h2>" +
+        (dup ? '<p class="cr-avail">We received a request with this phone number recently, so there&rsquo;s no need to send it again.</p>' : "") +
+        (cp ? '<a class="cr-cta" id="crDial" href="tel:' + esc(window.C2C_LEGAL_CALL.number(cp).tel) + '" aria-describedby="crAdvDisc">' + RICON.callSolid + "<span>" + CALL_LABEL + "</span></a>" : "") +
+        discHtml(cp, true) +
+        (r.leadId ? '<p class="cr-ref">Reference: <span class="cr-id">' + esc(r.leadId) + "</span></p>" : "") +
+        (r.previewSample ? '<p class="cc-preview cr-preview">Preview sample (tier ' + c.tier + "): nothing was submitted.</p>"
+          : r.dryRun ? '<p class="cc-preview cr-preview">Preview only: nothing was stored or sent.</p>' : "") +
+        "</div>" +
+        '<p class="cr-foot">' + esc(c.footnote) + "</p>" + legalLinks() + "</div>";
+    }
+    return html +
+      '<h2 class="cr-sub">' + CALL_LABEL + "</h2>" +
+      '<form class="cc-form cr-form" novalidate>' +
+      field("phone", "Phone number", 'type="tel" inputmode="tel" autocomplete="tel-national" maxlength="14" placeholder="(555) 000-0000"') +
+      field("email", "Email address", 'type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="Email address"') +
+      '<label class="cc-consent cr-consent"><input type="checkbox" name="consent"' + (S.consent ? " checked" : "") + "><span>" + esc(CONSENT.text(CONSENT.current)) + "</span></label>" +
+      '<div id="crAck">' + ackHtml(cp) + "</div>" +
+      '<div class="cc-hp" aria-hidden="true"><label>Company <input type="text" name="company" tabindex="-1" autocomplete="off"></label></div>' +
+      '<p class="cc-formerr" role="alert">' + esc(S.formError) + "</p>" +
+      '<button class="cr-cta" type="submit"' + (cp ? ' aria-describedby="crAdvDisc"' : "") + ">" + RICON.callSolid + "<span>" +
+      (S.sending ? "Sending&hellip;" : CALL_LABEL) + "</span></button>" +
+      "</form>" +
+      '<div class="cr-disc" id="crDisc">' + discHtml(cp, false) + "</div>" +
+      '<p class="cr-foot">' + esc(c.footnote) + "</p>" + legalLinks() +
+      (isProduction ? "" : '<p class="cc-preview cr-preview">Preview only: nothing you enter here is stored or sent.</p>') +
       "</div>";
   }
 
@@ -250,27 +284,64 @@
       '<div class="cc-links"><a class="cc-dark-btn" href="/resources/legal">Read our legal resources</a></div>';
   }
 
-  // Embedded click-to-call for tiers 1-2 (legal-call.js inline: the
-  // same routing, acknowledgment, disclosure and demo protection as
-  // /legal-options, without leaving this page). Only where
+  // Asks legal-route once per visit (tiers 1-2 only) which campaign may
+  // take this visitor's call: the same server-side routing, approvals
+  // and preview-only sample campaign as /legal-options. Only where
   // legal-funnel.config.js allows it (not crash2claim.com until
-  // approved) and only when the server returns an active, approved
-  // campaign for a Claim Calculator visitor in this state. Otherwise
-  // the button stays disabled (routing not live) or is replaced by
-  // Explore Legal Resources (live, but no campaign for this visitor).
+  // approved): otherwise no request is made and calling stays off.
   // Nothing is sent to analytics or to any advertiser.
-  function mountCall() {
-    var el = root.querySelector("#crCall");
-    if (!el || !callAllowed()) return;
+  function loadRoute() {
+    if (S.route || S.routing || !callAllowed() || tierContent().cta !== "call") return;
     var LF = window.C2C_LEGAL_FUNNEL;
-    window.C2C_LEGAL_CALL.inline(el, {
-      source: LF.sources.claim, state: S.answers.state || "", candidate: true, page: "claim-calculator",
-      applicantId: (S.result || {}).leadId || "", label: CALL_LABEL, buttonClass: "cr-cta", icon: RICON.callSolid,
-    }).then(function (route) {
-      if (S.screen !== "done" || !el.isConnected) return;
-      if (route && route.available && route.campaign) return;
-      el.innerHTML = resourcesCta("Attorney phone connections aren\u2019t available for your area right now.");
+    S.routing = true;
+    window.C2C_LEGAL_CALL.route({ source: LF.sources.claim, state: S.answers.state || "", candidate: true }).then(function (route) {
+      S.routing = false;
+      S.route = route || { available: false };
+      var cp = campaign();
+      if (cp) legalEvent("legal_offer_displayed", { campaign_id: cp.id, demo: !!cp.demo });
+      if (S.screen !== "results") return;
+      // Update only the parts that depend on the campaign (keeps typing).
+      var ack = root.querySelector("#crAck"), disc = root.querySelector("#crDisc");
+      if (ack) { ack.innerHTML = ackHtml(cp); bindAck(); }
+      if (disc) disc.innerHTML = discHtml(cp, false) + (cp ? window.C2C_LEGAL_CALL.previewTag(S.route) : "");
+      var btn = root.querySelector("form .cr-cta");
+      if (btn && cp) btn.setAttribute("aria-describedby", "crAdvDisc");
     });
+  }
+  function legalOpts() {
+    var LF = window.C2C_LEGAL_FUNNEL;
+    return { source: LF.sources.claim, page: "claim-calculator", applicantId: (S.result || {}).leadId || "" };
+  }
+  function legalEvent(name, extra) {
+    if (window.C2C_LEGAL_CALL && window.C2C_LEGAL_CALL.event) window.C2C_LEGAL_CALL.event(legalOpts(), name, extra);
+  }
+  function bindAck() {
+    var box = root.querySelector('input[name="ack"]');
+    var cp = campaign();
+    if (!box || !cp) return;
+    box.addEventListener("change", function () {
+      S.ack = box.checked;
+      if (S.ack) setFormError("");
+      if (S.ack && !S.ackLogged) {
+        S.ackLogged = true;
+        legalEvent("legal_consent_captured", { campaign_id: cp.id, demo: !!cp.demo, consent_version: cp.consent.version, consent_at: new Date().toISOString() });
+      }
+    });
+  }
+  // Opens the dialer (never for a preview sample campaign).
+  function dial(cp) {
+    legalEvent("legal_call_initiated", { campaign_id: cp.id, demo: !!cp.demo });
+    if (cp.demo) {
+      var d = root.querySelector("#crDemo");
+      if (d) d.textContent = "Preview only: no call placed. On the live site this opens the phone dialer.";
+      return false;
+    }
+    window.location.href = "tel:" + window.C2C_LEGAL_CALL.number(cp).tel;
+    return true;
+  }
+  function bindDone() {
+    var a = root.querySelector("#crDial"), cp = campaign();
+    if (a && cp) a.addEventListener("click", function (e) { e.preventDefault(); dial(cp); });
   }
 
   function render(dir, focus) {
@@ -279,9 +350,8 @@
     if (s === "landing") html = landingHtml;
     else if (s === "begin") html = beginScreen();
     else if (i >= 0) html = coreScreen(i);
-    else if (s === "contact") html = contactScreen();
-    else if (s === "under18") html = under18Screen();
-    else html = doneScreen();
+    else if (s === "results") html = resultsScreen();
+    else html = under18Screen();
     // The About text is for the landing page only: minimal copy in the funnel.
     document.body.classList.toggle("cc-in-funnel", s !== "landing");
     if (s === "landing") { root.innerHTML = html; startTally(); }
@@ -289,7 +359,11 @@
     var screen = root.firstElementChild;
     if (!reduceMotion && dir && screen) screen.classList.add(dir === "back" ? "cc-in-back" : "cc-in-fwd");
     bind();
-    if (s === "done") mountCall();
+    if (s === "results") {
+      loadRoute();
+      var tag = root.querySelector("#crDisc");
+      if (tag && campaign()) tag.insertAdjacentHTML("beforeend", window.C2C_LEGAL_CALL.previewTag(S.route));
+    }
     if (focus) {
       if (i >= 0) QQ.focus(root, CORE[i]);
       else { var h = root.querySelector("#qTitle"); if (h) h.focus({ preventScroll: true }); }
@@ -308,11 +382,12 @@
   function answered(i) {
     completed(CORE[i].id, CORE[i].id);
     if (i + 1 < CORE.length) { go(CORE[i + 1].id, "fwd", { push: true }); return; }
-    track("claim_questionnaire_completed", { steps: TOTAL - 1 });
+    track("claim_questionnaire_completed", { steps: CORE.length });
     if (!S.submissionId) S.submissionId = uuid();
-    go("contact", "fwd", { push: true });
-    track("claim_contact_form_view", {});
-    loadTrustedForm();
+    go("results", "fwd", { push: true });
+    // The contact form is on the results page for tiers 1-2 only (no
+    // tier is sent to analytics).
+    if (tierContent().cta === "call") { track("claim_contact_form_view", {}); loadTrustedForm(); }
   }
 
   function bindCore(i) {
@@ -354,11 +429,12 @@
   }
 
   function bindContact() {
-    var form = root.querySelector(".cc-form");
-    var btn = form.querySelector(".cc-cta");
+    var form = root.querySelector(".cr-form");
+    if (!form) return;
     var ids = ["phone", "email"];
-    function refreshBtn() { if (contactReady()) btn.removeAttribute("aria-disabled"); else btn.setAttribute("aria-disabled", "true"); }
+    function refreshBtn() {}
     wireFields(form, ids, refreshBtn);
+    bindAck();
     form.querySelector('input[name="consent"]').addEventListener("change", function (e) {
       S.consent = e.target.checked;
       S.consentAt = S.consent ? new Date().toISOString() : "";
@@ -370,6 +446,8 @@
       if (S.sending) return;
       if (!touchAll(form, ids)) return;
       if (!S.consent) { setFormError("Please check the box to agree before continuing."); return; }
+      var cp = campaign();
+      if (cp && cp.consent && cp.consent.required && !S.ack) { setFormError("Please check the acknowledgment for this call before continuing."); return; }
       submit(form);
     });
   }
@@ -383,8 +461,8 @@
   function submit(form) {
     S.sending = true;
     setFormError("");
-    var btn = form.querySelector(".cc-cta");
-    btn.innerHTML = '<span class="cc-sending" aria-hidden="true"></span> Sending&hellip;';
+    var btn = form.querySelector(".cr-cta");
+    btn.innerHTML = '<span class="cc-sending" aria-hidden="true"></span><span>Sending&hellip;</span>';
     btn.setAttribute("aria-busy", "true");
     track("claim_lead_submitted", {});
     var tf = document.querySelector('input[name="xxTrustedFormCertUrl"]');
@@ -413,7 +491,12 @@
         S.result = d;
         if (d.status === "accepted") track("claim_lead_accepted", {});
         else track("claim_lead_rejected", { reason: "duplicate" });
-        go("done", "fwd", { replace: true });
+        // Same page: the form becomes the confirmation. With a live
+        // campaign the dialer opens now (contact details and consent
+        // are recorded first); the button stays as a fallback.
+        render(null, true);
+        var cp = campaign();
+        if (cp) dial(cp);
         return;
       }
       var reason = d.status === "collection_disabled" ? "collection_disabled" : res.http === 429 ? "rate_limited" : d.error ? "validation" : "error";
@@ -473,7 +556,7 @@
     var b = root.querySelector("[data-q-back]");
     if (b) b.addEventListener("click", back);
     if (i >= 0) bindCore(i);
-    if (s === "contact") bindContact();
+    if (s === "results") { if (S.result) bindDone(); else bindContact(); }
   }
 
   bind();
@@ -533,8 +616,8 @@
       var tier = new URLSearchParams(window.location.search).get("tier");
       if (tier === "2") { S.answers.fault = "undetermined"; }
       if (tier === "3") { S.answers.attorney = "represented"; }
-      S.result = { status: "accepted", leadId: "", dryRun: true, previewSample: true };
-      go("done", null, { replace: true }); // render() mounts the call block
+      if (new URLSearchParams(window.location.search).get("submitted") === "1") S.result = { status: "accepted", leadId: "", dryRun: true, previewSample: true };
+      go("results", null, { replace: true });
     }
   })();
 })();
