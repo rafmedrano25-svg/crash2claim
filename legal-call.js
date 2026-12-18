@@ -176,7 +176,7 @@
       "<p><strong>Advertisement.</strong> Your call will be answered by " + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
       ". Crash2Claim may be paid by this advertiser for calls from this page. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>" +
       (opts.storyReferral ? "<p><strong>Legal assistance is optional</strong> and unrelated to your Crash2Claim interview selection, publication or reward eligibility.</p>" : "") +
-      "<p>We don&rsquo;t send your application or calculator answers to the advertiser, and calling does not sign you up for marketing calls or texts.</p>" +
+      "<p>We don&rsquo;t send your application or evaluator answers to the advertiser, and calling does not sign you up for marketing calls or texts.</p>" +
       '<p><a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms of Use</a>' + (adv.privacyUrl ? ' &middot; <a href="' + esc(adv.privacyUrl) + '" rel="noopener" target="_blank">' + esc(adv.name) + " privacy policy</a>" : "") + "</p>" +
       "</div>" +
       (c.demo ? '<p class="lc-demo" id="lcDemo">Preview only: this is a sample campaign. No call will be placed.</p><!--ptag-->' : "") +
