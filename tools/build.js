@@ -239,6 +239,7 @@ function visibleTopics() {
     if (!t.href) return false;
     if (!t.href.startsWith("/")) throw new Error(`topics.config.js: ${t.key} must link to a page on this site`);
     topicTarget(t.href);
+    if (t.homepage === false) return false;
     return !t.category || UI.countFor(t.category) > 0;
   });
 }

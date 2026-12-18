@@ -10,6 +10,9 @@
  * (<!-- build:home-topics -->) and checks every link: the build stops
  * if a destination page or #anchor does not exist.
  *
+ * homepage: false keeps a topic (and its page) out of the homepage
+ * row, which shows four topics in one even row.
+ *
  * A topic is shown only when it has real content behind it:
  *   - href       its destination page (story filter, guide or tool).
  *                null = hidden until relevant content exists.
@@ -60,7 +63,9 @@
       icon: '<path d="M10 3.5h9l4 4v13h-13z"/><path d="M19 3.5v4h4M13 11.5h7M13 14.5h7M13 17.5h4"/>',
     },
     {
+      // Off the homepage row: covered by Total Loss & Repairs.
       key: "repair-costs",
+      homepage: false,
       label: "Repair Costs",
       href: "/tools/repair-estimator",
       icon: '<rect x="9" y="2.5" width="14" height="19" rx="2"/><path d="M11.5 5.5h9v3.5h-9z"/><path d="M12 12.5h.01M16 12.5h.01M20 12.5h.01M12 15.8h.01M16 15.8h.01M20 15.8h.01M12 19h.01M16 19h4"/>',
@@ -68,7 +73,9 @@
     {
       // Legal guide: when people talk to an attorney, documentation,
       // consultation questions, navigating a claim.
+      // Off the homepage row: covered by Helpful Resources.
       key: "legal-process",
+      homepage: false,
       label: "Legal Process",
       href: "/resources/legal",
       icon: '<path d="M16 3.5v17M11 20.5h10M8.5 6.5h15"/><path d="M8.5 6.5l-3.5 7a3.5 3.5 0 0 0 7 0zM23.5 6.5l-3.5 7a3.5 3.5 0 0 0 7 0zM5 13.5h7M20 13.5h7"/>',
@@ -77,6 +84,7 @@
       // Every published story follows the driver from the crash to
       // getting back on the road (rentals, rides, replacing the car).
       key: "life-after-an-accident",
+      homepage: false,
       label: "Life After an Accident",
       href: "/stories",
       icon: '<path d="M5 20.5l5-17M27 20.5l-5-17M16 4v2.5M16 10v3M16 16.5v4"/>',

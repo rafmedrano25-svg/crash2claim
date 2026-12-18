@@ -123,15 +123,16 @@
   border-bottom: 1px solid var(--line);
 }
 .hp-topics-title { flex: none; margin: 0; }
-/* Four topics per row; thin separators between columns and rows are
-   drawn with box-shadows and clipped at the outer edges. */
+/* Four topics in one even row; thin separators between them (and
+   between the rows of the 2x2 mobile grid) are box-shadows clipped at
+   the outer edges. */
 .hp-topics-list {
   list-style: none; margin: 0; padding: 0; flex: 1;
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   clip-path: inset(0);
 }
 .hp-topics-list li {
-  display: flex; align-items: center; padding: 2px 14px;
+  display: flex; align-items: center; justify-content: center; padding: 2px 12px;
   box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line);
 }
 .hp-topic {
@@ -145,8 +146,17 @@
   color: var(--ink);
   text-decoration: none;
 }
-/* Long labels may wrap inside the four-column grid. */
+/* Long labels may wrap inside the four-column grid on narrow screens. */
 @media (min-width: 861px) { .hp-topic { line-height: 1.3; } }
+@media (min-width: 1025px) {
+  .hp-topics-list li, .hp-topics-list li:first-child { padding: 2px 6px; }
+  .hp-topic { gap: 9px; font-size: 15px; }
+}
+@media (min-width: 1366px) {
+  .hp-topics { gap: 20px; }
+  .hp-topic { white-space: nowrap; }
+}
+@media (min-width: 1600px) { .hp-topic { font-size: 16px; } }
 .hp-topic:focus-visible { outline: 3px solid var(--coral); outline-offset: -1px; }
 .hp-topic-icon { flex: none; width: 32px; height: 24px; color: var(--hero-navy); }
 .hp-arrow { color: var(--ink); transition: transform 0.15s ease; }
@@ -200,10 +210,10 @@
   scroll-margin-top: 80px;
 }
 .hp-accent { display: block; width: 54px; height: 6px; border-radius: 3px; background: var(--coral); }
-.hp-about-title { margin: 18px 0 0; font-size: clamp(30px, 3.6vw, 42px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.hp-about-title { margin: 16px 0 0; font-size: clamp(36px, 4.4vw, 52px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
 .hp-about-title span { color: var(--coral); }
-.hp-about-copy p { margin-top: 14px; font-size: 16.5px; line-height: 1.55; color: #1f2b3a; }
-.hp-about-copy .hp-about-close { margin-top: 18px; font-size: 18px; font-weight: 700; line-height: 1.45; letter-spacing: -0.01em; color: var(--ink); }
+.hp-about-copy p { margin-top: 14px; font-size: 17.5px; line-height: 1.6; color: #1f2b3a; }
+.hp-about-copy .hp-about-close { margin-top: 18px; font-size: 19px; font-weight: 700; line-height: 1.45; letter-spacing: -0.01em; color: var(--ink); }
 .hp-about-close span { color: var(--coral); }
 .hp-about-img { width: 100%; height: auto; aspect-ratio: 1.75 / 1; object-fit: cover; object-position: 62% 50%; border-radius: 14px; }
 
@@ -254,7 +264,8 @@
 
   .hp .hp-grid { gap: 16px; }
 
-  .hp-about { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 32px 36px; }
+  /* Photo column a little wider than the copy, centred beside it. */
+  .hp-about { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 40px; padding: 32px 36px; }
 }
 /* Wide panels: from 1280px the hero grows wider rather than taller
    (about 2:1, as in the reference mockup). Below that the panels keep
@@ -280,8 +291,8 @@
 @media (min-width: 1440px) {
   /* Comfortable line length: the copy column stops growing, the photo
      takes the extra width. */
-  .hp-about { grid-template-columns: minmax(0, 760px) minmax(0, 1fr); gap: 48px; }
-  .hp-about-copy p { font-size: 17px; }
+  .hp-about { grid-template-columns: minmax(0, 700px) minmax(0, 1fr); gap: 48px; }
+  .hp-about-copy p { font-size: 18px; }
 }
 
 @media (min-width: 1600px) {
@@ -296,11 +307,14 @@
 /* =================================================================
    Tablet
    ================================================================= */
-@media (max-width: 1279px) {
+/* The heading sits beside the four topics once all of them fit on one
+   line each (1366px and up); below that it sits above them. */
+@media (max-width: 1365px) {
   .hp-topics { flex-direction: column; align-items: stretch; gap: 8px; }
-  .hp-topics-list li { padding-left: 0; }
-  .hp-topics-list li + li { padding-left: 14px; }
-  .hp-topics-list li:nth-child(4n + 1) { padding-left: 0; }
+}
+@media (max-width: 1024px) {
+  .hp-topics-list li { justify-content: flex-start; }
+  .hp-topics-list li:first-child { padding-left: 0; }
 }
 
 @media (max-width: 1023px) {
@@ -312,10 +326,11 @@
 }
 
 @media (max-width: 860px) {
-  .hp-topics-list { display: flex; flex-direction: column; clip-path: none; }
-  .hp-topics-list li, .hp-topics-list li + li { flex: none; padding: 0; box-shadow: none; }
-  .hp-topics-list li + li { border-top: 1px solid var(--line); }
-  .hp-topic { width: 100%; padding: 12px 0; }
+  /* Symmetrical 2x2 grid. */
+  .hp-topics-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hp-topics-list li, .hp-topics-list li:first-child { padding: 0 0 0 14px; }
+  .hp-topics-list li:nth-child(odd) { padding: 0 14px 0 0; }
+  .hp-topic { width: 100%; min-height: 56px; padding: 10px 0; line-height: 1.3; }
   .hp-topic .hp-arrow { margin-left: auto; }
   .hp-about { grid-template-columns: 1fr; }
   .hp-guides { grid-template-columns: 1fr; gap: 12px; }
@@ -352,6 +367,10 @@
   .hp .hp-grid > li { scroll-snap-align: start; }
 
   .hp-topics { margin-top: 20px; padding: 10px 0 4px; }
+  .hp-topic { gap: 7px; font-size: 14.5px; }
+  .hp-topic-icon { width: 26px; height: 20px; }
+  .hp-topics-list li, .hp-topics-list li:first-child { padding-left: 10px; }
+  .hp-topics-list li:nth-child(odd) { padding: 0 10px 0 0; }
   .hp-section { margin-top: 22px; }
   .hp-guide { padding: 14px 16px 14px 0; }
   .hp-guide-icon { width: 76px; margin-right: 14px; }
@@ -361,7 +380,9 @@
   .hp-guide-more { font-size: 15px; }
 
   .hp-about { margin-top: 24px; padding: 20px 16px; gap: 18px; }
-  .hp-about-copy p { font-size: 16px; }
+  .hp-about-title { font-size: clamp(28px, 8vw, 34px); }
+  .hp-about-copy p { font-size: 16.5px; }
+  .hp-about-copy .hp-about-close { font-size: 17.5px; }
   .hp-about-img { aspect-ratio: 16 / 9; object-position: 70% 50%; }
 
   .hp-follow { padding: 8px 14px; gap: 12px; justify-content: space-between; }
@@ -389,6 +410,10 @@
   .hp-dots span.is-on { width: 18px; border-radius: 4px; background: var(--hero-navy); }
 }
 @media (min-width: 641px) { .hp-dots { display: none; } }
+
+@media (max-width: 380px) {
+  .hp-topic { font-size: 14px; }
+}
 
 @media (max-width: 360px) {
   .hp-follow-title { border-right: 0; padding-right: 0; }

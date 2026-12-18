@@ -61,7 +61,7 @@ t("homepage shows exactly the active topics, each linking to a real page", () =>
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   const block = html.split("<!-- build:home-topics -->")[1].split("<!-- /build:home-topics -->")[0];
   const shown = [...block.matchAll(/href="([^"]+)" data-track="topic_click" data-track-value="([^"]+)"/g)].map((m) => [m[2], m[1]]);
-  const expected = TOPICS.filter((tp) => tp.href && (!tp.category || UI.countFor(tp.category) > 0)).map((tp) => [tp.key, tp.href]);
+  const expected = TOPICS.filter((tp) => tp.href && tp.homepage !== false && (!tp.category || UI.countFor(tp.category) > 0)).map((tp) => [tp.key, tp.href]);
   assert.deepStrictEqual(shown, expected);
   for (const [, href] of shown) {
     const [p, hash] = href.split("#");
@@ -71,6 +71,7 @@ t("homepage shows exactly the active topics, each linking to a real page", () =>
     assert.ok(file, "no page for " + href);
     if (hash) assert.ok(fs.readFileSync(file, "utf8").includes('id="' + hash + '"'), "missing #" + hash);
   }
+  assert.strictEqual(shown.length, 4, "homepage shows one even row of four topics");
   // Topics waiting for content stay hidden.
   for (const tp of TOPICS.filter((x) => !x.href)) assert.ok(!block.includes(tp.label), tp.label + " should be hidden");
 });
