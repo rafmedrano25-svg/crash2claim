@@ -1038,3 +1038,39 @@ button, input, select { font: inherit; color: inherit; }
   .c2c-consent-inner { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; }
   .c2c-consent-actions .c2c-consent-btn { flex: 1; }
 }
+
+/* ---------- Free Case Evaluator promo card (homepage, story pages) ----------
+   Navy card, coral eyebrow, white headline, coral button. Centered. */
+.ui-eval {
+  margin: 28px 0 0; padding: 30px 20px 28px; border-radius: 16px;
+  background: var(--navy); color: var(--white); text-align: center;
+}
+.ui-eval-eyebrow { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #ff8a70; }
+.ui-eval-title {
+  margin: 10px auto 0; max-width: 24ch; color: var(--white);
+  font-size: clamp(24px, 6vw, 34px); font-weight: 800; line-height: 1.2; letter-spacing: -0.02em;
+  text-wrap: balance; overflow-wrap: break-word;
+}
+.ui-eval-sub { margin: 10px auto 0; max-width: 30em; text-wrap: balance; font-size: 17px; line-height: 1.45; color: #d3dce7; }
+.ui-eval-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  max-width: 100%; min-height: 54px; margin-top: 20px; padding: 0 28px;
+  border-radius: 12px; background: var(--coral); color: var(--white);
+  font-size: 17px; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none;
+  transition: background-color .15s ease;
+}
+.ui-eval-btn:hover { background: var(--coral-dark); color: var(--white); }
+.ui-eval-btn:focus-visible { outline: 3px solid rgba(255, 90, 54, 0.45); outline-offset: 3px; }
+.ui-eval-wrap .ui-eval { margin: 8px 0 32px; }
+@media (max-width: 640px) {
+  .ui-eval { padding: 26px 18px 22px; }
+  .ui-eval-sub { font-size: 16px; }
+  .ui-eval-btn { display: flex; width: 100%; padding: 0 12px; font-size: 16.5px; white-space: nowrap; }
+}
+@media (max-width: 360px) {
+  .ui-eval-btn { font-size: 16px; }
+}
+@media (min-width: 1025px) {
+  .ui-eval { padding: 38px 32px 36px; }
+  .ui-eval-btn { min-width: 320px; }
+}

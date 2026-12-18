@@ -15,15 +15,15 @@
 @media (prefers-reduced-motion: reduce) { .cc-in-fwd, .cc-in-back { animation: none; } }
 
 /* ---------- Landing ---------- */
-.cc-hero { background: #13263b; color: var(--white); border-radius: 16px; padding: 26px 20px 20px; }
+.cc-hero { background: #13263b; color: var(--white); border-radius: 16px; padding: 24px 20px 18px; text-align: center; }
 .cc-eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #ff8a70; }
-.cc-hero-h { margin: 12px 0 0; font-size: 25px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--white); }
-.cc-hero-sub { margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: var(--hero-sub); }
+.cc-hero-h { margin: 12px 0 0; font-size: 25px; line-height: 1.2; font-weight: 800; text-wrap: balance; letter-spacing: -0.02em; color: var(--white); }
+.cc-hero-sub { margin: 10px auto 0; max-width: 34em; text-wrap: balance; font-size: 16px; line-height: 1.5; color: var(--hero-sub); }
 .cc-time { margin: 12px 0 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: #c5d0dc; }
 
 .cc-cta {
   display: flex; align-items: center; justify-content: center; gap: 8px;
-  width: 100%; min-height: 54px; margin-top: 22px; padding: 0 20px;
+  width: 100%; min-height: 54px; margin-top: 18px; padding: 0 20px;
   border: 0; border-radius: 12px; background: var(--coral); color: var(--white);
   font: 600 17px/1 var(--font); cursor: pointer; text-decoration: none;
   transition: background-color .15s ease, transform .12s ease, opacity .15s ease;
@@ -147,13 +147,14 @@
 @media (max-width: 380px) {
   .cc-row { grid-template-columns: 1fr; gap: 0; }
   .cc-hero-h { font-size: 23px; }
+  .cc-hero .cc-cta { padding: 0 12px; font-size: 16px; white-space: nowrap; }
 }
 
 @media (min-width: 640px) {
   .cc-main { padding: 32px 24px 56px; }
   .cc-card { border: 1px solid #e3e8ef; border-radius: 18px; box-shadow: 0 1px 2px rgba(15, 37, 64, .04); }
   .cc-app { padding: 22px 28px 30px; min-height: 0; }
-  .cc-hero { padding: 30px 28px 22px; }
+  .cc-hero { padding: 28px 28px 22px; }
   .cc-hero-h { font-size: 28px; }
   .cc-q { font-size: 22px; }
   .cc-q--final { font-size: 28px; }
@@ -162,7 +163,7 @@
 
 /* ---------- Landing: animated example counter (claim/app.js) ----------
    Example figures only, clearly labeled. Static on reduced motion. */
-.cc-tally { margin: 18px 0 0; padding: 14px 16px 12px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; background: rgba(255, 255, 255, 0.05); text-align: center; }
+.cc-tally { margin: 16px 0 0; padding: 14px 16px 12px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; background: rgba(255, 255, 255, 0.05); text-align: center; }
 .cc-tally-num { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 800; letter-spacing: -0.01em; color: var(--white); font-variant-numeric: tabular-nums; }
 .cc-tally-num span { display: inline-block; min-width: 6.2ch; }
 .cc-tally-bar { display: block; height: 3px; margin: 10px auto 0; max-width: 220px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }

@@ -423,3 +423,10 @@
   .hp-panel-cta, .hp-arrow, .hp-social a, .hp-swipe::before, .hp-swipe::after, .hp-dots span { transition: none; }
   .hp-panel-cta:hover, .hp-social a:hover { transform: none; }
 }
+
+/* Very narrow phones (320px): keep the stories heading and sort menu
+   inside the viewport. No effect above 340px. */
+@media (max-width: 340px) {
+  .hp-stories-head .ui-h2 { font-size: 17.5px; }
+  .hp .ui-sort select { font-size: 13px; padding-right: 18px; background-size: 12px; }
+}

@@ -162,7 +162,7 @@
   // Let's Begin card, shared look with Share Your Story (q-begin).
   function beginScreen() {
     return '<h1 class="q-title" id="qTitle" tabindex="-1">Let&rsquo;s begin.</h1>' +
-      '<p class="q-lede">A few quick questions about you and your accident. Most people finish in about two minutes.</p>' +
+      '<p class="q-lede">A few quick questions about you and your accident.</p>' +
       '<button type="button" class="q-btn" data-action="begin">Let&rsquo;s Begin</button>';
   }
 
@@ -196,7 +196,7 @@
   }
 
   function resultCard(c) {
-    return '<p class="cr-kicker">Claim Calculator Results</p>' +
+    return '<p class="cr-kicker">Preliminary Case Evaluation Results</p>' +
       '<section class="cr-card" aria-labelledby="qTitle">' +
       '<div class="cr-ic">' + RICON[c.icon] + "</div>" +
       '<h1 class="cr-h" id="qTitle" tabindex="-1">' + esc(c.headline) + "</h1>" +
@@ -280,7 +280,7 @@
 
   function under18Screen() {
     return '<div class="q-done"><h1 class="q-title" id="qTitle" tabindex="-1">Thanks for your interest</h1>' +
-      '<p class="q-done-text">The Claim Calculator is only available to people 18 or older.</p></div>' +
+      '<p class="q-done-text">The Free Case Evaluator is only available to people 18 or older.</p></div>' +
       '<div class="cc-links"><a class="cc-dark-btn" href="/resources/legal">Read our legal resources</a></div>';
   }
 

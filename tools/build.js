@@ -38,7 +38,7 @@ const VIDEO = require("./video-schema.js");
 const ROOT = path.join(__dirname, "..");
 const LIB = UI.library;
 const esc = UI.esc;
-const V = "20261216-2"; // asset cache-busting version
+const V = "20261218-3"; // asset cache-busting version
 // Netlify sets CONTEXT; only deploy previews show scheduled articles.
 const PREVIEW = process.env.CONTEXT === "deploy-preview";
 const ART_V = "20261215-1"; // styles-article.css (story pages with an article only)
@@ -89,7 +89,7 @@ function socialLinks() {
 }
 
 function header() {
-  const links = '<a href="/#stories">Stories</a><a href="/tools/repair-estimator">Repair Calculator</a><a href="/tools/claim-calculator">Claim Calculator</a><a href="/#resources">Resources</a><a href="/#about">About</a>';
+  const links = '<a href="/#stories">Stories</a><a href="/tools/repair-estimator">Repair Calculator</a><a href="/tools/claim-calculator">Free Case Evaluator</a><a href="/#resources">Resources</a><a href="/#about">About</a>';
   return `<header class="ui-nav">
   <div class="ui-wrap ui-nav-inner">
     ${wordmark()}
@@ -176,7 +176,7 @@ function footer() {
         <div>
           <h2>Resources</h2>
           <a href="/tools/repair-estimator">Repair Cost Calculator</a>
-          <a href="/tools/claim-calculator">Claim Calculator</a>
+          <a href="/tools/claim-calculator">Free Case Evaluator</a>
           <a href="/resources/legal">Legal Resources</a>
           <a href="/resources/auto-insurance">Auto Insurance</a>
           <a href="/privacy">Privacy Policy</a>
@@ -207,6 +207,17 @@ function ctaBlock() {
       </div>
     </div>
   </section>`;
+}
+
+// Free Case Evaluator promo card (homepage and story pages). Matches the
+// "Free Case Evaluator" offer in the organic social creatives.
+function evaluatorCta() {
+  return `<section class="ui-eval" aria-labelledby="evalHead" data-placement="evaluator-cta">
+      <p class="ui-eval-eyebrow">Free Case Evaluator</p>
+      <h2 class="ui-eval-title" id="evalHead">Could You Be Entitled to Compensation?</h2>
+      <p class="ui-eval-sub">See if you qualify for legal assistance in minutes.</p>
+      <a class="ui-eval-btn" href="/tools/claim-calculator" data-track="hero_cta_click" data-track-value="case_evaluator">Start My Case Evaluator <span aria-hidden="true">&rarr;</span></a>
+    </section>`;
 }
 
 function chips() {
@@ -459,6 +470,10 @@ ${art ? `      <p class="ui-article-byline">As told to ${esc(SITE.name)}</p>
     </div>
   </article>
 
+  <div class="ui-wrap ui-eval-wrap">
+    ${evaluatorCta()}
+  </div>
+
   ${newsletter("compact", "story")}
 ${related.length ? `
   <section class="ui-section ui-section--tight" aria-labelledby="relatedHead">
@@ -505,6 +520,7 @@ function block(name, arg) {
     case "home-topics": return homeTopics();
     case "guides": return guides();
     case "cta": return ctaBlock();
+    case "evaluator-cta": return evaluatorCta();
     case "newsletter": return newsletter(a1, a2);
     case "partner-cta": return partnerCta(a1);
     case "related": return relatedForGuide(a1);
