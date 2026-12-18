@@ -553,8 +553,8 @@ but should be done promptly):
 0. **v3 means no outbound contact.** Inquiries recorded under
    `claim-consent-v3` did **not** agree to calls or texts from Crash2Claim.
    Don't call or text them (check `consent_version` per row); v2 rows keep
-   their v2 consent. Privacy Policy section 15 (SMS) should be reviewed
-   against the new flow.
+   their v2 consent. Privacy Policy section 15 was updated (2026-12-18) for
+   the inbound-call model: no outbound calls or texts under this service.
 1. **Consent wording** (`claim-consent-v2`, and `claim-consent-v3`): TCPA and state mini-TCPA rules
    (e.g. FL, OK, MD, WA), quiet hours, frequency, and STOP/HELP handling on
    whatever number sends texts. Until an automated version is approved, all
