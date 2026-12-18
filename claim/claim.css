@@ -15,10 +15,10 @@
 @media (prefers-reduced-motion: reduce) { .cc-in-fwd, .cc-in-back { animation: none; } }
 
 /* ---------- Landing ---------- */
-.cc-hero { background: #13263b; color: var(--white); border-radius: 16px; padding: 26px 20px 20px; }
+.cc-hero { background: #13263b; color: var(--white); border-radius: 16px; padding: 26px 20px 20px; text-align: center; }
 .cc-eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #ff8a70; }
-.cc-hero-h { margin: 12px 0 0; font-size: 25px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--white); }
-.cc-hero-sub { margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: var(--hero-sub); }
+.cc-hero-h { margin: 12px 0 0; font-size: 25px; line-height: 1.2; font-weight: 800; text-wrap: balance; letter-spacing: -0.02em; color: var(--white); }
+.cc-hero-sub { margin: 12px auto 0; max-width: 34em; font-size: 16px; line-height: 1.5; color: var(--hero-sub); }
 .cc-time { margin: 12px 0 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: #c5d0dc; }
 
 .cc-cta {
