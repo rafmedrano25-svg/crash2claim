@@ -38,7 +38,7 @@ const VIDEO = require("./video-schema.js");
 const ROOT = path.join(__dirname, "..");
 const LIB = UI.library;
 const esc = UI.esc;
-const V = "20261218-2"; // asset cache-busting version
+const V = "20261218-3"; // asset cache-busting version
 // Netlify sets CONTEXT; only deploy previews show scheduled articles.
 const PREVIEW = process.env.CONTEXT === "deploy-preview";
 const ART_V = "20261215-1"; // styles-article.css (story pages with an article only)
@@ -215,7 +215,7 @@ function evaluatorCta() {
   return `<section class="ui-eval" aria-labelledby="evalHead" data-placement="evaluator-cta">
       <p class="ui-eval-eyebrow">Free Case Evaluator</p>
       <h2 class="ui-eval-title" id="evalHead">Could You Be Entitled to Compensation?</h2>
-      <p class="ui-eval-sub">60 seconds to see if you qualify for legal assistance.</p>
+      <p class="ui-eval-sub">See if you qualify for legal assistance in minutes.</p>
       <a class="ui-eval-btn" href="/tools/claim-calculator" data-track="hero_cta_click" data-track-value="case_evaluator">Start My Case Evaluator <span aria-hidden="true">&rarr;</span></a>
     </section>`;
 }

@@ -162,7 +162,7 @@
   // Let's Begin card, shared look with Share Your Story (q-begin).
   function beginScreen() {
     return '<h1 class="q-title" id="qTitle" tabindex="-1">Let&rsquo;s begin.</h1>' +
-      '<p class="q-lede">A few quick questions about you and your accident. Most people finish in about two minutes.</p>' +
+      '<p class="q-lede">A few quick questions about you and your accident.</p>' +
       '<button type="button" class="q-btn" data-action="begin">Let&rsquo;s Begin</button>';
   }
 
