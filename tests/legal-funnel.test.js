@@ -215,13 +215,39 @@ const live = (o) => Object.assign({
 }, o || {});
 const cfg = (list, o) => Object.assign({ routingEnabled: true, defaultFallback: "resources", campaigns: list }, o || {});
 
-test("shipped config: live routing off; only the demo campaign matches, and only on previews", () => {
+test("shipped config: live routing off; on previews only the inbound test line (qualified) and the demo match", () => {
   assert.strictEqual(CAMPAIGNS.routingEnabled, false);
   assert.strictEqual(engine.select(CAMPAIGNS, ctx({ envEnabled: true })).available, false, "production");
   const r = engine.select(CAMPAIGNS, ctx({ allowDemo: true }));
   assert.strictEqual(r.available, true);
-  assert.strictEqual(r.campaign.demo, true);
-  CAMPAIGNS.campaigns.filter((c) => !c.demo).forEach((c) => assert(c.active === false && c.status === "paused" && !c.approvals.complianceReviewed, c.id));
+  assert.strictEqual(r.campaign.id, "c2c-inbound-line", "qualified story applicant on a preview");
+  assert.strictEqual(engine.select(CAMPAIGNS, ctx({ allowDemo: true, source: "c2c_organic" })).campaign.demo, true, "organic: demo only");
+  // Every non-demo campaign is paused, or an unapproved preview-test line.
+  CAMPAIGNS.campaigns.filter((c) => !c.demo).forEach((c) => assert(!c.approvals.complianceReviewed && !c.approvals.advertiserApprovedTrafficModel && (c.active === false ? c.status === "paused" : c.previewTest === true), c.id));
+});
+test("inbound line: central number, first-party disclosure, qualified sources only, never on crash2claim.com before approval", () => {
+  assert.deepStrictEqual(CAMPAIGNS.inboundLine, { tel: "+17542330080", display: "(754) 233-0080" });
+  const line = CAMPAIGNS.campaigns.find((c) => c.id === "c2c-inbound-line");
+  assert.strictEqual(line.phone.tel, CAMPAIGNS.inboundLine.tel);
+  assert.strictEqual(line.phone.display, CAMPAIGNS.inboundLine.display);
+  assert.deepStrictEqual(line.acceptedSources.slice().sort(), ["c2c_claim_direct", "c2c_story_referral"]);
+  assert.strictEqual(line.consent.required, true);
+  assert(!/paid|advertiser/i.test(line.consent.text) && /Crash2Claim/.test(line.consent.text) && /not agreeing to receive marketing calls or texts/.test(line.consent.text));
+  const one = { routingEnabled: true, defaultFallback: "resources", campaigns: [line] };
+  const claim = engine.select(one, ctx({ allowDemo: true, source: "c2c_claim_direct", candidate: true }));
+  assert.strictEqual(claim.available, true);
+  assert.strictEqual(claim.campaign.firstParty, true);
+  assert.strictEqual(claim.campaign.phone.tel, "+17542330080");
+  assert.strictEqual(claim.campaign.availableNow, false, "no availability indicator");
+  assert.strictEqual(engine.select(one, ctx({ allowDemo: true, candidate: false })).available, false, "story applicant not a candidate");
+  assert.strictEqual(engine.select(one, ctx({ allowDemo: true, source: "c2c_organic" })).available, false, "organic");
+  assert.strictEqual(engine.select(one, ctx({ allowDemo: true, source: "c2c_claim_direct", candidate: false })).available, false, "evaluator source without a qualified result (/legal-options?from=claim)");
+  assert.strictEqual(engine.select(one, ctx({ envEnabled: true })).available, false, "production, even with routing on, until approved");
+  const approved = Object.assign({}, line, { approvals: { advertiserApprovedTrafficModel: true, complianceReviewed: true } });
+  assert.strictEqual(engine.select({ routingEnabled: true, campaigns: [approved] }, ctx({ envEnabled: true })).available, true, "activation path");
+  // No other real phone number anywhere in the shipped campaigns.
+  const nums = JSON.stringify(CAMPAIGNS).match(/\+1\d{10}/g);
+  nums.forEach((n) => assert(n === "+17542330080" || /^\+1555555/.test(n), n));
 });
 test("live campaign needs config switch + env var + both approvals", () => {
   assert.strictEqual(engine.select(cfg([live()]), ctx({ envEnabled: true })).available, true);
@@ -364,7 +390,7 @@ test("legal-route: sample campaign on previews and localhost only", async () => 
   const call = (host, origin) => legalRoute.handler({ httpMethod: "POST", headers: { host, origin: origin || "https://" + host }, body: JSON.stringify({ source: "c2c_story_referral", state: "Florida", candidate: true }) }).then((r) => JSON.parse(r.body));
   let d = await call("deploy-preview-18--crash2claim.netlify.app");
   assert.strictEqual(d.available, true);
-  assert.strictEqual(d.campaign.demo, true);
+  assert.strictEqual(d.campaign.id, "c2c-inbound-line", "the inbound test line on previews");
   d = await call("crash2claim.com");
   assert.strictEqual(d.available, false, "routing stays disabled on production");
   d = await call("localhost:8795", "http://localhost:8795");

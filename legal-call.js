@@ -115,7 +115,8 @@
   // Small label on previews only: which path produced the campaign.
   function previewTag(result) {
     if (!LF.isPreviewHost(window.location.hostname) || !result || !result.via) return "";
-    var t = result.via === "server" ? "Preview: sample campaign returned by the server (legal-route)."
+    var t = result.via === "server" && result.campaign && !result.campaign.demo ? "Preview: test campaign returned by the server (legal-route). This number really dials."
+      : result.via === "server" ? "Preview: sample campaign returned by the server (legal-route)."
       : result.via === "preview-simulation" ? "Preview: simulated campaign shown by the page (server reported \u201c" + esc(result.serverReason) + "\u201d)."
       : "";
     return t ? '<p class="lc-ptag">' + t + "</p>" : "";
@@ -154,6 +155,12 @@
       (img.caption ? '<figcaption class="lc-cap">' + esc(img.caption) + "</figcaption>" : "") + "</figure>";
   }
 
+  // Campaigns with firstParty: true go to Crash2Claim's own line, not
+  // an advertiser. Shared with the Free Case Evaluator results page.
+  function firstPartyDisclosure() {
+    return "<p>Your call will be answered by Crash2Claim&rsquo;s attorney connection line, which can help you explore a case review with an independent legal professional. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>";
+  }
+
   function callHtml(c, opts) {
     var num = resolveNumber(c);
     var adv = c.advertiser || {};
@@ -173,10 +180,12 @@
       consent +
       (c.benefits && c.benefits.length ? '<ul class="lc-benefits">' + c.benefits.map(function (b) { return "<li>" + CHECK + "<span>" + esc(b) + "</span></li>"; }).join("") + "</ul>" : "") +
       '<div class="lc-disclosure" id="lcDisclosure">' +
-      "<p><strong>Advertisement.</strong> Your call will be answered by " + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
-      ". Crash2Claim may be paid by this advertiser for calls from this page. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>" +
+      (c.firstParty ? firstPartyDisclosure()
+        : "<p><strong>Advertisement.</strong> Your call will be answered by " + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
+          ". Crash2Claim may be paid by this advertiser for calls from this page. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>") +
       (opts.storyReferral ? "<p><strong>Legal assistance is optional</strong> and unrelated to your Crash2Claim interview selection, publication or reward eligibility.</p>" : "") +
-      "<p>We don&rsquo;t send your application or evaluator answers to the advertiser, and calling does not sign you up for marketing calls or texts.</p>" +
+      (c.firstParty ? "<p>Calling does not sign you up for marketing calls or texts.</p>"
+        : "<p>We don&rsquo;t send your application or evaluator answers to the advertiser, and calling does not sign you up for marketing calls or texts.</p>") +
       '<p><a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms of Use</a>' + (adv.privacyUrl ? ' &middot; <a href="' + esc(adv.privacyUrl) + '" rel="noopener" target="_blank">' + esc(adv.name) + " privacy policy</a>" : "") + "</p>" +
       "</div>" +
       (c.demo ? '<p class="lc-demo" id="lcDemo">Preview only: this is a sample campaign. No call will be placed.</p><!--ptag-->' : "") +
@@ -288,5 +297,5 @@
   // event / number: used by the Claim Calculator results page, which
   // renders its own form and call button but keeps the same routing,
   // first-party events and tracking-number logic.
-  window.C2C_LEGAL_CALL = { mount: mount, offer: offer, route: route, previewTag: previewTag, event: sendEvent, number: resolveNumber };
+  window.C2C_LEGAL_CALL = { mount: mount, offer: offer, route: route, previewTag: previewTag, event: sendEvent, number: resolveNumber, firstPartyDisclosure: firstPartyDisclosure };
 })();

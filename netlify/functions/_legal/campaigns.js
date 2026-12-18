@@ -58,6 +58,10 @@
  *                      classified as potential_legal_candidate
  *                      (story referrals); other sources are judged
  *                      by acceptedSources and states only
+ *   candidateForAllSources  true = requiresCandidate applies to every
+ *                      source: Free Case Evaluator visitors must come
+ *                      from a qualified result (tiers 1-2), so a bare
+ *                      /legal-options?from=claim link gets nothing
  *   hours              { timeZone: "America/New_York", days: [1..5]
  *                      (0 = Sunday), open: "09:00", close: "18:00" }
  *                      null = always open
@@ -75,15 +79,74 @@
  *                      to the free legal resources page)
  *   approvals          { advertiserApprovedTrafficModel: false,
  *                      complianceReviewed: false }
+ *   firstParty         true = the call goes to Crash2Claim's own line
+ *                      (not an advertiser): the page names Crash2Claim
+ *                      as who answers and makes no "paid advertiser"
+ *                      statement
+ *   previewTest        true = also matched on deploy previews and
+ *                      localhost BEFORE approval, so the real number
+ *                      can be tested there (it really dials). Never
+ *                      affects crash2claim.com, which still needs
+ *                      routingEnabled, LEGAL_ROUTING_ENABLED and both
+ *                      approvals.
  * -----------------------------------------------------------------
  */
 "use strict";
 
+// Crash2Claim inbound call line (Google Voice, forwards to the team).
+// THE one place to change the number the Free Case Evaluator and
+// Share Your Story call buttons dial: to switch to an affiliate
+// tracking number later, replace tel and display here (or add the
+// affiliate as its own campaign below and pause this one).
+const INBOUND_LINE = { tel: "+17542330080", display: "(754) 233-0080" };
+
 module.exports = {
+  inboundLine: INBOUND_LINE,
   routingEnabled: false,
   defaultFallback: "resources",
 
   campaigns: [
+    {
+      // Crash2Claim's own inbound line for qualified Free Case
+      // Evaluator results (tiers 1-2) and Share Your Story applicants
+      // classified as potential legal candidates. Not served on
+      // crash2claim.com until commercial-use eligibility and the
+      // compliance review are confirmed (approvals below, plus
+      // routingEnabled, LEGAL_ROUTING_ENABLED and offerMode "live").
+      // previewTest: dials for real on previews/localhost for testing.
+      id: "c2c-inbound-line",
+      name: "Crash2Claim inbound call line",
+      campaignId: "C2C-INBOUND-LINE",
+      type: "call",
+      active: true,
+      status: "active",
+      demo: false,
+      firstParty: true,
+      previewTest: true,
+      priority: 5,
+      advertiser: { id: "crash2claim", name: "Crash2Claim", description: "", privacyUrl: "" },
+      phone: { provider: "static", tel: INBOUND_LINE.tel, display: INBOUND_LINE.display, retreaver: { campaignKey: "" } },
+      clickoutUrl: "",
+      acceptedSources: ["c2c_story_referral", "c2c_claim_direct"],
+      states: [],
+      excludeStates: [],
+      requiresCandidate: true,
+      candidateForAllSources: true,
+      hours: null, // no hours shown and no "available" indicator until staffing hours are confirmed
+      hoursLabel: "",
+      availabilityConfirmed: false,
+      benefits: [],
+      benefitsVerified: false,
+      caps: { dailyCallClicks: null },
+      consent: {
+        required: true,
+        version: "lc-call-c2c-v1",
+        text: "I understand that this call connects me with Crash2Claim\u2019s attorney connection line. Crash2Claim is not a law firm and does not provide legal advice, and calling does not create an attorney-client relationship. I am not agreeing to receive marketing calls or texts.",
+      },
+      fallback: "resources",
+      approvals: { advertiserApprovedTrafficModel: false, complianceReviewed: false },
+    },
+
     {
       // Sample call campaign for deploy previews only. Not a real
       // firm; the number is a reserved fictional 555-01xx number and

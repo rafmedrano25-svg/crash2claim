@@ -54,6 +54,38 @@ no call until a campaign is live). Tier 3 gets Explore Legal Resources with no r
 
 Demo campaigns (`demo: true`) match only on previews/localhost and never open the dialer.
 
+## Crash2Claim inbound call line
+
+The Free Case Evaluator (tiers 1–2) and qualified Share Your Story applicants
+call **(754) 233-0080** (`tel:+17542330080`), Crash2Claim's Google Voice line.
+
+* **Change the number in one place:** `INBOUND_LINE` at the top of
+  `netlify/functions/_legal/campaigns.js`. To use an affiliate tracking number
+  later, replace `tel`/`display` there, or add the affiliate as its own campaign
+  (with its advertiser disclosures) and pause `c2c-inbound-line`. The number
+  isn't stored anywhere else; pages get it from `legal-route`.
+* **Who sees it:** campaign `c2c-inbound-line` accepts `c2c_claim_direct` and
+  `c2c_story_referral`, with `requiresCandidate` and `candidateForAllSources`:
+  only qualified evaluator results and story applicants classified as potential
+  legal candidates. Not organic visitors, not a bare `/legal-options?from=claim`,
+  and not the Repair Calculator (unchanged).
+* **Consent:** the existing unchecked acknowledgment is still required before
+  the dialer opens (`lc-call-c2c-v1`, naming Crash2Claim's line). The evaluator
+  still records the inquiry and `claim-consent-v3` first.
+* **Disclosure:** `firstParty: true` makes the page say the call is answered
+  by Crash2Claim's attorney connection line, with no "Advertisement" or
+  "paid by this advertiser" wording. No hours and no "available" indicator
+  are shown until staffing hours are confirmed.
+* **Previews:** `previewTest: true` serves the line on deploy previews and
+  localhost before approval, and **it really dials** (preview tag: "test campaign
+  … This number really dials."). Organic preview visitors still get the
+  fictional sample campaign.
+* **crash2claim.com:** not served. To activate after commercial-use eligibility
+  and the compliance review: set both `approvals` to `true`, set
+  `routingEnabled: true`, set Netlify `LEGAL_ROUTING_ENABLED=true` and set
+  `offerMode: "live"`. Before that, update the /legal-options "Explore your
+  legal options" text, which still describes paid advertisers.
+
 ## How a function knows it is on a preview
 
 Netlify gives the deploy context (`CONTEXT`) to the build only, not to functions at run time,
