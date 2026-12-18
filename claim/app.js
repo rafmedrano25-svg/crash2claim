@@ -4,10 +4,13 @@
  * Landing (Let's Begin) -> the shared core questions (questionnaire.js:
  * the same questions, options, order and screens as Share Your Story;
  * single-choice answers advance automatically) -> phone, email and
- * consent -> confirmation. Every completed questionnaire reaches the
+ * consent -> results. Every completed questionnaire reaches the
  * contact screen; no advertiser rules live in this file. After a
- * submission, potential legal candidates see the shared optional
- * offer card (legal-call.js), which leads to the click-to-call page.
+ * submission the results card shows one of three tiers
+ * (claim/results.js, from the answers). Tiers 1-2 get the embedded
+ * "Connect with an Attorney" call (legal-call.js inline), disabled
+ * until an approved campaign is live; tier 3 gets Explore Legal
+ * Resources.
  *
  * Tracking (analytics.js; no personal data, no answers):
  *   claim_calculator_start, claim_step_completed {step, step_id},
@@ -188,23 +191,57 @@
       (isProduction ? "" : '<p class="cc-preview">Preview only: nothing you enter here is stored or sent.</p>');
   }
 
+  // Results card (claim/results.js decides the tier from the answers;
+  // only the matching tier is rendered). Everything is centered.
+  var RICON = {
+    check: '<svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="currentColor"/><path d="M14 24.5l7 7L34.5 18" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    scales: '<svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 6v34M14 42h20M10 12h28M24 9.5a2.5 2.5 0 1 0 0 .01"/><path d="M10 12L4 26h12z"/><path d="M4 26a6 6 0 0 0 12 0"/><path d="M38 12l-6 14h12z"/><path d="M32 26a6 6 0 0 0 12 0"/></svg>',
+    search: '<svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" aria-hidden="true"><circle cx="20.5" cy="20.5" r="13"/><path d="M30.5 30.5L42 42"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h3.2l1.6 4.3-2.2 1.5a11.5 11.5 0 0 0 7.1 7.1l1.5-2.2 4.3 1.6V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.1 1.5 1.5 0 0 1 5 3.5z"/></svg>',
+    book: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.3 5.2 7.8 4.5 4 4.5v13c3.8 0 6.3.7 8 2 1.7-1.3 4.2-2 8-2v-13c-3.8 0-6.3.7-8 2z"/><path d="M12 6.5v13"/></svg>',
+    callSolid: '<svg class="cr-cta-ic" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z"/></svg>',
+  };
+  var CALL_LABEL = "Connect with an Attorney";
+  var NOT_YET = "Attorney phone connections aren\u2019t available through Crash2Claim yet. Crash2Claim may contact you about your inquiry.";
+  function callAllowed() {
+    var LF = window.C2C_LEGAL_FUNNEL;
+    return !!(LF && window.C2C_LEGAL_CALL && LF.offerAllowed(window.location.hostname));
+  }
+  function resourcesCta(note) {
+    return (note ? '<p class="cr-avail">' + esc(note) + "</p>" : "") +
+      '<a class="cr-res" href="/resources/legal" data-cr-resources>Explore Legal Resources</a>';
+  }
+  function ctaHtml(c) {
+    if (c.cta !== "call") return '<div class="cr-cta-wrap">' + resourcesCta("") + "</div>";
+    // Disabled until the server returns an approved, active campaign
+    // for this visitor (mountCall below). No number, no advertiser and
+    // no availability indicator until then.
+    return '<div class="cr-cta-wrap" id="crCall">' +
+      '<button type="button" class="cr-cta" disabled aria-describedby="crAvail">' + RICON.callSolid + "<span>" + CALL_LABEL + "</span></button>" +
+      '<p class="cr-avail" id="crAvail">' + (callAllowed() ? "Checking availability&hellip;" : esc(NOT_YET)) + "</p></div>";
+  }
+
   function doneScreen() {
     var r = S.result || {};
     var dup = r.status === "duplicate";
-    return '<div class="q-done"><div class="q-done-ic" aria-hidden="true">' + ICON.done + "</div>" +
-      '<h1 class="q-title" id="qTitle" tabindex="-1">' + (dup ? "We already have your request." : "Your request has been received.") + "</h1>" +
-      '<p class="q-done-text">' + (dup
-        ? "We received a request with this phone number recently, so there&rsquo;s no need to send it again."
-        : "Thanks, " + esc(S.answers.firstName || "") + ". We&rsquo;ve received your information. Crash2Claim may contact you by phone or text about your accident inquiry and the attorney connection options that may be available to you.") + "</p>" +
-      (r.leadId ? '<p class="q-ref">Reference: ' + esc(r.leadId) + "</p>" : "") +
-      (r.previewSample ? '<p class="cc-preview">Preview sample: nothing was submitted. Sample answers qualify for the optional legal resources card.</p>'
-        : r.dryRun ? '<p class="cc-preview">Preview only: nothing was stored or sent.</p>' : "") +
-      "</div>" +
-      // Optional offer card (legal-call.js), only for potential legal
-      // candidates with an active route; otherwise stays empty.
-      '<div id="ccLegalOffer" hidden></div>' +
-      '<div class="cc-links"><a class="q-btn" href="/stories">Watch real accident stories</a>' +
-      '<a class="cc-dark-btn" href="/resources/legal">Read our legal resources</a></div>';
+    var c = window.C2C_CLAIM_RESULTS.content(S.answers, S.answers.firstName);
+    return '<div class="cr cr--' + c.key + '" data-tier="' + c.tier + '">' +
+      '<p class="cr-kicker">Claim Calculator Results</p>' +
+      '<section class="cr-card" aria-labelledby="qTitle">' +
+      '<div class="cr-ic">' + RICON[c.icon] + "</div>" +
+      '<h1 class="cr-h" id="qTitle" tabindex="-1">' + esc(c.headline) + "</h1>" +
+      '<p class="cr-badge">' + esc(c.badge) + "</p>" +
+      c.body.map(function (t, k) { return '<p class="cr-text' + (k ? " cr-text--sub" : "") + '">' + esc(t) + "</p>"; }).join("") +
+      '<div class="cr-next"><span class="cr-next-ic">' + RICON[c.nextIcon] + "</span>" +
+      '<h2 class="cr-next-h">Next Step</h2><p class="cr-next-p">' + esc(c.next) + "</p></div>" +
+      ctaHtml(c) +
+      '<p class="cr-foot">' + esc(c.footnote) + "</p>" +
+      "</section>" +
+      '<p class="cr-ref">' + (dup ? "We already have your request from this phone number, so there&rsquo;s no need to send it again." : "Your request has been received.") +
+      (r.leadId ? " Reference: " + esc(r.leadId) : "") + "</p>" +
+      (r.previewSample ? '<p class="cc-preview cr-preview">Preview sample (tier ' + c.tier + "): nothing was submitted.</p>"
+        : r.dryRun ? '<p class="cc-preview cr-preview">Preview only: nothing was stored or sent.</p>' : "") +
+      "</div>";
   }
 
   function under18Screen() {
@@ -213,41 +250,26 @@
       '<div class="cc-links"><a class="cc-dark-btn" href="/resources/legal">Read our legal resources</a></div>';
   }
 
-  // The shared offer card (same as Share Your Story). Shown only where
+  // Embedded click-to-call for tiers 1-2 (legal-call.js inline: the
+  // same routing, acknowledgment, disclosure and demo protection as
+  // /legal-options, without leaving this page). Only where
   // legal-funnel.config.js allows it (not crash2claim.com until
-  // approved), never for duplicates, only for potential legal
-  // candidates (questionnaire.js) and only when the server reports an
-  // active campaign for a Claim Calculator visitor in this state.
-  // "Yes" opens the click-to-call page; nothing is dialed or sent to
-  // an advertiser, and nothing goes to analytics.
-  function mountOffer() {
-    var el = root.querySelector("#ccLegalOffer");
+  // approved) and only when the server returns an active, approved
+  // campaign for a Claim Calculator visitor in this state. Otherwise
+  // the button stays disabled (routing not live) or is replaced by
+  // Explore Legal Resources (live, but no campaign for this visitor).
+  // Nothing is sent to analytics or to any advertiser.
+  function mountCall() {
+    var el = root.querySelector("#crCall");
+    if (!el || !callAllowed()) return;
     var LF = window.C2C_LEGAL_FUNNEL;
-    var r = S.result || {};
-    if (!el || !LF || !window.C2C_LEGAL_CALL || !LF.offerAllowed(window.location.hostname)) return;
-    if (r.status === "duplicate" || !QQ.classify(S.answers).qualified) return;
-    var state = S.answers.state || "";
-    var ev = function (name, campaign) {
-      try {
-        fetch(LF.eventsEndpoint, {
-          method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
-          body: JSON.stringify({ event: name, test: isTest, page: "claim-calculator", source: LF.sources.claim, applicant_id: r.leadId || "", attribution: attribution(), campaign_id: campaign.id, demo: !!campaign.demo }),
-        }).catch(function () {});
-      } catch (e) {}
-    };
-    window.C2C_LEGAL_CALL.route({ source: LF.sources.claim, state: state, candidate: true }).then(function (route) {
-      if (!route || !route.available || !route.campaign || S.screen !== "done") return;
-      var c = route.campaign;
-      ev("legal_offer_displayed", c);
-      window.C2C_LEGAL_CALL.offer(el, {
-        funnel: "claim",
-        route: route,
-        onYes: function () {
-          ev("legal_offer_selected", c);
-          window.location.href = LF.legalPagePath + "?from=claim&state=" + encodeURIComponent(state);
-        },
-        onNo: function () { ev("legal_offer_declined", c); },
-      });
+    window.C2C_LEGAL_CALL.inline(el, {
+      source: LF.sources.claim, state: S.answers.state || "", candidate: true, page: "claim-calculator",
+      applicantId: (S.result || {}).leadId || "", label: CALL_LABEL, buttonClass: "cr-cta", icon: RICON.callSolid,
+    }).then(function (route) {
+      if (S.screen !== "done" || !el.isConnected) return;
+      if (route && route.available && route.campaign) return;
+      el.innerHTML = resourcesCta("Attorney phone connections aren\u2019t available for your area right now.");
     });
   }
 
@@ -267,7 +289,7 @@
     var screen = root.firstElementChild;
     if (!reduceMotion && dir && screen) screen.classList.add(dir === "back" ? "cc-in-back" : "cc-in-fwd");
     bind();
-    if (s === "done") mountOffer();
+    if (s === "done") mountCall();
     if (focus) {
       if (i >= 0) QQ.focus(root, CORE[i]);
       else { var h = root.querySelector("#qTitle"); if (h) h.focus({ preventScroll: true }); }
@@ -495,8 +517,8 @@
   // Preview-only direct links (deploy previews and localhost; ignored
   // on crash2claim.com):
   //   ?preview=begin    the Let's Begin card
-  //   ?preview=results  the completion screen for a qualified sample
-  //                     visitor, with the optional legal resources card
+  //   ?preview=results  the results card for a sample visitor:
+  //                     &tier=1 (default), 2 or 3
   // Nothing is submitted, stored or tracked.
   // ---------------------------------------------------------------
   (function previewScreen() {
@@ -508,8 +530,11 @@
     if (which === "begin") { go("begin", null, { replace: true }); return; }
     if (which === "results") {
       S.answers = { accidentType: "car", firstName: "Sam", lastName: "Sample", dob: "1990-04-12", state: "FL", accidentAge: "1_3m", claimStatus: "ongoing", circumstance: "rear_end", fault: "other_party", injured: "yes", treatment: "yes_immediate", attorney: "looking" };
+      var tier = new URLSearchParams(window.location.search).get("tier");
+      if (tier === "2") { S.answers.fault = "undetermined"; }
+      if (tier === "3") { S.answers.attorney = "represented"; }
       S.result = { status: "accepted", leadId: "", dryRun: true, previewSample: true };
-      go("done", null, { replace: true }); // render() mounts the offer
+      go("done", null, { replace: true }); // render() mounts the call block
     }
   })();
 })();
