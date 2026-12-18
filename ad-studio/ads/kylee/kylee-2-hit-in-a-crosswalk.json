@@ -1,0 +1,124 @@
+{
+ "extends": "../../templates/ann-standard/standard.json",
+ "participant": "kylee",
+ "participant_file": "shorts.json",
+ "id": "kylee-2-hit-in-a-crosswalk",
+ "_title": "Hit by a Car in a Crosswalk on My Scooter",
+ "_deliver_as": "Kylee_Short2_Hit_In_A_Crosswalk",
+ "target_duration": [
+  25,
+  30
+ ],
+ "_target_duration": "User-requested 25-30 s (incl. end card) for Kylee's set; overrides the standard's 30-40 s.",
+ "sequence": [
+  {
+   "bite": "k2_died",
+   "frame": {
+    "zoom": [
+     1.108,
+     1.132
+    ]
+   },
+   "punches": [
+    {
+     "word": "died",
+     "zoom": 1.204
+    }
+   ],
+   "hold": 0.25
+  },
+  {
+   "bite": "k2_scooter",
+   "in": "whip_left",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.018
+    ]
+   },
+   "punches": [
+    {
+     "word": "scooter",
+     "zoom": 1.096
+    }
+   ]
+  },
+  {
+   "bite": "k2_hits",
+   "frame": {
+    "zoom": [
+     1.06,
+     1.078
+    ],
+    "face_x": 0.46
+   },
+   "punches": [
+    {
+     "word": "hits",
+     "zoom": 1.144
+    }
+   ]
+  },
+  {
+   "bite": "k2_pavement",
+   "in": "flash",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.012
+    ]
+   },
+   "punches": [
+    {
+     "word": "pavement",
+     "zoom": 1.12
+    }
+   ]
+  },
+  {
+   "bite": "k2_arm",
+   "frame": {
+    "zoom": [
+     1.096,
+     1.114
+    ],
+    "face_x": 0.54
+   }
+  },
+  {
+   "bite": "k2_ambulance",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.018
+    ]
+   }
+  },
+  {
+   "bite": "k2_helmet",
+   "in": "zoom",
+   "frame": {
+    "zoom": [
+     1.12,
+     1.144
+    ]
+   },
+   "punches": [
+    {
+     "word": "helmet",
+     "zoom": 1.18
+    }
+   ],
+   "l": 0.3
+  }
+ ],
+ "music": {
+  "style": "keys",
+  "bpm": 80,
+  "start": 5.0,
+  "level_db": -12
+ },
+ "cover": {
+  "t": 0.9
+ }
+}

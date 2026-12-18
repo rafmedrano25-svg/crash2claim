@@ -1,0 +1,121 @@
+{
+ "extends": "../../templates/ann-standard/standard.json",
+ "participant": "kylee",
+ "participant_file": "shorts.json",
+ "id": "kylee-3-hidden-cost",
+ "_title": "The Hidden Cost of a Scooter Accident",
+ "_deliver_as": "Kylee_Short3_Hidden_Cost",
+ "target_duration": [
+  25,
+  30
+ ],
+ "_target_duration": "User-requested 25-30 s (incl. end card) for Kylee's set; overrides the standard's 30-40 s.",
+ "sequence": [
+  {
+   "bite": "k3_week",
+   "frame": {
+    "zoom": [
+     1.11,
+     1.134
+    ]
+   },
+   "punches": [
+    {
+     "word": "week",
+     "zoom": 1.2
+    }
+   ],
+   "hold": 0.25
+  },
+  {
+   "bite": "k3_pain",
+   "in": "whip_left",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.018
+    ]
+   },
+   "punches": [
+    {
+     "word": "pain",
+     "zoom": 1.096
+    }
+   ]
+  },
+  {
+   "bite": "k3_relied",
+   "frame": {
+    "zoom": [
+     1.072,
+     1.09
+    ],
+    "face_x": 0.46
+   },
+   "punches": [
+    {
+     "word": "money",
+     "zoom": 1.12
+    }
+   ]
+  },
+  {
+   "bite": "k3_speedometer",
+   "in": "flash",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.012
+    ]
+   },
+   "punches": [
+    {
+     "word": "banged",
+     "zoom": 1.12
+    }
+   ]
+  },
+  {
+   "bite": "k3_uber",
+   "frame": {
+    "zoom": [
+     1.084,
+     1.102
+    ],
+    "face_x": 0.54
+   },
+   "punches": [
+    {
+     "word": "uber",
+     "zoom": 1.12
+    }
+   ]
+  },
+  {
+   "bite": "k3_sucked",
+   "in": "zoom",
+   "frame": {
+    "zoom": [
+     1.12,
+     1.144
+    ]
+   },
+   "punches": [
+    {
+     "word": "sucked",
+     "zoom": 1.18
+    }
+   ],
+   "l": 0.3
+  }
+ ],
+ "music": {
+  "style": "keys",
+  "bpm": 84,
+  "start": 5.5,
+  "level_db": -12
+ },
+ "cover": {
+  "t": 0.9
+ }
+}

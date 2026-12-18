@@ -1,0 +1,255 @@
+{
+ "id": "kylee",
+ "_notes": [
+  "Source: Zoom recording GMT20261218-210941. Edit built from the active-speaker video (only Kylee-on-screen windows) + Kylee's separate audio track; Emma removed. media/kylee/edit/edit_map.json maps edit time -> Zoom time.",
+  "First name only on screen (Kylee). Neutral wording (no pronouns) in on-screen text.",
+  "Unknown whether Kylee used Crash2Claim's attorney connection service: never claim either way.",
+  "Insurance / uninsured-driver story included at the user's explicit request (Clip 1). No amounts, no settlement or result claims.",
+  "Never mention gift cards or paid interviews."
+ ],
+ "on_screen_name": null,
+ "pronoun": null,
+ "source": "media/kylee/edit/kylee_edit_studio.mp4",
+ "source_original": "media/kylee/edit/kylee_edit.mp4",
+ "transcript": "participants/kylee/transcript_edit.json",
+ "frame_bounds": [
+  657,
+  1263
+ ],
+ "soundbites": {
+  "k1_uninsured": {
+   "in": 73.06,
+   "out": 77.33,
+   "text": "They said he was not insured at the time of the accident, and there was nothing they could do.",
+   "emphasis": [
+    "insured"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "k1_rightofway": {
+   "in": 4.37,
+   "out": 11.12,
+   "text": "I was going across the crosswalk, and it was my right of way.",
+   "emphasis": [
+    "crosswalk,",
+    "right"
+   ],
+   "exact_in": true,
+   "exact_out": true,
+   "remove": [
+    [
+     8.95,
+     9.75
+    ]
+   ]
+  },
+  "k1_months": {
+   "in": 62.58,
+   "out": 66.92,
+   "text": "It took me forever to find the driver's insurance information, like, months.",
+   "emphasis": [
+    "forever",
+    "months."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "k1_claim": {
+   "in": 67.84,
+   "out": 72.86,
+   "text": "And then when I did, they got ahold of me after I submitted the claim,",
+   "emphasis": [
+    "claim,"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "k1_frustrating": {
+   "in": 77.38,
+   "out": 78.88,
+   "text": "It was very frustrating.",
+   "emphasis": [
+    "frustrating."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "k1_money": {
+   "in": 131.15,
+   "out": 136.1,
+   "text": "You could have all the information, and you're not always gonna get the money.",
+   "emphasis": [
+    "information,",
+    "money."
+   ],
+   "exact_in": true,
+   "exact_out": true,
+   "remove": [
+    [
+     133.99,
+     134.47
+    ]
+   ]
+  },
+  "k2_died": {
+   "in": 102.98,
+   "out": 104.84,
+   "text": "Could have died.",
+   "emphasis": [
+    "died."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "k2_scooter": {
+   "in": 0.05,
+   "out": 3.32,
+   "text": "I was headed to work. I have an electric scooter,",
+   "emphasis": [
+    "scooter,"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "k2_hits": {
+   "in": 12.22,
+   "out": 18.42,
+   "text": "I got in the middle of the crosswalk, and a car comes out of nowhere really fast and hits me.",
+   "emphasis": [
+    "fast",
+    "hits"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "k2_pavement": {
+   "in": 27.67,
+   "out": 33.64,
+   "text": "I just remember my entire body falling on the pavement, and it just, everything hurt.",
+   "emphasis": [
+    "pavement,",
+    "hurt."
+   ],
+   "exact_in": true,
+   "exact_out": true,
+   "remove": [
+    [
+     29.87,
+     30.18
+    ]
+   ]
+  },
+  "k2_arm": {
+   "in": 22.49,
+   "out": 24.49,
+   "text": "I was worried I broke my arm.",
+   "emphasis": [
+    "arm."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "k2_ambulance": {
+   "in": 37.29,
+   "out": 38.62,
+   "text": "They called the ambulance.",
+   "emphasis": [
+    "ambulance."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "k2_helmet": {
+   "in": 96.72,
+   "out": 99.53,
+   "text": "Wish I would have worn a helmet.",
+   "emphasis": [
+    "helmet."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "k3_week": {
+   "in": 51.39,
+   "out": 53.15,
+   "text": "I missed a week of work.",
+   "emphasis": [
+    "week"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "k3_pain": {
+   "in": 53.43,
+   "out": 60.15,
+   "text": "Thankfully, I did not have anything broken. I was just in a lot of pain.",
+   "emphasis": [
+    "pain."
+   ],
+   "exact_in": true,
+   "exact_out": true,
+   "remove": [
+    [
+     56.8,
+     58.45
+    ]
+   ]
+  },
+  "k3_relied": {
+   "in": 85.0,
+   "out": 91.74,
+   "text": "I relied on my scooter a lot to help me get to work, and I spent a lot of money on it,",
+   "emphasis": [
+    "relied",
+    "money"
+   ],
+   "exact_in": true,
+   "exact_out": true,
+   "remove": [
+    [
+     89.05,
+     89.95
+    ]
+   ]
+  },
+  "k3_speedometer": {
+   "in": 44.85,
+   "out": 50.14,
+   "text": "The speedometer meter thing broke, and it was banged up quite a bit.",
+   "emphasis": [
+    "broke,",
+    "banged"
+   ],
+   "exact_in": true,
+   "exact_out": true,
+   "remove": [
+    [
+     47.85,
+     48.15
+    ]
+   ]
+  },
+  "k3_uber": {
+   "in": 81.14,
+   "out": 84.69,
+   "text": "It made it harder for me to get to work. I had to walk or Uber more.",
+   "emphasis": [
+    "harder",
+    "Uber"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "k3_sucked": {
+   "in": 92.6,
+   "out": 95.08,
+   "text": "It just, it sucked.",
+   "emphasis": [
+    "sucked."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  }
+ }
+}

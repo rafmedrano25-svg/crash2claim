@@ -1,0 +1,106 @@
+{
+ "extends": "../../templates/ann-standard/standard.json",
+ "participant": "kylee",
+ "participant_file": "shorts.json",
+ "id": "kylee-1-uninsured-driver",
+ "_title": "The Driver Who Hit Me Wasn't Insured",
+ "_deliver_as": "Kylee_Short1_Uninsured_Driver",
+ "target_duration": [
+  25,
+  30
+ ],
+ "_target_duration": "User-requested 25-30 s (incl. end card) for Kylee's set; overrides the standard's 30-40 s.",
+ "sequence": [
+  {
+   "bite": "k1_uninsured",
+   "frame": {
+    "zoom": [
+     1.12,
+     1.144
+    ]
+   },
+   "punches": [
+    {
+     "word": "insured",
+     "zoom": 1.212
+    }
+   ],
+   "hold": 0.25
+  },
+  {
+   "bite": "k1_rightofway",
+   "in": "whip_left",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.018
+    ]
+   },
+   "punches": [
+    {
+     "word": "right",
+     "zoom": 1.096
+    }
+   ]
+  },
+  {
+   "bite": "k1_months",
+   "frame": {
+    "zoom": [
+     1.084,
+     1.102
+    ],
+    "face_x": 0.54
+   },
+   "punches": [
+    {
+     "word": "months",
+     "zoom": 1.12
+    }
+   ]
+  },
+  {
+   "bite": "k1_claim",
+   "in": "flash",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.012
+    ]
+   },
+   "punches": [
+    {
+     "word": "claim",
+     "zoom": 1.12
+    }
+   ]
+  },
+  {
+   "bite": "k1_money",
+   "in": "zoom",
+   "frame": {
+    "zoom": [
+     1.096,
+     1.12
+    ],
+    "face_x": 0.46
+   },
+   "punches": [
+    {
+     "word": "money",
+     "zoom": 1.144
+    }
+   ],
+   "l": 0.3
+  }
+ ],
+ "music": {
+  "style": "pulse",
+  "bpm": 92,
+  "start": 6.0,
+  "level_db": -13
+ },
+ "cover": {
+  "t": 0.9
+ }
+}
