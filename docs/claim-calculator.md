@@ -57,10 +57,36 @@ button both step back, keeping earlier answers.
    name isn't asked again, and there's no address, city, residential state or
    ZIP. Then the unchecked consent box, **Connect Me With an Attorney**,
    "Free to submit · No obligation", and Privacy Policy | Terms of Use.
-6. **Confirmation**: "Your request has been received." / "Thanks, [First
-   Name]. Crash2Claim may contact you by phone or text about your accident
-   inquiry and available attorney connection options." No promises of
-   representation, money or response time. Links to stories and legal resources.
+4. **Results** (replaces the old confirmation): one of three tiers, chosen
+   deterministically from the answers by `claim/results.js` (built on the
+   existing `classify()` in `questionnaire.js`, which is unchanged). Only the
+   visitor's own tier is shown. Everything on the card is centered.
+
+   | Tier | When | Card | CTA |
+   |---|---|---|---|
+   | 1 Strong Match for Case Review | screening passed (18+, within 2 years, claim ongoing, injured, not represented) **and** other party at fault **and** treated | light green, green check, "Initial Criteria Matched" | Connect with an Attorney |
+   | 2 Potential Claim | screening passed, but fault or treatment is anything else | light amber, gold scales, "Additional Review" | Connect with an Attorney |
+   | 3 Further Review Recommended | screening not passed | light blue, blue magnifier, "Review Your Options" | Explore Legal Resources |
+
+   Copy is personalized (first name, accident type, state). No scores, dollar
+   amounts or guarantees; tier 3 says the answers "do not currently match our
+   initial screening criteria" and that this "isn't a legal opinion". A small
+   line under the card confirms the request (reference ID) or the duplicate.
+
+   **Connect with an Attorney** is the existing click-to-call, embedded on the
+   card (`C2C_LEGAL_CALL.inline` in `legal-call.js`: same `legal-route`
+   routing, unchecked acknowledgment, advertiser disclosure, demo protection
+   and first-party events as `/legal-options`, with no redirect). It is shown
+   **disabled** with "Attorney phone connections aren't available through
+   Crash2Claim yet…" wherever `legal-funnel.config.js` `offerMode` doesn't
+   allow the offer (crash2claim.com today) and no request is made to
+   `legal-route`. Where allowed, it becomes a tel: link only when the server
+   returns an active, approved campaign for the visitor; otherwise it is
+   replaced by Explore Legal Resources with "…aren't available for your area
+   right now." No number, advertiser or availability indicator is shown
+   without a campaign. The tier is never sent to analytics.
+
+   Preview links: `/tools/claim-calculator?preview=results&tier=1|2|3`.
 
 ## Qualification engine
 

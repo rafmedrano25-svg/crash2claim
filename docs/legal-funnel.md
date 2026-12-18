@@ -6,7 +6,7 @@
 | --- | --- |
 | Core questions, options, order, `potential_legal_candidate` rules, question screens | `questionnaire.js` (browser + both servers), `styles-questionnaire.css` |
 | /apply flow (Let's Begin, core, on-camera, contact, agreement, confirmation) | `apply-app.js`, `apply-payload.js`, `config-apply.js` |
-| Claim Calculator flow (landing, core, contact + consent, confirmation) | `claim/app.js`, `claim/claim.config.js` |
+| Claim Calculator flow (landing, core, contact + consent, results tiers) | `claim/app.js`, `claim/claim.config.js`, `claim/results.js` |
 | Where the offer may appear, offer card copy, default call image | `legal-funnel.config.js` (`offerMode`, `offer`, `callImage`) |
 | Offer card + click-to-call component (one for both funnels) | `legal-call.js` (`offer`, `mount`), `styles-legal.css` |
 | Call page | `legal-options.html` (`/legal-options`, noindex) |
@@ -28,7 +28,14 @@ legal help is recorded only when the person taps "Yes, I'd Like to Speak With an
 
 ## After submitting
 
-1. The confirmation shows first ("Application Submitted!" / Claim Calculator confirmation).
+**Claim Calculator:** the results card replaces the confirmation and embeds the call directly
+(`C2C_LEGAL_CALL.inline`; tiers 1-2 only, disabled until a campaign is live; tier 3 gets
+Explore Legal Resources). It does not use the offer card or `/legal-options`. See
+`docs/claim-calculator.md` → Consumer flow.
+
+**Share Your Story:**
+
+1. The confirmation shows first ("Application Submitted!").
 2. Only potential legal candidates, where `offerMode` allows it, with an active route, also see
    the card "Would you like to explore legal resources?". Nothing happens automatically.
 3. "Yes, I'd Like to Speak With an Attorney" opens `/legal-options` ("Connect With an
@@ -80,7 +87,7 @@ Ignored on crash2claim.com. Nothing is submitted or tracked.
 | `/apply?preview=begin` (`&incentive=1` for paid) | Share Your Story Let's Begin card |
 | `/apply?preview=submitted` | Qualified story confirmation with the offer card |
 | `/tools/claim-calculator?preview=begin` | Claim Calculator Let's Begin card |
-| `/tools/claim-calculator?preview=results` | Qualified Claim Calculator completion with the offer card |
+| `/tools/claim-calculator?preview=results&tier=1` (or `2`, `3`) | Claim Calculator results card for that tier (tiers 1-2 with the embedded sample call) |
 | `/legal-options?preview=story` | Click-to-call page as a story applicant reaches it |
 
 ## Answers that show the offer (normal journey)

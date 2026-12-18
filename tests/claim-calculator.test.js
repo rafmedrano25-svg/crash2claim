@@ -291,6 +291,41 @@ test("records: a new sheet gets the header row once, then rows are appended RAW"
   assert.ok(calls.filter((c) => c[1].includes(":append")).every((c) => /valueInputOption=RAW/.test(c[1])), "never parsed as formulas");
 });
 
+// ---------------- results tiers (claim/results.js) ----------------
+const RESULTS = require("../claim/results.js");
+const QA = { accidentType: "car", dob: "1990-04-12", state: "FL", accidentAge: "1_3m", claimStatus: "ongoing", circumstance: "rear_end", fault: "other_party", injured: "yes", treatment: "yes_immediate", attorney: "looking" };
+const tier = (over) => RESULTS.tierFor(Object.assign({}, QA, over)).tier;
+test("results: tier 1 = screening passed + other party at fault + treated", () => {
+  assert.strictEqual(tier({}), 1);
+  assert.strictEqual(tier({ treatment: "yes_later", attorney: "not_searching" }), 1);
+});
+test("results: tier 2 = screening passed, fault or treatment needs review", () => {
+  for (const o of [{ fault: "both" }, { fault: "undetermined" }, { fault: "me" }, { fault: "unsure" }, { treatment: "planning" }, { treatment: "no" }, { treatment: "prefer_not" }]) assert.strictEqual(tier(o), 2, JSON.stringify(o));
+});
+test("results: tier 3 = existing screening (classify) not passed", () => {
+  for (const o of [{ accidentAge: "over_2y" }, { accidentAge: "unsure" }, { claimStatus: "settled" }, { claimStatus: "not_filed" }, { injured: "no" }, { attorney: "represented" }, { attorney: "switching" }, { attorney: "settled" }, { dob: "" }]) assert.strictEqual(tier(o), 3, JSON.stringify(o));
+});
+test("results: deterministic, personalized, no amounts, guarantees or 'no case' wording", () => {
+  for (const over of [{}, { fault: "both" }, { attorney: "represented" }]) {
+    const a = RESULTS.content(Object.assign({}, QA, over), "Maria"), b = RESULTS.content(Object.assign({}, QA, over), "Maria");
+    assert.deepStrictEqual(a, b);
+    const all = [a.headline, a.badge, a.next, a.footnote].concat(a.body).join(" ");
+    assert.ok(/Maria/.test(all) && /car accident in Florida/.test(all), all);
+    assert.ok(!/\$|\d+%|guarantee(?!.*representation)|you (do not|don\u2019t|don't) have a (valid )?case|not eligible|will win|qualify for compensation/i.test(all.replace("Not legal advice or a guarantee of representation", "")), all);
+  }
+  const c3 = RESULTS.content(Object.assign({}, QA, { attorney: "represented" }), "Maria");
+  assert.strictEqual(c3.cta, "resources"); assert.ok(/isn\u2019t a legal opinion/.test(c3.body.join(" ")));
+  assert.strictEqual(RESULTS.content(QA, "").body[0].slice(0, 4), "Your");
+  assert.deepStrictEqual([1, 2, 3].map((t) => RESULTS.content(Object.assign({}, QA, t === 2 ? { fault: "both" } : t === 3 ? { injured: "no" } : {}), "x").badge), ["Initial Criteria Matched", "Additional Review", "Review Your Options"]);
+});
+test("results: the call is only offered to tiers 1-2 (the potential legal candidates)", () => {
+  const Q = require("../questionnaire.js");
+  for (const over of [{}, { fault: "both" }, { treatment: "no" }, { injured: "no" }, { attorney: "represented" }, { claimStatus: "denied" }]) {
+    const a = Object.assign({}, QA, over);
+    assert.strictEqual(RESULTS.content(a, "x").cta === "call", Q.classify(a).qualified, JSON.stringify(over));
+  }
+});
+
 // ---------------- delivery ----------------
 test("live gates: even with everything else approved, first-party consent blocks distribution", () => {
   const ok = { campaign: liveCampaign(), consentVersion: CONSENT.current, env: { CLAIM_LIVE_DELIVERY: "enabled" }, host: "crash2claim.com", store: { persistent: true }, recordsEnabled: true, test: false };
