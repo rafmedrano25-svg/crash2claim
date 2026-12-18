@@ -1,0 +1,28 @@
+{
+  "_standard": "Crash2Claim V2 Impact — Ann Standard (v1). APPROVED DEFAULT for every Crash2Claim Short. Self-contained (does not extend anything) so later edits to other bases cannot change it. Do not edit values without the user's approval; check with `python3 -m studio.standard_check`.",
+  "engine": 2,
+  "fps": 25,
+  "target_duration": [30, 40],
+  "captions": { "enabled": true },
+  "caption_y": 1220,
+  "geo_overlay": { "enabled": false, "badge": "{STATE} RESIDENTS" },
+  "brand": { "wordmark": null },
+  "layout": { "type": "full" },
+  "voice": { "chain": "natural" },
+  "grade": { "strength": 1.0, "sat": 1.02, "vignette": 0.22, "grain": 2.5 },
+  "music": { "style": "keys", "start": 6.0, "fade_in": 2.0, "bpm": 80, "level_db": -12, "duck_db": -9, "end_lift_db": 5 },
+  "sfx": { "enabled": true, "transitions": { "whip": "whoosh", "zoom": "whoosh", "flash": "whoosh" }, "punch": "tick", "end": true, "level_db": -9 },
+  "end_card": {
+    "style": "kinetic",
+    "duration": 4.8,
+    "headline": ["EVERY STORY", "DESERVES TO", "BE HEARD."],
+    "accent": ["HEARD."],
+    "sub": "Connect with an attorney to discuss an accident.",
+    "button": "REQUEST A CASE EVALUATION",
+    "url": "Crash2Claim.com",
+    "disclaimer": "Crash2Claim is not a law firm and does not provide legal advice. Submitting a request does not guarantee representation or compensation. The person shown is sharing a personal experience.",
+    "kinetic_lines": ["EVERY STORY", "DESERVES", "TO BE HEARD."]
+  },
+  "opening_hook": { "style": "impact", "crf": 14, "sfx_db": 0.0 },
+  "cover": { "t": 0.9 }
+}

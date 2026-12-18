@@ -1,0 +1,67 @@
+{
+ "ad": "ann-2-four-grandkids",
+ "duration": 31.24,
+ "end_card_at": 26.44,
+ "picture": [
+  {
+   "bite": "c2_fear",
+   "source_in": "0:49.170",
+   "source_out": "0:52.890",
+   "ad_in": 0.0,
+   "ad_out": 3.72,
+   "transition_in": "cut",
+   "hold": false
+  },
+  {
+   "bite": "c2_fear",
+   "source_in": "0:52.890",
+   "source_out": "0:53.090",
+   "ad_in": 3.72,
+   "ad_out": 3.92,
+   "transition_in": "cut",
+   "hold": true
+  },
+  {
+   "bite": "c2_turned",
+   "source_in": "1:11.350",
+   "source_out": "1:25.230",
+   "ad_in": 3.92,
+   "ad_out": 17.8,
+   "transition_in": "whip_left",
+   "hold": false
+  },
+  {
+   "bite": "c2_lap",
+   "source_in": "1:36.430",
+   "source_out": "1:45.070",
+   "ad_in": 17.8,
+   "ad_out": 26.44,
+   "transition_in": "zoom",
+   "hold": false
+  }
+ ],
+ "voice": [
+  {
+   "bite": "c2_fear",
+   "source_in": "0:49.170",
+   "source_out": "0:52.890",
+   "ad_in": 0.0,
+   "ad_out": 3.72
+  },
+  {
+   "bite": "c2_turned",
+   "source_in": "1:11.350",
+   "source_out": "1:25.230",
+   "ad_in": 3.92,
+   "ad_out": 17.8
+  },
+  {
+   "bite": "c2_lap",
+   "source_in": "1:36.430",
+   "source_out": "1:45.390",
+   "ad_in": 17.8,
+   "ad_out": 26.76
+  }
+ ],
+ "spoken": "that my grandkids were going to be injured or not survive the accident. Immediately, I turned around to look at my grandkids. There was a little bit of blood, some scraping. They ended up with a couple goose eggs on their head. My littlest one did, he's three. Thank God he was in his little car seat. sat on the side of the road. I cradled my grandchildren as best I could. I have four of them, so I was holding as many as I could on my lap and had my arms around the rest of them."
+}

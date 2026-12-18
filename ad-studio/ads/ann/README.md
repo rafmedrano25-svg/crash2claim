@@ -16,3 +16,10 @@ Render: `python3 -m studio.render ads/ann/<ad>.json --out output/ann/shorts`, th
 Cut points in `participants/ann/shorts.json` were checked by transcribing each bite on its own;
 `exact_in`/`exact_out` stop the engine from moving them. The insurance section is left out on purpose.
 End-card disclaimer is neutral: it makes no claim about whether Ann used the attorney connection service.
+
+## Permanent reference
+
+These four configs and `_base.json` are the approved reference for **Crash2Claim V2 Impact — Ann
+Standard**. Do not edit them. New shorts start from `templates/ann-standard/` (see `STANDARD.md`
+there). Their resolved values, EDLs and deliverable hashes are frozen in
+`templates/ann-standard/reference/`.

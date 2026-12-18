@@ -1,0 +1,19 @@
+{
+  "_how": "Copy to ads/<participant>/<participant>-<n>-<slug>.json. Keep 'extends'. Fill participant, id, _title, sequence; choose music style/bpm per the mood table in STANDARD.md. Values below are the Ann Standard ranges: stay inside them.",
+  "extends": "../../templates/ann-standard/standard.json",
+  "participant": "PARTICIPANT_ID",
+  "participant_file": "shorts.json",
+  "id": "PARTICIPANT_ID-1-SLUG",
+  "_title": "Suggested Title In Title Case",
+  "_deliver_as": "Participant_Short1_Slug",
+  "sequence": [
+    { "bite": "HOOK_BITE",   "frame": { "zoom": [1.108, 1.132] }, "punches": [{ "word": "hookword", "zoom": 1.204 }], "hold": 0.2 },
+    { "bite": "SETUP_BITE",  "in": "whip_left", "frame": { "zoom": [1.0, 1.018] } },
+    { "bite": "STORY_BITE",  "frame": { "zoom": [1.06, 1.078], "face_x": 0.46 }, "punches": [{ "word": "keyword", "zoom": 1.12 }] },
+    { "bite": "TURN_BITE",   "in": "flash", "frame": { "zoom": [1.0, 1.012] }, "punches": [{ "word": "keyword", "zoom": 1.144 }] },
+    { "bite": "DETAIL_BITE", "in": "zoom", "frame": { "zoom": [1.096, 1.114], "face_x": 0.54 } },
+    { "bite": "CLOSE_BITE",  "in": "whip_right", "frame": { "zoom": [1.12, 1.144] }, "l": 0.3 }
+  ],
+  "music": { "style": "keys", "bpm": 80 },
+  "cover": { "t": 0.9 }
+}

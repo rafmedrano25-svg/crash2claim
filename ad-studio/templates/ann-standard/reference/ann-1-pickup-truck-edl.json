@@ -1,0 +1,131 @@
+{
+ "ad": "ann-1-pickup-truck",
+ "duration": 32.0,
+ "end_card_at": 27.2,
+ "picture": [
+  {
+   "bite": "c1_exploded",
+   "source_in": "0:29.050",
+   "source_out": "0:30.650",
+   "ad_in": 0.0,
+   "ad_out": 1.6,
+   "transition_in": "cut",
+   "hold": false
+  },
+  {
+   "bite": "c1_exploded",
+   "source_in": "0:30.650",
+   "source_out": "0:30.850",
+   "ad_in": 1.6,
+   "ad_out": 1.8,
+   "transition_in": "cut",
+   "hold": true
+  },
+  {
+   "bite": "c1_burger",
+   "source_in": "0:09.150",
+   "source_out": "0:14.150",
+   "ad_in": 1.8,
+   "ad_out": 6.8,
+   "transition_in": "whip_left",
+   "hold": false
+  },
+  {
+   "bite": "c1_green",
+   "source_in": "0:19.900",
+   "source_out": "0:25.900",
+   "ad_in": 6.8,
+   "ad_out": 12.8,
+   "transition_in": "cut",
+   "hold": false
+  },
+  {
+   "bite": "c1_truck",
+   "source_in": "0:30.720",
+   "source_out": "0:35.720",
+   "ad_in": 12.8,
+   "ad_out": 17.8,
+   "transition_in": "flash",
+   "hold": false
+  },
+  {
+   "bite": "c1_smashed",
+   "source_in": "0:35.880",
+   "source_out": "0:40.040",
+   "ad_in": 17.8,
+   "ad_out": 21.96,
+   "transition_in": "zoom",
+   "hold": false
+  },
+  {
+   "bite": "c1_screaming",
+   "source_in": "0:00.220",
+   "source_out": "0:02.540",
+   "ad_in": 21.96,
+   "ad_out": 24.28,
+   "transition_in": "cut",
+   "hold": false
+  },
+  {
+   "bite": "c1_scariest",
+   "source_in": "0:05.610",
+   "source_out": "0:08.530",
+   "ad_in": 24.28,
+   "ad_out": 27.2,
+   "transition_in": "whip_right",
+   "hold": false
+  }
+ ],
+ "voice": [
+  {
+   "bite": "c1_exploded",
+   "source_in": "0:29.050",
+   "source_out": "0:30.650",
+   "ad_in": 0.0,
+   "ad_out": 1.6
+  },
+  {
+   "bite": "c1_burger",
+   "source_in": "0:09.150",
+   "source_out": "0:14.150",
+   "ad_in": 1.8,
+   "ad_out": 6.8
+  },
+  {
+   "bite": "c1_green",
+   "source_in": "0:19.900",
+   "source_out": "0:25.900",
+   "ad_in": 6.8,
+   "ad_out": 12.8
+  },
+  {
+   "bite": "c1_truck",
+   "source_in": "0:30.720",
+   "source_out": "0:35.720",
+   "ad_in": 12.8,
+   "ad_out": 17.8
+  },
+  {
+   "bite": "c1_smashed",
+   "source_in": "0:35.880",
+   "source_out": "0:40.040",
+   "ad_in": 17.8,
+   "ad_out": 21.96
+  },
+  {
+   "bite": "c1_screaming",
+   "source_in": "0:00.220",
+   "source_out": "0:02.540",
+   "ad_in": 21.96,
+   "ad_out": 24.28
+  },
+  {
+   "bite": "c1_scariest",
+   "source_in": "0:05.610",
+   "source_out": "0:08.850",
+   "ad_in": 24.28,
+   "ad_out": 27.52
+  }
+ ],
+ "spoken": "it's like the world exploded. We were headed home from Burger King. I picked my grandkids up after soccer practice, We came through two green lights perfectly fine, came upon the third on a long stretch of road, We got hit by a pickup truck dead center in the side of my car, passenger side of my car. It was completely smashed in, the doors were caved in, the glass was broken, It was traumatic, the kids were screaming, it was one of the scariest things I've ever been through in my life."
+}

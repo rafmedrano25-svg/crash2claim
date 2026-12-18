@@ -1,0 +1,25 @@
+{
+  "_how": "Copy to participants/<id>/shorts.json. Every soundbite's in/out must be verified with `python3 -m studio.bites verify` before rendering (see STANDARD.md step 4).",
+  "id": "PARTICIPANT_ID",
+  "_notes": [
+    "Source: where the approved edit came from, and how it was prepared.",
+    "First name only on screen; never a last name. Neutral wording (no pronouns) in on-screen text unless known.",
+    "Whether the participant used Crash2Claim's attorney connection service: state it if known; if unknown, never claim either way.",
+    "Never mention gift cards or paid interviews. Leave out insurance-outcome / settlement lines (they read as results)."
+  ],
+  "on_screen_name": null,
+  "pronoun": null,
+  "source": "media/PARTICIPANT_ID/edit/PARTICIPANT_ID_edit_studio.mp4",
+  "source_original": "media/PARTICIPANT_ID/edit/PARTICIPANT_ID_edit.mp4",
+  "transcript": "participants/PARTICIPANT_ID/transcript_edit.json",
+  "frame_bounds": [657, 1263],
+  "_frame_bounds": "Only for phone/strip sources prepared with studio.strip_source (it prints the bounds). Delete for full-frame 1920x1080 sources.",
+  "soundbites": {
+    "s1_hook": {
+      "in": 0.00, "out": 0.00,
+      "text": "Exact words, spelled and punctuated as they should appear in captions.",
+      "emphasis": ["hookword."],
+      "exact_in": true, "exact_out": true
+    }
+  }
+}

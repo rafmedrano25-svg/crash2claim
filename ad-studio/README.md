@@ -1,5 +1,9 @@
 # Crash2Claim Ad Studio
 
+> **Shorts default:** every Crash2Claim Short uses **Crash2Claim V2 Impact — Ann Standard**. See
+> [`templates/ann-standard/STANDARD.md`](templates/ann-standard/STANDARD.md), or run
+> `python3 -m studio.shorts ads/<p>/<p>-*.json`.
+
 A programmatic video template for the paid "real story → attorney
 evaluation" campaign. Rendering an ad for a new state, participant,
 hook, CTA or length is a config change and one command. You don't need

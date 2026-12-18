@@ -1,0 +1,131 @@
+{
+ "ad": "ann-4-guilt",
+ "duration": 34.68,
+ "end_card_at": 29.88,
+ "picture": [
+  {
+   "bite": "c4_cry",
+   "source_in": "3:20.450",
+   "source_out": "3:23.770",
+   "ad_in": 0.0,
+   "ad_out": 3.32,
+   "transition_in": "cut",
+   "hold": false
+  },
+  {
+   "bite": "c4_cry",
+   "source_in": "3:23.770",
+   "source_out": "3:23.970",
+   "ad_in": 3.32,
+   "ad_out": 3.52,
+   "transition_in": "cut",
+   "hold": true
+  },
+  {
+   "bite": "c4_physical",
+   "source_in": "1:49.050",
+   "source_out": "1:50.810",
+   "ad_in": 3.52,
+   "ad_out": 5.28,
+   "transition_in": "whip_left",
+   "hold": false
+  },
+  {
+   "bite": "c4_struggled",
+   "source_in": "2:03.970",
+   "source_out": "2:10.410",
+   "ad_in": 5.28,
+   "ad_out": 11.72,
+   "transition_in": "cut",
+   "hold": false
+  },
+  {
+   "bite": "c4_protector",
+   "source_in": "2:13.220",
+   "source_out": "2:22.780",
+   "ad_in": 11.72,
+   "ad_out": 21.28,
+   "transition_in": "zoom",
+   "hold": false
+  },
+  {
+   "bite": "c4_fear",
+   "source_in": "2:27.200",
+   "source_out": "2:32.960",
+   "ad_in": 21.28,
+   "ad_out": 27.04,
+   "transition_in": "whip_right",
+   "hold": false
+  },
+  {
+   "bite": "c4_knots",
+   "source_in": "3:23.850",
+   "source_out": "3:26.490",
+   "ad_in": 27.04,
+   "ad_out": 29.68,
+   "transition_in": "cut",
+   "hold": false
+  },
+  {
+   "bite": "c4_icried",
+   "source_in": "3:27.980",
+   "source_out": "3:28.180",
+   "ad_in": 29.68,
+   "ad_out": 29.88,
+   "transition_in": "cut",
+   "hold": false
+  }
+ ],
+ "voice": [
+  {
+   "bite": "c4_cry",
+   "source_in": "3:20.450",
+   "source_out": "3:23.770",
+   "ad_in": 0.0,
+   "ad_out": 3.32
+  },
+  {
+   "bite": "c4_physical",
+   "source_in": "1:49.050",
+   "source_out": "1:50.810",
+   "ad_in": 3.52,
+   "ad_out": 5.28
+  },
+  {
+   "bite": "c4_struggled",
+   "source_in": "2:03.970",
+   "source_out": "2:10.410",
+   "ad_in": 5.28,
+   "ad_out": 11.72
+  },
+  {
+   "bite": "c4_protector",
+   "source_in": "2:13.220",
+   "source_out": "2:22.780",
+   "ad_in": 11.72,
+   "ad_out": 21.28
+  },
+  {
+   "bite": "c4_fear",
+   "source_in": "2:27.200",
+   "source_out": "2:32.960",
+   "ad_in": 21.28,
+   "ad_out": 27.04
+  },
+  {
+   "bite": "c4_knots",
+   "source_in": "3:23.850",
+   "source_out": "3:26.490",
+   "ad_in": 27.04,
+   "ad_out": 29.68
+  },
+  {
+   "bite": "c4_icried",
+   "source_in": "3:27.980",
+   "source_out": "3:28.580",
+   "ad_in": 29.68,
+   "ad_out": 30.28
+  }
+ ],
+ "spoken": "It's okay to cry. I cried for weeks afterwards. Physical was an easy recovery. But mentally and emotionally, I struggled. I felt so guilty, shouldn't have felt guilty, but as a grandparent, when you have been through something traumatic with your grandkids or even just your kids, you're the protector. I had to overcome the fear to get back in the car, especially taking the grandkids everywhere. Every time I saw my grandson with the knots on his head, I cried."
+}
