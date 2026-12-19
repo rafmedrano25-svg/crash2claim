@@ -44,7 +44,7 @@ no call until a campaign is live). Tier 3 gets Explore Legal Resources with no r
 4. "No Thanks" shows a short note; the application, interview and reward eligibility are
    unaffected.
 
-## Switches (all off for crash2claim.com today)
+## Switches (on for crash2claim.com since 2026-12-19, inbound line only)
 
 1. `legal-funnel.config.js` `offerMode`: `"preview"` shows the offer and the consent-step
    notice on deploy previews/localhost only. `"live"` enables them on crash2claim.com.
@@ -80,10 +80,12 @@ call **(754) 233-0080** (`tel:+17542330080`), Crash2Claim's Google Voice line.
   localhost before approval, and **it really dials** (preview tag: "test campaign
   … This number really dials."). Organic preview visitors still get the
   fictional sample campaign.
-* **crash2claim.com:** not served. To activate after commercial-use eligibility
-  and the compliance review: set both `approvals` to `true`, set
-  `routingEnabled: true`, set Netlify `LEGAL_ROUTING_ENABLED=true` and set
-  `offerMode: "live"`. The /legal-options "Explore your legal options" text
+* **crash2claim.com:** live since 2026-12-19 (site owner approval after the
+  compliance review and Google Voice commercial-use check): both `approvals`
+  are `true`, `routingEnabled: true`, Netlify `LEGAL_ROUTING_ENABLED=true` and
+  `offerMode: "live"`. To pause calling instantly, set
+  `LEGAL_ROUTING_ENABLED` to anything else in Netlify and redeploy, or set
+  `routingEnabled: false`. The /legal-options "Explore your legal options" text
   says calls are answered by Crash2Claim (not an attorney or advertising
   partner); revise it if an affiliate tracking number replaces the line.
 
