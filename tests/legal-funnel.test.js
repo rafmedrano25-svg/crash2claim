@@ -738,6 +738,26 @@ test("interview / reward independent of the legal offer; click-to-call is never 
   assert(/legal_call_initiated/.test(fe) && !/legal_call_(connected|billable|payable)"/.test(fe.replace(/\/\/.*$/gm, "")));
 });
 
+const recordsMod = require("../netlify/functions/_claim/records.js");
+test("story sheet header repair: only blank header cells are filled; a mismatch changes nothing", () => {
+  const C = story.COLUMNS;
+  const upTo = (k) => C.slice(0, C.indexOf(k) + 1);
+  assert.deepStrictEqual(recordsMod.headerPlan(upTo("attorney_status"), C), { action: "fill", runs: [[C.indexOf("attorney_search_intent"), C.length - 1]] });
+  assert.deepStrictEqual([recordsMod.colLetter(C.indexOf("attorney_search_intent")), recordsMod.colLetter(C.indexOf("commercial_eligibility"))], ["BQ", "BR"]);
+  assert.deepStrictEqual(recordsMod.headerPlan(upTo("full_us_verification_passed"), C).runs, [[C.indexOf("last_name"), C.length - 1]]);
+  const renamed = upTo("attorney_status"); renamed[3] = "Lead Source";
+  assert.deepStrictEqual(recordsMod.headerPlan(renamed, C), { action: "mismatch", columns: ["D"] });
+  assert.deepStrictEqual(recordsMod.headerPlan(C.map((c) => " " + c.toUpperCase() + " "), C), { action: "ok" });
+  assert.strictEqual(recordsMod.headerPlan(recordsMod.COLUMNS.slice(0, 5)).action, "fill", "claim sheet default unchanged");
+});
+test("story server: header repair runs before the append and never blocks a save", async () => {
+  const sheetS = { rows: [], fail: false, appends: 0, nextId: "x" };
+  await storyProd(sheetS, async (logs) => {
+    const b = JSON.parse((await story.handler(storyEv("APP-hdr", { phone: "(305) 456-1291", email: "synthetic-test+1291@example.com" }))).body);
+    assert.strictEqual(b.ok, true); assert.strictEqual(sheetS.appends, 1);
+  });
+});
+
 (async () => {
   let failed = 0;
   for (const [name, f] of cases) {

@@ -21,6 +21,7 @@
  */
 
 const elig = require("./_legal/eligibility.js");
+const records = require("./_claim/records.js");
 const crypto = require("crypto");
 // Shared answer options + potential_legal_candidate rules (also used
 // by /apply in the browser). Recomputed here so the stored value never
@@ -389,6 +390,14 @@ exports.handler = async function (event) {
       console.log("[submit-story-application] Duplicate detected, no row written. applicant_id=" + applicantIdForLogging);
       return jsonResponse(200, { ok: true, duplicate: true, applicant_id: applicantIdForLogging });
     }
+
+    // Header row: fill in ONLY blank header cells (columns added at the
+    // end of COLUMNS) when every existing header matches its expected
+    // column; never overwrites, moves or renames a header, never touches
+    // data rows, and never blocks the application (same safe repair as
+    // the Claim Calculator sheet). Data is written by position either way.
+    var headerStatus = await records.ensureHeader(accessToken, sheetId, sheetTabName, COLUMNS);
+    if (headerStatus !== "ok") console.log("[submit-story-application] Sheet header: " + headerStatus + " applicant_id=" + applicantIdForLogging);
 
     var row = buildRow(applicant, serverSubmissionId, serverReceivedAt);
     await appendRow(sheetId, sheetTabName, accessToken, row);

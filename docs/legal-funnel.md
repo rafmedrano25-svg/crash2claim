@@ -171,9 +171,15 @@ trigger the emails or interview scheduling that watch the Sheet. Set
 `STORY_PREVIEW_WRITES=enabled` on a preview only to test real writes. The production deploy
 writes as before. The Claim Calculator already dry-runs everywhere except crash2claim.com.
 
-## Recruitment Sheet: add these headers
+## Recruitment Sheet headers
 
-After `attorney_search_intent`: `commercial_eligibility`
+Filled in automatically: before each new row, `submit-story-application` reads row 1 and fills
+ONLY blank header cells with their expected names, when every existing header matches its
+column (case and spaces ignored). It never overwrites, renames or moves a header and never
+touches data rows; on a mismatch it changes nothing and logs `Sheet header: header_mismatch:<letters>`
+(Netlify function log). Data is always written by position: A `applicant_id` … BO
+`personalization_notice_version`, BP `attorney_status`, BQ `attorney_search_intent`,
+BR `commercial_eligibility` (full order: `COLUMNS` in `submit-story-application.js`).
 
 After `personalization_notice_version`, in this order: `attorney_status, attorney_search_intent`
 
