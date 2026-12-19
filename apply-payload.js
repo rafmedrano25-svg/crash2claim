@@ -188,6 +188,7 @@ function sendApplicationPayload(payload) {
             dryRun: !!(body && body.dryRun),
             duplicate: !!(body && body.duplicate),
             usVerificationFailed: !!(body && body.usVerificationFailed),
+            error: (body && body.error) || "",
           };
         });
     })

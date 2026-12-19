@@ -292,7 +292,20 @@ exports.handler = async function (event) {
   // reason is logged server-side (see runUsVerification() and its
   // helpers) for diagnosis.
   // -----------------------------------------------------------------
+  //
+  // 2026-12-19 production fix (iPhone/Safari applicants in the U.S.
+  // were rejected): the gate now REJECTS ONLY on a CONFIRMED non-U.S.
+  // IP country. Missing/failed/inconclusive geolocation and VPN/proxy/
+  // relay detections (e.g. iCloud Private Relay, carrier IPv6 or CGNAT)
+  // no longer reject: they are recorded in the existing verification
+  // columns (us_verification_passed / full_us_verification_passed =
+  // "FALSE") for review, and eligibility comes from the questionnaire
+  // (U.S. state) and the U.S. phone. An invalid phone is a fixable
+  // field error (400 invalid_phone), never the eligibility rejection.
   var verification = await runUsVerification(applicant, event, normalizedPhone, applicantIdForLogging);
+  if (!verification.passed && verification.reason === "invalid_phone") {
+    return jsonResponse(400, { ok: false, error: "invalid_phone", applicant_id: applicantIdForLogging });
+  }
   if (!verification.passed) {
     return jsonResponse(200, {
       ok: true,
@@ -311,14 +324,16 @@ exports.handler = async function (event) {
   applicant.ip_country = verification.ipCountry;
   applicant.phone_country = verification.phoneCountry;
   applicant.phone_valid = verification.phoneValid ? "TRUE" : "FALSE";
-  applicant.us_verification_passed = "TRUE";
+  applicant.us_verification_passed = verification.usIpConfirmed ? "TRUE" : "FALSE";
   // Single simplified marker for the COMPLETE gate (IP country + no
   // VPN/proxy/Tor/hosting + phone) — see the COLUMNS comment above.
   // Hardcoded "TRUE" is correct and intentional, same reasoning as
   // us_verification_passed above: this line is only ever reached after
   // runUsVerification() has already returned passed === true, so there
   // is no "FALSE" case for a row that exists in the Sheet at all.
-  applicant.full_us_verification_passed = "TRUE";
+  // (Since the 2026-12-19 fix rows can also be "FALSE": U.S. IP not
+  // confirmed, or a VPN/proxy/relay was detected. Review those rows.)
+  applicant.full_us_verification_passed = verification.usIpConfirmed && verification.privacyCheckPassed ? "TRUE" : "FALSE";
 
   var email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
   var privateKeyRaw = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY;
@@ -419,10 +434,11 @@ function normalizePhone(phone) {
 //   3. validateUsPhoneStructure()    — phone is structurally a valid
 //                                      NANP/+1 number
 //
-// Fails CLOSED throughout: any missing IP, missing IPINFO_TOKEN/
-// PROXYCHECK_API_KEY, IPinfo/proxycheck.io error/timeout, or malformed
-// response from either provider is treated as a FAILED check, never a
-// pass. Nothing here throws — every failure path returns a normal
+// Each helper reports a FAILED check on any missing IP, missing
+// IPINFO_TOKEN/PROXYCHECK_API_KEY, provider error/timeout or malformed
+// response. Since the 2026-12-19 fix the GATE (runUsVerification())
+// treats those as inconclusive and lets the applicant through: only a
+// confirmed non-U.S. country rejects. Nothing here throws — every failure path returns a normal
 // "not passed" result so the caller in exports.handler always gets a
 // clean, awaitable answer.
 // -----------------------------------------------------------------
@@ -513,7 +529,10 @@ async function verifyUsIp(ip, applicantIdForLogging) {
       return { passed: false, countryCode: "" };
     }
 
-    return { passed: countryCode === "US", countryCode: countryCode };
+    // conclusive: a country was actually determined. Every other path
+    // in this function returns without it (inconclusive), and the gate
+    // lets inconclusive lookups through (see runUsVerification()).
+    return { passed: countryCode === "US", countryCode: countryCode, conclusive: true };
   } catch (err) {
     var reason = err && err.name === "TimeoutError" ? "timed_out_after_" + IPINFO_REQUEST_TIMEOUT_MS + "ms" : (err && err.message) || "unknown_error";
     console.error("[submit-story-application] US verification: IPinfo request threw or returned an unparseable response. applicant_id=" + applicantIdForLogging + " reason=" + reason);
@@ -674,7 +693,14 @@ async function verifyNoPrivacyDetection(ip, applicantIdForLogging) {
       return failedResult;
     }
 
+    // The result is keyed by the IP; proxycheck.io may normalize the
+    // key (e.g. IPv6 compression/case), so fall back to the only entry
+    // that carries a detections object.
     var ipResult = data[ip];
+    if (!ipResult || !ipResult.detections) {
+      var keys = Object.keys(data).filter(function (k) { return data[k] && typeof data[k] === "object" && data[k].detections; });
+      if (keys.length === 1) ipResult = data[keys[0]];
+    }
     var detections = ipResult && ipResult.detections;
     if (
       !detections ||
@@ -715,83 +741,60 @@ async function verifyNoPrivacyDetection(ip, applicantIdForLogging) {
 // (see the COLUMNS comment above), since they'd be redundant: a row
 // only ever exists here once every one of them is already known-good.
 async function runUsVerification(applicant, event, normalizedPhone, applicantIdForLogging) {
-  var ip = getClientIp(event);
-  var ipResult = await verifyUsIp(ip, applicantIdForLogging);
-
-  if (!ipResult.passed) {
-    console.log(
-      "[submit-story-application] US verification FAILED at the IP/country check — application not submitted downstream (no Sheets write, no HOT LEAD, no TrustedForm Retain). applicant_id=" + applicantIdForLogging +
-      " ip_country=" + (ipResult.countryCode || "(undetermined)")
-    );
-    return {
-      passed: false,
-      ipCountry: ipResult.countryCode || "",
-      phoneCountry: "",
-      phoneValid: false,
-      privacyCheckPassed: false,
-      vpnDetected: false,
-      proxyDetected: false,
-      torDetected: false,
-      hostingDetected: false,
-    };
-  }
-
-  // Only reached once the IP has already been confirmed to resolve to
-  // the US — same originating IP, no separate/second IP determination
-  // (see verifyNoPrivacyDetection() above).
-  var privacyResult = await verifyNoPrivacyDetection(ip, applicantIdForLogging);
-  if (!privacyResult.passed) {
-    console.log(
-      "[submit-story-application] US verification FAILED at the privacy/VPN check — application not submitted downstream (no Sheets write, no HOT LEAD, no TrustedForm Retain). applicant_id=" + applicantIdForLogging +
-      " ip_country=" + ipResult.countryCode +
-      " vpn_detected=" + privacyResult.vpn +
-      " proxy_detected=" + privacyResult.proxy +
-      " tor_detected=" + privacyResult.tor +
-      " hosting_detected=" + privacyResult.hosting
-    );
-    return {
-      passed: false,
-      ipCountry: ipResult.countryCode,
-      phoneCountry: "",
-      phoneValid: false,
-      privacyCheckPassed: false,
-      vpnDetected: privacyResult.vpn,
-      proxyDetected: privacyResult.proxy,
-      torDetected: privacyResult.tor,
-      hostingDetected: privacyResult.hosting,
-    };
-  }
-
+  // Policy (2026-12-19 production fix; replaces the earlier fail-closed
+  // gate that rejected U.S. applicants whose lookups were inconclusive
+  // or who browse through iCloud Private Relay / a VPN):
+  //   1. Phone first: an invalid U.S. number is a field error the
+  //      applicant can fix (reason "invalid_phone"), not a rejection.
+  //   2. IP country: reject ONLY when IPinfo positively resolves the
+  //      IP to a country other than "US". No IP, no token, timeout,
+  //      HTTP error or missing country = inconclusive = allowed.
+  //   3. Privacy check (proxycheck.io): recorded, never rejects.
+  //      iCloud Private Relay, VPNs and some carrier networks are
+  //      detected as proxies/VPNs while the person is in the U.S.
+  // Eligibility is then validated by the questionnaire (U.S. state,
+  // age) and the U.S. phone. Rows that weren't fully confirmed are
+  // marked us_verification_passed / full_us_verification_passed
+  // "FALSE" for review.
   var phoneValid = validateUsPhoneStructure(normalizedPhone);
   if (!phoneValid) {
-    console.log(
-      "[submit-story-application] US verification FAILED at the phone check — application not submitted downstream (no Sheets write, no HOT LEAD, no TrustedForm Retain). applicant_id=" + applicantIdForLogging +
-      " ip_country=" + ipResult.countryCode +
-      " phone_valid=false"
-    );
-    return {
-      passed: false,
-      ipCountry: ipResult.countryCode,
-      phoneCountry: "",
-      phoneValid: false,
-      privacyCheckPassed: true,
-      vpnDetected: false,
-      proxyDetected: false,
-      torDetected: false,
-      hostingDetected: false,
-    };
+    console.log("[submit-story-application] Invalid U.S. phone number (field error, not an eligibility rejection). applicant_id=" + applicantIdForLogging);
+    return { passed: false, reason: "invalid_phone", ipCountry: "", phoneCountry: "", phoneValid: false, usIpConfirmed: false, privacyCheckPassed: false };
   }
 
+  var ip = getClientIp(event);
+  var ipResult = await verifyUsIp(ip, applicantIdForLogging);
+  if (ipResult.conclusive === true && ipResult.countryCode !== "US") {
+    console.log(
+      "[submit-story-application] US verification FAILED: IP confirmed outside the U.S. — application not submitted downstream (no Sheets write, no HOT LEAD, no TrustedForm Retain). applicant_id=" + applicantIdForLogging +
+      " ip_country=" + ipResult.countryCode
+    );
+    return { passed: false, reason: "non_us_ip", ipCountry: ipResult.countryCode, phoneCountry: "US", phoneValid: true, usIpConfirmed: false, privacyCheckPassed: false };
+  }
+
+  var privacyResult = await verifyNoPrivacyDetection(ip, applicantIdForLogging);
+  var usIpConfirmed = ipResult.conclusive === true && ipResult.countryCode === "US";
+  if (!usIpConfirmed || !privacyResult.passed) {
+    console.log(
+      "[submit-story-application] US verification inconclusive — allowed, flagged for review. applicant_id=" + applicantIdForLogging +
+      " ip_country=" + (ipResult.countryCode || "(undetermined)") +
+      " privacy_check_passed=" + privacyResult.passed +
+      " vpn_detected=" + privacyResult.vpn + " proxy_detected=" + privacyResult.proxy +
+      " tor_detected=" + privacyResult.tor + " hosting_detected=" + privacyResult.hosting
+    );
+  }
   return {
     passed: true,
-    ipCountry: ipResult.countryCode,
+    reason: "",
+    ipCountry: ipResult.countryCode || "",
     phoneCountry: "US",
     phoneValid: true,
-    privacyCheckPassed: true,
-    vpnDetected: false,
-    proxyDetected: false,
-    torDetected: false,
-    hostingDetected: false,
+    usIpConfirmed: usIpConfirmed,
+    privacyCheckPassed: privacyResult.passed,
+    vpnDetected: privacyResult.vpn,
+    proxyDetected: privacyResult.proxy,
+    torDetected: privacyResult.tor,
+    hostingDetected: privacyResult.hosting,
   };
 }
 
@@ -1257,6 +1260,8 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports.normalizePhone = normalizePhone;
   module.exports.columnIndexToLetter = columnIndexToLetter;
   module.exports.checkForDuplicate = checkForDuplicate;
+  module.exports.runUsVerification = runUsVerification;
+  module.exports.validateUsPhoneStructure = validateUsPhoneStructure;
   module.exports.computeLeadStatus = computeLeadStatus;
   module.exports.COLUMNS = COLUMNS;
   module.exports.formatEasternTimestamp = formatEasternTimestamp;

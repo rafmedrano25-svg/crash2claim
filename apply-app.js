@@ -507,8 +507,9 @@
     function setErr(el, msg) { document.getElementById(el.id + "Err").textContent = msg; el.toggleAttribute("aria-invalid", !!msg); }
     function submit() {
       var p = normalizePhone(phone.value), e = (email.value || "").trim(), ad = (address.value || "").trim();
-      // 10 digits after normalization; the server re-validates.
-      setErr(phone, p.length === 10 ? "" : "Please enter a valid 10-digit phone number.");
+      // 10 digits and a valid U.S. (NANP) number, checked here where
+      // the number is entered; the server re-validates.
+      setErr(phone, p.length !== 10 ? "Please enter a valid 10-digit phone number." : !isValidUsPhone(p) ? PHONE_US_ERR : "");
       setErr(email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? "" : "Please enter a valid email address.");
       setErr(address, ad ? "" : "Please enter your address.");
       var bad = [phone, email, address].filter(function (el) { return el.hasAttribute("aria-invalid"); })[0];
@@ -605,6 +606,16 @@
     sendPromise
       .then(function (result) {
         STATE.isSubmitting = false;
+        // The server found the phone number invalid: back to the
+        // contact step with the error on the field (not a rejection).
+        if (!result.ok && result.error === "invalid_phone") {
+          STATE.step = SEQUENCE.indexOf("contact") + 1;
+          render();
+          var pe = document.getElementById("qPhoneErr"), pi = document.getElementById("qPhone");
+          if (pe) pe.textContent = PHONE_US_ERR;
+          if (pi) { pi.setAttribute("aria-invalid", "true"); pi.focus(); }
+          return;
+        }
         STATE.hasSubmitted = true;
         STATE.isDuplicate = !!result.duplicate;
         STATE.usVerificationFailed = !!result.usVerificationFailed;
@@ -716,6 +727,19 @@
   // netlify/functions/submit-story-application.js byte-for-byte; the
   // server independently re-normalizes and re-validates rather than
   // ever trusting this client-side result.
+  // Mirrors validateUsPhoneStructure() in submit-story-application.js:
+  // NANP area code and exchange (2-9 first digit, not N11), not an
+  // all-same-digit, sequential or 555-01XX fictional number.
+  var PHONE_US_ERR = "Please enter a valid U.S. phone number.";
+  function isValidUsPhone(d) {
+    if (!/^[0-9]{10}$/.test(d)) return false;
+    var a = d.slice(0, 3), x = d.slice(3, 6), line = d.slice(6);
+    if (a.charAt(0) < "2" || (a.charAt(1) === "1" && a.charAt(2) === "1")) return false;
+    if (x.charAt(0) < "2" || (x.charAt(1) === "1" && x.charAt(2) === "1")) return false;
+    if (/^(\d)\1{9}$/.test(d) || d === "1234567890" || d === "0123456789" || d === "9876543210") return false;
+    if (x === "555" && line.slice(0, 2) === "01") return false;
+    return true;
+  }
   function normalizePhone(phone) {
     var digits = String(phone || "").replace(/\D/g, "");
     if (digits.length === 11 && digits.charAt(0) === "1") {

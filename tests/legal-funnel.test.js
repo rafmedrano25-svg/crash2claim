@@ -427,6 +427,84 @@ test("offer card: phone icon on the Yes button; no dollar amounts", () => {
   assert(!/\$\d/.test(JSON.stringify(LF.offer)));
 });
 
+// ---------------- Share Your Story U.S. eligibility gate (2026-12-19 fix) ----------------
+// Fake IPinfo / proxycheck.io responses: the gate must reject ONLY a
+// confirmed non-U.S. country; unknown/failed lookups and VPN/relay
+// detections are allowed (flagged); an invalid phone is a field error.
+async function gate(opts) {
+  const saved = { fetch: global.fetch, t: process.env.IPINFO_TOKEN, k: process.env.PROXYCHECK_API_KEY };
+  if (opts.noToken) delete process.env.IPINFO_TOKEN; else process.env.IPINFO_TOKEN = "test-token";
+  process.env.PROXYCHECK_API_KEY = "test-key";
+  const ip = opts.ip === undefined ? "2600:387:1:2::a" : opts.ip;
+  global.fetch = async (url) => {
+    const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
+    if (/ipinfo\.io/.test(url)) {
+      if (opts.ipinfo === "throw") throw Object.assign(new Error("timeout"), { name: "TimeoutError" });
+      if (opts.ipinfo === 500) return res(500, {});
+      return res(200, opts.ipinfo === "nocountry" ? { ip } : { ip, country_code: opts.ipinfo || "US" });
+    }
+    if (/proxycheck\.io/.test(url)) {
+      if (opts.proxy === "throw") throw new Error("network");
+      const det = Object.assign({ proxy: false, vpn: false, tor: false, hosting: false }, opts.proxy || {});
+      const key = opts.proxyKey || ip; // proxycheck may normalize the IP key
+      return res(200, { status: "ok", [key]: { detections: det }, query_time: 3 });
+    }
+    throw new Error("unexpected fetch " + url);
+  };
+  const headers = ip ? { "x-nf-client-connection-ip": ip } : {};
+  try { return await story.runUsVerification({}, { headers }, opts.phone || "3055550123".replace("5550123", "4561234"), "APP-test"); }
+  finally { global.fetch = saved.fetch; if (saved.t === undefined) delete process.env.IPINFO_TOKEN; else process.env.IPINFO_TOKEN = saved.t; if (saved.k === undefined) delete process.env.PROXYCHECK_API_KEY; else process.env.PROXYCHECK_API_KEY = saved.k; }
+}
+test("eligibility gate: confirmed U.S. IP, clean -> passed and fully verified", async () => {
+  const r = await gate({});
+  assert.deepStrictEqual([r.passed, r.usIpConfirmed, r.privacyCheckPassed, r.ipCountry], [true, true, true, "US"]);
+});
+test("eligibility gate: iCloud Private Relay / VPN / hosting detected on a U.S. IP -> allowed, flagged", async () => {
+  for (const d of [{ proxy: true }, { vpn: true }, { hosting: true }, { proxy: true, vpn: true, hosting: true }]) {
+    const r = await gate({ proxy: d });
+    assert.deepStrictEqual([r.passed, r.usIpConfirmed, r.privacyCheckPassed], [true, true, false], JSON.stringify(d));
+  }
+});
+test("eligibility gate: confirmed non-U.S. IP -> rejected", async () => {
+  for (const c of ["CA", "MX", "GB"]) {
+    const r = await gate({ ipinfo: c });
+    assert.deepStrictEqual([r.passed, r.reason, r.ipCountry], [false, "non_us_ip", c]);
+  }
+});
+test("eligibility gate: missing, failed or inconclusive geolocation -> allowed, not confirmed", async () => {
+  for (const o of [{ ipinfo: 500 }, { ipinfo: "throw" }, { ipinfo: "nocountry" }, { noToken: true }, { ip: "" }, { proxy: "throw" }, { ipinfo: 500, proxy: "throw" }]) {
+    const r = await gate(o);
+    assert.strictEqual(r.passed, true, JSON.stringify(o));
+    assert.strictEqual(r.reason, "", JSON.stringify(o));
+  }
+  assert.strictEqual((await gate({ ipinfo: 500 })).usIpConfirmed, false);
+});
+test("eligibility gate: proxycheck.io result keyed by a normalized IPv6 address is still read", async () => {
+  const r = await gate({ ip: "2600:0387:0001:0002:0000:0000:0000:000a", proxyKey: "2600:387:1:2::a", proxy: { vpn: true } });
+  assert.deepStrictEqual([r.passed, r.privacyCheckPassed], [true, false]);
+  assert.strictEqual((await gate({ ip: "2600:0387:0001:0002:0000:0000:0000:000a", proxyKey: "2600:387:1:2::a" })).privacyCheckPassed, true);
+});
+test("eligibility gate: invalid U.S. phone is a field error (checked first), never the eligibility rejection", async () => {
+  for (const ph of ["3051234567", "1055551234", "3059111234", "3055550123", "5555555555"]) {
+    const r = await gate({ phone: ph, ipinfo: "CA" });
+    assert.deepStrictEqual([r.passed, r.reason], [false, "invalid_phone"], ph);
+  }
+  assert.strictEqual(story.validateUsPhoneStructure("3054561234"), true);
+});
+test("submit-story-application: invalid phone -> 400 invalid_phone; non-U.S. -> usVerificationFailed (production host)", async () => {
+  const saved = { fetch: global.fetch, t: process.env.IPINFO_TOKEN };
+  process.env.IPINFO_TOKEN = "test-token";
+  global.fetch = async () => ({ ok: true, status: 200, json: async () => ({ country_code: "CA" }) });
+  const ev = (phone) => ({ httpMethod: "POST", headers: { host: "crash2claim.com", origin: "https://crash2claim.com", "x-nf-client-connection-ip": "203.0.113.9" }, body: JSON.stringify({ applicant_id: "APP-t", phone, email: "synthetic@example.com" }) });
+  try {
+    let r = await story.handler(ev("(305) 123-4567"));
+    assert.strictEqual(r.statusCode, 400); assert.strictEqual(JSON.parse(r.body).error, "invalid_phone");
+    assert.notStrictEqual(JSON.parse(r.body).usVerificationFailed, true);
+    r = await story.handler(ev("(305) 456-1234"));
+    assert.strictEqual(JSON.parse(r.body).usVerificationFailed, true);
+  } finally { global.fetch = saved.fetch; if (saved.t === undefined) delete process.env.IPINFO_TOKEN; else process.env.IPINFO_TOKEN = saved.t; }
+});
+
 (async () => {
   let failed = 0;
   for (const [name, f] of cases) {
