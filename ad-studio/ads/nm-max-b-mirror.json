@@ -1,0 +1,49 @@
+{
+  "extends": "nm-max-a.json",
+  "id": "c2c-max-b",
+  "_hook_variant": "B: 'He saw it coming in his mirror.' Opens on the braced-for-impact moment.",
+  "hook": {
+    "lines": [
+      "HE SAW IT COMING",
+      "IN HIS MIRROR."
+    ],
+    "accent": [
+      "MIRROR."
+    ],
+    "headline_size": 96
+  },
+  "sequence": [
+    {
+      "bite": "braced",
+      "framing": "wide",
+      "punch": {
+        "word": "braced",
+        "zoom": 1.08
+      }
+    },
+    {
+      "bite": "slammed",
+      "framing": "tight"
+    },
+    {
+      "bite": "courier",
+      "framing": "wide"
+    },
+    {
+      "bite": "back_hurting",
+      "framing": "tight"
+    },
+    {
+      "bite": "did_nothing",
+      "framing": "wide"
+    },
+    {
+      "bite": "never_know",
+      "framing": "tight",
+      "tail": 1.0
+    }
+  ],
+  "cover": {
+    "source_time": 245.5
+  }
+}

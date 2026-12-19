@@ -1,0 +1,192 @@
+{
+ "_note": "Richard YouTube long-form (16:9) from the user's edit (Richard_4min.mp4). Removed: full name (6.5-8.2), earlier minor accidents (51.6-62.9), 'things to that nature relation' + asthma history (70.9-88.2), paperwork (114.1-122.9), repair-time detail (127.7-139.7); pauses over 0.5 s shortened. Joins checked by transcription. State from his own words ('going to Cumming, Georgia'); age not stated. The source ends with 3 black frames (from 269.375 s): the last clip stops at 269.33.",
+ "fps": 24,
+ "edit_source": true,
+ "stabilize": false,
+ "tint": false,
+ "title": null,
+ "lower_third": null,
+ "end_card": {
+  "style": "max",
+  "dur": 7.0,
+  "gap": 0.0
+ },
+ "tail": 0.0,
+ "out": "output/richard/RICHARD_YOUTUBE_LONGFORM.mp4",
+ "video": "media/richard/edit/richard_edit.mp4",
+ "audio": "media/richard/edit/richard_edit.mp4",
+ "strip": [
+  0,
+  0,
+  1920,
+  1080
+ ],
+ "intro": {
+  "dur": 6.5,
+  "dissolve": 0.0,
+  "headline": "Sideswiped Into an Asthma Attack",
+  "name": "Richard",
+  "age": null,
+  "state": "Georgia",
+  "headline_lines": [
+   "Sideswiped Into",
+   "an Asthma Attack"
+  ],
+  "_timing": "Max split-screen layout held for the whole interview; hard cut to the outro card.",
+  "persist": true
+ },
+ "clips": [
+  {
+   "a": [
+    0.0,
+    6.49
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    8.23,
+    22.93
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    23.13,
+    30.72
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    30.85,
+    51.56
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    62.95,
+    70.88
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    88.22,
+    111.66
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    111.71,
+    114.11
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    122.94,
+    127.69
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    139.69,
+    144.22
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    144.42,
+    173.28
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    173.34,
+    183.46
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    183.49,
+    189.36
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    189.63,
+    196.8
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    197.41,
+    214.31
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    214.74,
+    238.35
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    238.4,
+    239.86
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    240.03,
+    256.23
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    256.27,
+    258.34
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    258.8,
+    269.33
+   ],
+   "gap": 0.0,
+   "say": ""
+  }
+ ]
+}

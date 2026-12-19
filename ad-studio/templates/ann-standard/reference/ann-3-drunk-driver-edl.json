@@ -1,0 +1,115 @@
+{
+ "ad": "ann-3-drunk-driver",
+ "duration": 30.96,
+ "end_card_at": 26.16,
+ "picture": [
+  {
+   "bite": "c3_drunk",
+   "source_in": "3:07.950",
+   "source_out": "3:09.630",
+   "ad_in": 0.0,
+   "ad_out": 1.68,
+   "transition_in": "cut",
+   "hold": false
+  },
+  {
+   "bite": "c3_drunk",
+   "source_in": "3:09.630",
+   "source_out": "3:09.950",
+   "ad_in": 1.68,
+   "ad_out": 2.0,
+   "transition_in": "cut",
+   "hold": true
+  },
+  {
+   "bite": "c3_right",
+   "source_in": "0:55.400",
+   "source_out": "1:02.440",
+   "ad_in": 2.0,
+   "ad_out": 9.04,
+   "transition_in": "whip_left",
+   "hold": false
+  },
+  {
+   "bite": "c3_green",
+   "source_in": "1:03.150",
+   "source_out": "1:06.070",
+   "ad_in": 9.04,
+   "ad_out": 11.96,
+   "transition_in": "cut",
+   "hold": false
+  },
+  {
+   "bite": "c3_vigilant",
+   "source_in": "2:58.920",
+   "source_out": "3:02.120",
+   "ad_in": 11.96,
+   "ad_out": 15.16,
+   "transition_in": "flash",
+   "hold": false
+  },
+  {
+   "bite": "c3_rightthing",
+   "source_in": "3:02.550",
+   "source_out": "3:06.230",
+   "ad_in": 15.16,
+   "ad_out": 18.84,
+   "transition_in": "cut",
+   "hold": false
+  },
+  {
+   "bite": "c3_lesson",
+   "source_in": "3:12.690",
+   "source_out": "3:20.010",
+   "ad_in": 18.84,
+   "ad_out": 26.16,
+   "transition_in": "zoom",
+   "hold": false
+  }
+ ],
+ "voice": [
+  {
+   "bite": "c3_drunk",
+   "source_in": "3:07.950",
+   "source_out": "3:09.630",
+   "ad_in": 0.0,
+   "ad_out": 1.68
+  },
+  {
+   "bite": "c3_right",
+   "source_in": "0:55.400",
+   "source_out": "1:02.440",
+   "ad_in": 2.0,
+   "ad_out": 9.04
+  },
+  {
+   "bite": "c3_green",
+   "source_in": "1:03.150",
+   "source_out": "1:06.070",
+   "ad_in": 9.04,
+   "ad_out": 11.96
+  },
+  {
+   "bite": "c3_vigilant",
+   "source_in": "2:58.920",
+   "source_out": "3:02.120",
+   "ad_in": 11.96,
+   "ad_out": 15.16
+  },
+  {
+   "bite": "c3_rightthing",
+   "source_in": "3:02.550",
+   "source_out": "3:06.230",
+   "ad_in": 15.16,
+   "ad_out": 18.84
+  },
+  {
+   "bite": "c3_lesson",
+   "source_in": "3:12.690",
+   "source_out": "3:20.330",
+   "ad_in": 18.84,
+   "ad_out": 26.48
+  }
+ ],
+ "spoken": "gentleman who hit us was drunk. I knew I was in the right because the car in front of me went through a green light where maybe I would have questioned myself, I knew it was green for them and I knew it was green for myself. It just taught me to be vigilant, to keep my eyes open. Just because I'm doing the right thing doesn't mean everybody else is doing the right thing. That taught me a lesson. You can't trust other people. You can be compassionate for them, but you can't always trust that someone else is going to do the right thing."
+}

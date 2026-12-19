@@ -1,0 +1,181 @@
+{
+ "_about": "Ann shorts: V2 look + CTA, 25 fps source, animated captions on, dialogue first (music/SFX sit well under the voice).",
+ "engine": 2,
+ "fps": 25,
+ "participant": "ann",
+ "target_duration": [
+  30,
+  40
+ ],
+ "captions": {
+  "enabled": true
+ },
+ "geo_overlay": {
+  "enabled": false,
+  "badge": "{STATE} RESIDENTS"
+ },
+ "brand": {
+  "wordmark": null
+ },
+ "layout": {
+  "type": "full"
+ },
+ "voice": {
+  "chain": "natural"
+ },
+ "music": {
+  "style": "keys",
+  "start": 6.0,
+  "fade_in": 2.0,
+  "bpm": 84,
+  "level_db": -12,
+  "duck_db": -9,
+  "end_lift_db": 5
+ },
+ "sfx": {
+  "enabled": true,
+  "transitions": {
+   "whip": "whoosh",
+   "zoom": "whoosh",
+   "flash": "whoosh"
+  },
+  "punch": "tick",
+  "end": true,
+  "level_db": -9
+ },
+ "end_card": {
+  "style": "kinetic",
+  "duration": 4.8,
+  "headline": [
+   "EVERY STORY",
+   "DESERVES TO",
+   "BE HEARD."
+  ],
+  "accent": [
+   "HEARD."
+  ],
+  "sub": "Connect with an attorney to discuss an accident.",
+  "button": "REQUEST A CASE EVALUATION",
+  "url": "Crash2Claim.com",
+  "disclaimer": "Crash2Claim is not a law firm and does not provide legal advice. Submitting a request does not guarantee representation or compensation. The person shown is sharing a personal experience.",
+  "kinetic_lines": [
+   "EVERY STORY",
+   "DESERVES",
+   "TO BE HEARD."
+  ]
+ },
+ "participant_file": "shorts.json",
+ "caption_y": 1220,
+ "grade": {
+  "strength": 1.0,
+  "sat": 1.02,
+  "vignette": 0.22,
+  "grain": 2.5
+ },
+ "id": "ann-1-pickup-truck",
+ "_title": "Hit by a Pickup Truck With My Grandkids in the Car",
+ "sequence": [
+  {
+   "bite": "c1_exploded",
+   "frame": {
+    "zoom": [
+     1.108,
+     1.132
+    ]
+   },
+   "punches": [
+    {
+     "word": "exploded",
+     "zoom": 1.204
+    }
+   ],
+   "hold": 0.2
+  },
+  {
+   "bite": "c1_burger",
+   "in": "whip_left",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.018
+    ]
+   }
+  },
+  {
+   "bite": "c1_green",
+   "frame": {
+    "zoom": [
+     1.06,
+     1.078
+    ],
+    "face_x": 0.46
+   },
+   "punches": [
+    {
+     "word": "third",
+     "zoom": 1.12
+    }
+   ]
+  },
+  {
+   "bite": "c1_truck",
+   "in": "flash",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.012
+    ]
+   },
+   "punches": [
+    {
+     "word": "pickup",
+     "zoom": 1.108
+    },
+    {
+     "word": "passenger",
+     "zoom": 1.144
+    }
+   ]
+  },
+  {
+   "bite": "c1_smashed",
+   "in": "zoom",
+   "frame": {
+    "zoom": [
+     1.096,
+     1.114
+    ],
+    "face_x": 0.54
+   }
+  },
+  {
+   "bite": "c1_screaming",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.012
+    ]
+   },
+   "punches": [
+    {
+     "word": "screaming",
+     "zoom": 1.096
+    }
+   ]
+  },
+  {
+   "bite": "c1_scariest",
+   "in": "whip_right",
+   "frame": {
+    "zoom": [
+     1.12,
+     1.144
+    ]
+   },
+   "l": 0.3
+  }
+ ],
+ "cover": {
+  "t": 0.9
+ }
+}

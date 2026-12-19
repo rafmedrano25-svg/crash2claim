@@ -1,0 +1,16 @@
+{
+  "extends": "_base.json",
+  "id": "ann-1-pickup-truck",
+  "_title": "Hit by a Pickup Truck With My Grandkids in the Car",
+  "sequence": [
+    { "bite": "c1_exploded",  "frame": { "zoom": [1.108, 1.132] }, "punches": [{ "word": "exploded", "zoom": 1.204 }], "hold": 0.2 },
+    { "bite": "c1_burger",    "in": "whip_left", "frame": { "zoom": [1.0, 1.018] } },
+    { "bite": "c1_green",     "frame": { "zoom": [1.06, 1.078], "face_x": 0.46 }, "punches": [{ "word": "third", "zoom": 1.12 }] },
+    { "bite": "c1_truck",     "in": "flash", "frame": { "zoom": [1.0, 1.012] }, "punches": [{ "word": "pickup", "zoom": 1.108 }, { "word": "passenger", "zoom": 1.144 }] },
+    { "bite": "c1_smashed",   "in": "zoom", "frame": { "zoom": [1.096, 1.114], "face_x": 0.54 } },
+    { "bite": "c1_screaming", "frame": { "zoom": [1.0, 1.012] }, "punches": [{ "word": "screaming", "zoom": 1.096 }] },
+    { "bite": "c1_scariest",  "in": "whip_right", "frame": { "zoom": [1.12, 1.144] }, "l": 0.3 }
+  ],
+  "music": { "style": "keys", "start": 6.0, "fade_in": 2.0, "bpm": 84, "level_db": -12, "duck_db": -9, "end_lift_db": 5 },
+  "cover": { "t": 0.9 }
+}

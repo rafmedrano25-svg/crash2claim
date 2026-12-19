@@ -1,0 +1,18 @@
+{
+  "extends": "_base.json",
+  "id": "v2-b-fast",
+  "_concept": "Fast-paced social: rapid intentional cuts, big framing changes, whips and punches, modern pulse from ~5.5 s, kinetic orange end card.",
+  "grade": { "strength": 1.15, "sat": 1.08, "vignette": 0.22, "grain": 3.0 },
+  "sequence": [
+    { "bite": "slammed",      "frame": { "zoom": [1.0, 1.0] }, "punches": [{ "word": "slammed", "zoom": 1.22 }] },
+    { "bite": "shock",        "in": "whip_left",  "frame": { "zoom": [1.14, 1.18], "face_x": 0.40 } },
+    { "bite": "mangled",      "in": "zoom",       "frame": { "zoom": [1.0, 1.03], "face_x": 0.58 }, "jump": { "zoom": [1.2, 1.22], "face_x": 0.5 } },
+    { "bite": "car_office",   "in": "whip_right", "frame": { "zoom": [1.26, 1.28] } },
+    { "bite": "back_hurting", "frame": { "zoom": [1.0, 1.04], "face_x": 0.44 }, "punches": [{ "word": "days", "zoom": 1.16, "face_x": 0.5 }] },
+    { "bite": "never_know",   "in": "zoom",       "frame": { "zoom": [1.12, 1.14] }, "jump": { "zoom": [1.0, 1.01] } }
+  ],
+  "music": { "style": "pulse", "start": 5.5, "fade_in": 1.2, "bpm": 100, "level_db": -5, "duck_db": -8, "end_lift_db": 4 },
+  "sfx": { "enabled": true, "transitions": { "whip": "whoosh", "zoom": "whoosh" }, "punch": "tick", "end": true, "level_db": -3 },
+  "end_card": { "style": "kinetic", "duration": 4.8, "kinetic_lines": ["EVERY STORY", "DESERVES", "TO BE HEARD."] },
+  "cover": { "t": 1.9 }
+}

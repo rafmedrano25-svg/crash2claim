@@ -1,0 +1,52 @@
+{
+  "extends": "nm-max-a.json",
+  "id": "c2c-max-d",
+  "_hook_variant": "D: 'His car was his office.' Opens on the livelihood impact.",
+  "hook": {
+    "lines": [
+      "HIS CAR WAS",
+      "HIS OFFICE."
+    ],
+    "accent": [
+      "OFFICE."
+    ]
+  },
+  "sequence": [
+    {
+      "bite": "courier",
+      "framing": "wide",
+      "punch": {
+        "word": "office",
+        "zoom": 1.07
+      }
+    },
+    {
+      "bite": "slammed",
+      "framing": "tight"
+    },
+    {
+      "bite": "school_zone",
+      "framing": "wide"
+    },
+    {
+      "bite": "shock",
+      "framing": "tight"
+    },
+    {
+      "bite": "back_hurting",
+      "framing": "wide"
+    },
+    {
+      "bite": "did_nothing",
+      "framing": "tight"
+    },
+    {
+      "bite": "never_know",
+      "framing": "wide",
+      "tail": 1.0
+    }
+  ],
+  "cover": {
+    "source_time": 122.6
+  }
+}

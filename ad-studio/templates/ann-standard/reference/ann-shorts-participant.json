@@ -1,0 +1,263 @@
+{
+ "id": "ann",
+ "_notes": [
+  "Source is the user's approved edit (Claude_Edit_Anna_.mp4), Emma already removed. Converted with studio/strip_source.py.",
+  "Never show a last name. Use neutral wording (no pronouns) for Ann in on-screen text.",
+  "Unknown whether Ann used Crash2Claim's attorney connection service: never claim either way.",
+  "Cut points verified by isolated transcription; exact_in/exact_out keep the engine from moving them.",
+  "Insurance section left out of shorts (weak, reads as an outcome)."
+ ],
+ "on_screen_name": null,
+ "pronoun": null,
+ "source": "media/ann/edit/ann_edit_studio.mp4",
+ "source_original": "media/ann/edit/ann_edit.mp4",
+ "transcript": "participants/ann/transcript_edit.json",
+ "frame_bounds": [
+  657,
+  1263
+ ],
+ "soundbites": {
+  "c1_exploded": {
+   "in": 29.05,
+   "out": 30.65,
+   "text": "it's like the world exploded.",
+   "emphasis": [
+    "exploded."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c1_burger": {
+   "in": 9.15,
+   "out": 14.15,
+   "text": "We were headed home from Burger King. I picked my grandkids up after soccer practice,",
+   "emphasis": [
+    "grandkids"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c1_green": {
+   "in": 19.9,
+   "out": 25.89,
+   "text": "We came through two green lights perfectly fine, came upon the third on a long stretch of road,",
+   "emphasis": [
+    "green"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c1_truck": {
+   "in": 30.72,
+   "out": 35.72,
+   "text": "We got hit by a pickup truck dead center in the side of my car, passenger side of my car.",
+   "emphasis": [
+    "pickup",
+    "truck",
+    "passenger"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c1_smashed": {
+   "in": 35.88,
+   "out": 40.06,
+   "text": "It was completely smashed in, the doors were caved in, the glass was broken,",
+   "emphasis": [
+    "smashed",
+    "caved"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c1_screaming": {
+   "in": 0.22,
+   "out": 2.55,
+   "text": "It was traumatic, the kids were screaming,",
+   "emphasis": [
+    "traumatic,",
+    "screaming,"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c1_scariest": {
+   "in": 5.61,
+   "out": 8.87,
+   "text": "but it was one of the scariest things I've ever been through in my life.",
+   "emphasis": [
+    "scariest"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c2_fear": {
+   "in": 49.17,
+   "out": 52.9,
+   "text": "Fear that my grandkids were going to be injured or not survive the accident.",
+   "emphasis": [
+    "Fear",
+    "survive"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c2_lap": {
+   "in": 96.43,
+   "out": 105.38,
+   "text": "We sat on the side of the road. I cradled my grandchildren as best I could. I have four of them, so I was holding as many as I could on my lap and had my arms around the rest of them.",
+   "emphasis": [
+    "cradled",
+    "four",
+    "lap"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c3_drunk": {
+   "in": 187.95,
+   "out": 189.63,
+   "text": "The gentleman who hit us was drunk.",
+   "emphasis": [
+    "drunk."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c3_right": {
+   "in": 55.4,
+   "out": 62.42,
+   "text": "I knew I was in the right because the car in front of me went through a green light where maybe I would have questioned myself,",
+   "emphasis": [
+    "right"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c3_green": {
+   "in": 63.15,
+   "out": 66.08,
+   "text": "but I knew it was green for them and I knew it was green for myself.",
+   "emphasis": [
+    "green"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c3_vigilant": {
+   "in": 178.92,
+   "out": 182.14,
+   "text": "It just taught me to be vigilant, to keep my eyes open.",
+   "emphasis": [
+    "vigilant,"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c3_rightthing": {
+   "in": 182.55,
+   "out": 186.22,
+   "text": "Just because I'm doing the right thing doesn't mean everybody else is doing the right thing.",
+   "emphasis": [
+    "everybody"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c3_lesson": {
+   "in": 192.69,
+   "out": 200.34,
+   "text": "That taught me a lesson. You can't trust other people. You can be compassionate for them, but you can't always trust that someone else is going to do the right thing.",
+   "emphasis": [
+    "lesson.",
+    "trust"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c4_cry": {
+   "in": 200.45,
+   "out": 203.77,
+   "text": "It's okay to cry. I cried for weeks afterwards.",
+   "emphasis": [
+    "cry.",
+    "weeks"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c4_physical": {
+   "in": 109.05,
+   "out": 110.8,
+   "text": "Physical was an easy recovery.",
+   "emphasis": [
+    "easy"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c4_struggled": {
+   "in": 123.97,
+   "out": 130.42,
+   "text": "But mentally and emotionally, I struggled. I felt so guilty,",
+   "emphasis": [
+    "struggled.",
+    "guilty,"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c4_protector": {
+   "in": 133.22,
+   "out": 142.77,
+   "text": "I shouldn't have felt guilty, but as a grandparent, when you have been through something traumatic with your grandkids or even just your kids, you're the protector.",
+   "emphasis": [
+    "protector."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c4_fear": {
+   "in": 147.2,
+   "out": 152.97,
+   "text": "I had to overcome the fear to get back in the car, especially taking the grandkids everywhere.",
+   "emphasis": [
+    "fear"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c4_knots": {
+   "in": 203.85,
+   "out": 206.47,
+   "text": "Every time I saw my grandson with the knots on his head,",
+   "emphasis": [
+    "knots"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c4_icried": {
+   "in": 207.98,
+   "out": 208.57,
+   "text": "I cried.",
+   "emphasis": [
+    "cried."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "c2_turned": {
+   "in": 71.35,
+   "out": 85.22,
+   "exact_in": true,
+   "exact_out": true,
+   "emphasis": [
+    "blood,",
+    "three.",
+    "God"
+   ],
+   "text": "Immediately, I turned around to look at my grandkids. There was a little bit of blood, some scraping. They ended up with a couple goose eggs on their head. My littlest one did, he's three. Thank God he was in his little car seat."
+  }
+ }
+}

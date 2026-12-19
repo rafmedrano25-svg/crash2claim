@@ -1,0 +1,21 @@
+{
+ "standard": "Crash2Claim V2 Impact — Ann Standard",
+ "commit": "4e646f7",
+ "files": {
+  "audio.py": "00b4d27a0d9d3529002e951091b200e6e8d6fab0981bb02c83102779b9d1a0f5",
+  "common.py": "c04744af807b1757d34374da262b1b18cc0f6db8921363daa54dd48547c18e0d",
+  "compose.py": "f7be920f3d0d576c21ad27d43aae61084fef5ca1dabe07f7fd2792179e0e9cd6",
+  "endcards.py": "41fbe0164f97a48812c1bd200ca107ded8f00a5810bac93266fbf902601096b8",
+  "hooks.py": "a0757fd2dfa801c51f3d12fa04edd0acd3ce37f01a26d51d25bdab464c24c5db",
+  "music.py": "bcef84337b2abceacaf2b931c1f9eef7ea88f62a35b008448e25c2182bfbf6ff",
+  "overlay.py": "160db1391fc7cbe10ba95836b619e424bfa02b651df34b6cb49d17d686ad6c6e",
+  "plan.py": "478b1d222c4e4252a8bd672050f12ba2d0ad38b9500b71c029af6a2f997d143a",
+  "render.py": "17513d488a5bc1f98f08484c36fae452a74387e6fd29bc0d4535a061bbe9a0d7",
+  "timeline.py": "9a53a10aae7ac180ea024ece7177b6882d9e03c39f68ee363d7e4ed0f7a35235",
+  "video.py": "38a4364aef7d89f7431d6093ee6abfa6fce8f531c902c8543396c701b8eee52f",
+  "strip_source.py": "c74781b7c7ce0e771aa25c33a04e5651b114a22315552f0c8fbdd0d4abb1f7c8",
+  "shorts.py": "50cae019464cf009c8edfd00af0601ed5a98a50257b18e4895fe0fabdce178db",
+  "bites.py": "4224c5192470bd6e54eb16557c9df68e3273c9d9b52d99a00d8fc3e53b9d1f32",
+  "transcribe.py": "bc8543ceb615d4cfbf20c1e99e51443e320fec98c86a67a5bba06d1a283b2c8b"
+ }
+}

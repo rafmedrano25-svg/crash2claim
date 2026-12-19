@@ -1,0 +1,44 @@
+{
+  "_about": "Shared template for 'real story -> attorney evaluation' ads. Ad files extend this and override what changes.",
+  "fps": 24,
+  "target_duration": [20, 30],
+  "caption_y": 1135,
+
+  "hook": {
+    "badge": "{STATE} RESIDENTS",
+    "lines": ["EVERY ACCIDENT", "HAS A STORY."],
+    "accent": ["STORY."],
+    "badge_y": 335,
+    "headline_y": 478,
+    "headline_size": 104
+  },
+
+  "story_tag": { "text": "A REAL DRIVER'S STORY", "show_location": true },
+
+  "transition": {
+    "duration": 2.4,
+    "lines": ["The impact of an accident", "goes beyond the crash."],
+    "accent": ["crash."],
+    "sizes": [66, 96],
+    "y": 900
+  },
+
+  "end_card": {
+    "duration": 6.0,
+    "headline": ["EVERY STORY", "DESERVES TO", "BE HEARD."],
+    "accent": ["HEARD."],
+    "sub": "Connect with an attorney to talk through an accident and understand the legal options.",
+    "button": "REQUEST A CASE EVALUATION",
+    "button_at": 1.25,
+    "url": "Crash2Claim.com",
+    "disclaimer": "Crash2Claim is not a law firm and does not provide legal advice. Submitting a request does not guarantee attorney representation or compensation. The featured driver is sharing his own experience; he is not a {State} resident and did not use Crash2Claim's attorney connection service.",
+    "layout": {
+      "wordmark_y": 318, "wordmark_size": 58,
+      "headline_y": 450, "headline_size": 106,
+      "sub_y": 790, "button_y": 958, "url_y": 1078, "disclaimer_y": 1135
+    }
+  },
+
+  "music": { "generator": "score", "seed": 7, "bpm": 72, "level_db": -1, "duck_db": -9, "end_lift_db": 5 },
+  "sfx": { "enabled": true, "level_db": 0 }
+}

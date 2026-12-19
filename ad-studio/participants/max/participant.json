@@ -1,0 +1,212 @@
+{
+  "id": "max",
+  "_notes": [
+    "On the website this participant appears as 'Mathew'. Never put a name on screen in ads.",
+    "Clips where he says his name or 'Massachusetts' (0:00-0:02.5, 4:20-4:24) are excluded on purpose.",
+    "He was NOT represented by an attorney and did not use Crash2Claim's attorney connection service.",
+    "He describes an insurance claim that went smoothly (2:35-2:45). Do not use it in legal-evaluation ads: it reads as an outcome."
+  ],
+  "on_screen_name": null,
+  "location_label": "Massachusetts",
+  "pronoun": "his",
+  "source": "media/max/Max5minRaw_studio.mp4",
+  "transcript": "participants/max/transcript.json",
+  "media_release": "Signed media release on file (commercial use).",
+  "soundbites": {
+    "slammed": {
+      "in": 23.62,
+      "out": 26.95,
+      "text": "the vehicle behind me slammed into me.",
+      "emphasis": [
+        "slammed"
+      ],
+      "note": "Strongest instant-tension line. Hook."
+    },
+    "got_rear_ended": {
+      "in": 28.05,
+      "out": 29.4,
+      "text": "I got rear-ended.",
+      "emphasis": [
+        "rear-ended."
+      ]
+    },
+    "school_zone": {
+      "in": 7.66,
+      "out": 11.62,
+      "text": "I was going through a school zone, and there was a family at a crosswalk.",
+      "emphasis": [
+        "school",
+        "zone,",
+        "family"
+      ],
+      "note": "Ordinary moment, relatable; sets up how fast it changed."
+    },
+    "shock": {
+      "in": 31.1,
+      "out": 32.85,
+      "text": "my initial thought was shock.",
+      "emphasis": [
+        "shock."
+      ]
+    },
+    "courier": {
+      "in": 119.7,
+      "out": 123.35,
+      "text": "I run a courier service, and my car is my office,",
+      "emphasis": [
+        "office,"
+      ],
+      "note": "Practical/financial consequence: his car is his livelihood.",
+      "exact_in": true
+    },
+    "held_up": {
+      "in": 138.3,
+      "out": 142.35,
+      "text": "and it held me up for at least a day or two afterwards.",
+      "emphasis": [
+        "held",
+        "up"
+      ]
+    },
+    "back_hurting": {
+      "in": 104.1,
+      "out": 107.72,
+      "text": "my back was hurting a couple days after the accident,",
+      "emphasis": [
+        "hurting",
+        "couple",
+        "days"
+      ],
+      "note": "Delayed physical symptoms."
+    },
+    "did_nothing": {
+      "in": 114.28,
+      "out": 116.72,
+      "text": "at the time, I didn't do anything about it though.",
+      "emphasis": [
+        "didn't",
+        "anything"
+      ],
+      "note": "Regret/uncertainty: the emotional pivot."
+    },
+    "never_know": {
+      "in": 221.28,
+      "out": 223.92,
+      "remove": [
+        [
+          222.08,
+          222.86
+        ]
+      ],
+      "text": "you never know what can come of that.",
+      "emphasis": [
+        "never",
+        "know"
+      ],
+      "note": "From his advice section. Pause between 'know' and 'what' tightened; words unchanged.",
+      "exact_in": true
+    },
+    "rearview": {
+      "in": 227.85,
+      "out": 232.4,
+      "text": "every time I came to somewhat of a short stop, I'm always looking in my rearview mirror.",
+      "emphasis": [
+        "always",
+        "rearview"
+      ]
+    },
+    "braced": {
+      "in": 241.36,
+      "out": 247.55,
+      "text": "I actually braced for the accident because I saw the vehicle coming in the rearview mirror.",
+      "emphasis": [
+        "braced",
+        "coming"
+      ]
+    },
+    "take_seriously": {
+      "in": 195.25,
+      "out": 200.85,
+      "text": "the advice I would give them is to take it pretty seriously, even as minor or severe as it could be.",
+      "emphasis": [
+        "seriously,"
+      ]
+    },
+    "apartment": {
+      "in": 123.5,
+      "out": 127.8,
+      "exact_in": true,
+      "remove": [
+        [
+          123.96,
+          124.76
+        ]
+      ],
+      "text": "so I spend more time in my car than I do my apartment some days,",
+      "emphasis": [
+        "car",
+        "apartment"
+      ],
+      "note": "Livelihood. 0.8 s pause after 'so I' tightened."
+    },
+    "car_office": {
+      "in": 122.18,
+      "out": 123.34,
+      "text": "my car is my office,",
+      "emphasis": [
+        "office,"
+      ],
+      "note": "Short form of 'courier' for fast edits."
+    },
+    "mangled": {
+      "in": 66.0,
+      "out": 70.62,
+      "exact_in": true,
+      "remove": [
+        [
+          68.52,
+          68.94
+        ]
+      ],
+      "text": "I got out to inspect my vehicle, which I realized was mangled,",
+      "emphasis": [
+        "mangled,"
+      ],
+      "note": "Vehicle damage, not injury. Starts after a short 'and'; pause after 'vehicle,' tightened (verified by ear-check transcription)."
+    },
+    "no_injuries": {
+      "in": 99.06,
+      "out": 100.62,
+      "text": "I didn't have any injuries,",
+      "emphasis": [
+        "injuries,"
+      ],
+      "note": "Same sentence continues '...although my neck was mangled, my back was hurting a couple days after the accident'. Pair with back_hurting."
+    },
+    "hindsight": {
+      "in": 113.0,
+      "out": 114.08,
+      "exact_in": true,
+      "text": "hindsight's 20-20,",
+      "emphasis": [
+        "hindsight's"
+      ]
+    },
+    "ramming": {
+      "in": 254.18,
+      "out": 259.86,
+      "exact_in": true,
+      "remove": [
+        [
+          257.48,
+          258.22
+        ]
+      ],
+      "text": "I am looking in my rearview mirror, making sure that someone's not ramming into me this time.",
+      "emphasis": [
+        "ramming"
+      ],
+      "note": "Lasting effect. 0.7 s pause before 'into me' tightened."
+    }
+  }
+}
