@@ -61,6 +61,14 @@ function rejectReason(c, ctx) {
     if (c.states.indexOf(st) === -1) return "state";
   }
   if (st && Array.isArray(c.excludeStates) && c.excludeStates.indexOf(st) !== -1) return "state";
+  // Commercial state allowlist (LEGAL_ALLOWED_STATES, read by
+  // legal-route.js via _legal/eligibility.js). legal-route always
+  // passes it: null = missing or invalid configuration = no live call.
+  if (!c.demo && Object.prototype.hasOwnProperty.call(ctx, "allowedStates")) {
+    if (!Array.isArray(ctx.allowedStates)) return "state_config";
+    if (!st) return "state_needed";
+    if (ctx.allowedStates.indexOf(st) === -1) return "state";
+  }
   if (!isOpen(c.hours, ctx.now || new Date())) return "closed";
   const cap = c.caps && c.caps.dailyCallClicks;
   if (cap && ctx.persistentStore && (ctx.dailyClicks || {})[c.id] >= cap) return "cap";
@@ -103,7 +111,7 @@ function select(config, ctx) {
     const r = rejectReason(c, c2);
     if (!r) return { available: true, campaign: publicView(c), fallback: c.fallback || fallback };
     // Report the most useful reason from a campaign that got furthest.
-    if (["state_needed", "closed", "cap", "state", "not_candidate"].indexOf(r) !== -1) { reason = r; fallback = c.fallback || fallback; }
+    if (["state_needed", "closed", "cap", "state", "not_candidate", "state_config"].indexOf(r) !== -1) { reason = r; fallback = c.fallback || fallback; }
   }
   return { available: false, reason, fallback };
 }

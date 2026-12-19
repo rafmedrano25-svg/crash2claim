@@ -628,6 +628,8 @@
         STATE.isDuplicate = !!result.duplicate;
         STATE.usVerificationFailed = !!result.usVerificationFailed;
         STATE.dryRun = !!result.dryRun;
+        // Server-issued only for a saved hot lead in an approved state.
+        STATE.legalToken = result.legalToken || "";
         var accepted = result.ok && !STATE.isDuplicate && !STATE.usVerificationFailed;
 
         // Analytics: only a real, accepted, new application counts.
@@ -673,7 +675,11 @@
   function maybeShowOffer() {
     if (!LF || !window.C2C_LEGAL_CALL || !LF.offerAllowed(window.location.hostname)) return;
     if (!Q.classify(STATE.answers).qualified) return;
-    window.C2C_LEGAL_CALL.route({ source: LF.sources.story, state: STATE.answers.state, candidate: true })
+    // Eligibility (hot lead + advertiser-approved state) is decided by
+    // the server: no token, no offer. legal-route checks the token again.
+    var preview = LF.isPreviewHost && LF.isPreviewHost(window.location.hostname);
+    if (!STATE.legalToken && !preview) return;
+    window.C2C_LEGAL_CALL.route({ source: LF.sources.story, state: STATE.answers.state, candidate: true, token: STATE.legalToken })
       .then(function (route) {
         var el = document.getElementById("legalOffer");
         if (!el || !route || !route.available || !route.campaign) return;
@@ -689,7 +695,7 @@
             // used for routing. Nothing here goes to any advertiser.
             try {
               sessionStorage.setItem(LF.contextKey, JSON.stringify({
-                source: LF.sources.story, applicant_id: STATE.applicantId, state: STATE.answers.state, candidate: true, at: Date.now(),
+                source: LF.sources.story, applicant_id: STATE.applicantId, state: STATE.answers.state, candidate: true, token: STATE.legalToken || "", at: Date.now(),
               }));
             } catch (e) {}
             window.location.href = LF.legalPagePath + "?from=story";

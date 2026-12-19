@@ -113,7 +113,7 @@ test("browser codes and Sheet labels classify the same way", () => {
 test("server: new columns appended at the end, existing columns unchanged", () => {
   const C = story.COLUMNS;
   assert.strictEqual(C.indexOf("full_us_verification_passed"), 58);
-  assert.deepStrictEqual(C.slice(59), ["last_name", "accident_type", "accident_circumstance", "accident_details", "injured", "potential_legal_candidate", "qualification_version", "personalization_notice_version", "attorney_status", "attorney_search_intent"]);
+  assert.deepStrictEqual(C.slice(59), ["last_name", "accident_type", "accident_circumstance", "accident_details", "injured", "potential_legal_candidate", "qualification_version", "personalization_notice_version", "attorney_status", "attorney_search_intent", "commercial_eligibility"]);
   assert.strictEqual(C.indexOf("phone"), 20);
   assert.strictEqual(C.indexOf("email"), 21);
 });
@@ -356,6 +356,14 @@ test("offer + notice: live on crash2claim.com and previews (offerMode live)", ()
 const deploy = require("../netlify/functions/_shared/deploy.js");
 const http = require("../netlify/functions/_claim/http.js");
 const legalRoute = require("../netlify/functions/legal-route.js");
+const elig = require("../netlify/functions/_legal/eligibility.js");
+const ALLOW = "AK,AZ,CO,CT,MA,ND,NV,RI,UT,WA";
+const SECRET = "test-secret-0123456789abcdef";
+async function withEnv(vars, fn) {
+  const keep = Object.assign({}, process.env);
+  Object.keys(vars).forEach((k) => { if (vars[k] === undefined) delete process.env[k]; else process.env[k] = vars[k]; });
+  try { return await fn(); } finally { process.env = keep; }
+}
 test("deploy context: the build's CONTEXT decides, crash2claim.com is never a preview", () => {
   const H = (host) => ({ host });
   // Netlify deploy preview: preview whatever Host header the function gets.
@@ -392,8 +400,9 @@ test("story: the page's preview dry-run request only skips writes, never on prod
   assert.strictEqual(story.isPreviewDryRun(ev("odd-host.example"), {}), false);
   assert.strictEqual(story.isPreviewDryRun(ev("odd-host.example"), { preview_dry_run: "true" }), false, "boolean true only");
 });
-test("legal-route: sample campaign on previews and localhost only", async () => {
-  const call = (host, origin) => legalRoute.handler({ httpMethod: "POST", headers: { host, origin: origin || "https://" + host }, body: JSON.stringify({ source: "c2c_story_referral", state: "Florida", candidate: true }) }).then((r) => JSON.parse(r.body));
+test("legal-route: sample campaign on previews and localhost only", () => withEnv({ LEGAL_ALLOWED_STATES: ALLOW, LEGAL_TOKEN_SECRET: SECRET }, async () => {
+  const token = elig.issueToken({ source: "c2c_story_referral", state: "Arizona", ref: "APP-t" });
+  const call = (host, origin) => legalRoute.handler({ httpMethod: "POST", headers: { host, origin: origin || "https://" + host }, body: JSON.stringify({ source: "c2c_story_referral", token }) }).then((r) => JSON.parse(r.body));
   let d = await call("deploy-preview-18--crash2claim.netlify.app");
   assert.strictEqual(d.available, true);
   assert.strictEqual(d.campaign.id, "c2c-inbound-line", "the inbound test line on previews");
@@ -402,7 +411,7 @@ test("legal-route: sample campaign on previews and localhost only", async () => 
   d = await call("localhost:8795", "http://localhost:8795");
   assert.strictEqual(d.available, true);
   assert.strictEqual(http.allowDemo({ host: "crash2claim.com" }), false);
-});
+}));
 test("browser: preview hosts and the simulated campaign (never on crash2claim.com)", () => {
   assert.strictEqual(LF.isPreviewHost("deploy-preview-18--crash2claim.netlify.app"), true);
   assert.strictEqual(LF.isPreviewHost("localhost"), true);
@@ -567,7 +576,7 @@ async function storyProd(sheet, run) {
     if (/:append/.test(url)) {
       if (sheet.fail) return J(500, { error: { message: "backend" } });
       const row = JSON.parse(opts.body).values[0];
-      sheet.rows.push({ phone: row[story.COLUMNS ? story.COLUMNS.indexOf("phone") : 0], email: "", id: sheet.nextId }); sheet.appends++;
+      sheet.rows.push({ phone: row[story.COLUMNS ? story.COLUMNS.indexOf("phone") : 0], email: "", id: sheet.nextId }); sheet.appends++; sheet.lastRow = row;
       return J(200, {});
     }
     if (/spreadsheets\//.test(url)) return J(200, { sheets: [{ properties: { title: "Applications" } }] });
@@ -609,6 +618,124 @@ test("story server: lost-response retry (same reference) is the same application
     assert.deepStrictEqual([b.ok, b.duplicate], [true, true]);
     assert.strictEqual(sheet.appends, 0, "nothing written twice");
   });
+});
+
+// ---------------------------------------------------------------
+// Commercial state allowlist (LEGAL_ALLOWED_STATES), both funnels
+// ---------------------------------------------------------------
+const ALL = Q.STATES.map((s) => s[0]);
+const APPROVED = ALLOW.split(",");
+const PROD_H = { host: "crash2claim.com", origin: "https://crash2claim.com" };
+const routeCall = (body, headers) => legalRoute.handler({ httpMethod: "POST", headers: Object.assign({ "x-nf-client-connection-ip": "198.51.100." + Math.floor(Math.random() * 250) }, headers || PROD_H), body: JSON.stringify(body) }).then((r) => JSON.parse(r.body));
+const LIVE_ENV = { LEGAL_ROUTING_ENABLED: "true", LEGAL_ALLOWED_STATES: ALLOW, LEGAL_TOKEN_SECRET: SECRET };
+const CLAIM_QA = { accidentType: "car", dob: "1990-04-12", state: "FL", accidentAge: "3_6m", claimStatus: "ongoing", circumstance: "rear_end", fault: "other_party", injured: "yes", treatment: "yes_immediate", attorney: "looking" };
+
+test("allowlist config: the 10 states parse; missing, empty or invalid disables routing", () => {
+  assert.deepStrictEqual(elig.allowedStates({ LEGAL_ALLOWED_STATES: ALLOW }), { ok: true, states: APPROVED, reason: "" });
+  assert.strictEqual(elig.allowedStates({ LEGAL_ALLOWED_STATES: " ak, az ,co" }).states.join(), "AK,AZ,CO");
+  for (const bad of [undefined, "", "  ", ",", "AK,XX", "Alaska", "AK,ZZ,AZ", "PR"]) assert.strictEqual(elig.allowedStates({ LEGAL_ALLOWED_STATES: bad }).ok, false, String(bad));
+  assert.strictEqual(ALL.length, 51);
+});
+test("lead categories for all 50 states + DC (hot approved / hot outside / not hot / config missing)", () => {
+  const env = { LEGAL_ALLOWED_STATES: ALLOW };
+  for (const st of ALL) {
+    assert.strictEqual(elig.leadCategory(true, st, env), APPROVED.includes(st) ? "hot_lead_approved_state" : "hot_lead_outside_approved_states", st);
+    assert.strictEqual(elig.leadCategory(false, st, env), "not_hot_lead", st);
+    assert.strictEqual(elig.leadCategory(true, st, {}), "hot_lead_state_config_unavailable", st);
+  }
+  assert.strictEqual(elig.leadCategory(true, "Arizona", env), "hot_lead_approved_state", "full state names too");
+});
+test("story routing, all 51 states: offer only with a server token AND an approved state", () => withEnv(LIVE_ENV, async () => {
+  for (const st of ALL) {
+    const token = elig.issueToken({ source: "c2c_story_referral", state: st, ref: "APP-t" });
+    const d = await routeCall({ source: "c2c_story_referral", token });
+    assert.strictEqual(d.available, APPROVED.includes(st), st);
+    if (d.available) assert.strictEqual(d.campaign.phone.tel, "+17542330080");
+  }
+}));
+test("story routing: direct URL / forged requests never reach the call", () => withEnv(LIVE_ENV, async () => {
+  const good = elig.issueToken({ source: "c2c_story_referral", state: "AZ", ref: "APP-t" });
+  assert.strictEqual((await routeCall({ source: "c2c_story_referral", token: good })).available, true, "control");
+  const forged = [
+    { source: "c2c_story_referral", state: "AZ", candidate: true },                       // no token (bare /legal-options?from=story)
+    { source: "c2c_story_referral", state: "AZ", candidate: true, token: "" },
+    { source: "c2c_story_referral", token: good.slice(0, -2) + (good.slice(-2) === "AA" ? "BB" : "AA") }, // bad signature
+    { source: "c2c_story_referral", token: Buffer.from(JSON.stringify({ v: 1, src: "c2c_story_referral", st: "AZ", exp: Date.now() + 1e6 })).toString("base64") + ".x" },
+    { source: "c2c_story_referral", token: elig.issueToken({ source: "c2c_story_referral", state: "AZ" }, LIVE_ENV, Date.now() - 7 * 3600e3) }, // expired
+    { source: "c2c_story_referral", token: elig.issueToken({ source: "c2c_story_referral", state: "AZ" }, { LEGAL_TOKEN_SECRET: "another-secret-0123456789" }) }, // other key
+    { source: "c2c_organic", state: "AZ", candidate: true, token: good },
+    { source: "c2c_claim_direct", state: "AZ", candidate: true, token: good },            // story token is not evaluator proof
+  ];
+  for (const b of forged) assert.strictEqual((await routeCall(b)).available, false, JSON.stringify(b).slice(0, 90));
+  // A token for New York (never issued by the server, but even if it were) is still refused by state.
+  assert.strictEqual((await routeCall({ source: "c2c_story_referral", token: elig.issueToken({ source: "c2c_story_referral", state: "NY" }) })).reason, "state");
+}));
+test("evaluator routing, all 51 states: server re-classifies the answers; browser 'candidate' ignored", () => withEnv(LIVE_ENV, async () => {
+  for (const st of ALL) {
+    const hot = await routeCall({ source: "c2c_claim_direct", answers: Object.assign({}, CLAIM_QA, { state: st }) });
+    assert.strictEqual(hot.available, APPROVED.includes(st), "hot " + st);
+    const cold = await routeCall({ source: "c2c_claim_direct", candidate: true, answers: Object.assign({}, CLAIM_QA, { state: st, attorney: "represented" }) });
+    assert.strictEqual(cold.available, false, "not hot " + st);
+  }
+  assert.strictEqual((await routeCall({ source: "c2c_claim_direct", state: "AZ", candidate: true })).available, false, "bare /legal-options?from=claim");
+  assert.strictEqual((await routeCall({ source: "c2c_claim_direct", answers: Object.assign({}, CLAIM_QA, { state: "AZ", dob: "2015-01-01" }) })).available, false, "invalid answers");
+}));
+test("missing or invalid LEGAL_ALLOWED_STATES: no live call for any state, either funnel", async () => {
+  for (const cfg of [undefined, "", "AK,XX"]) {
+    await withEnv(Object.assign({}, LIVE_ENV, { LEGAL_ALLOWED_STATES: cfg }), async () => {
+      for (const st of APPROVED) {
+        const t = elig.issueToken({ source: "c2c_story_referral", state: st });
+        assert.strictEqual((await routeCall({ source: "c2c_story_referral", token: t })).available, false, cfg + " story " + st);
+        assert.strictEqual((await routeCall({ source: "c2c_claim_direct", answers: Object.assign({}, CLAIM_QA, { state: st }) })).available, false, cfg + " claim " + st);
+      }
+    });
+  }
+});
+test("story server, all 51 states: every application saved; token only for hot leads in approved states", async () => {
+  await withEnv({ LEGAL_ALLOWED_STATES: ALLOW, LEGAL_TOKEN_SECRET: SECRET }, async () => {
+    let n = 0;
+    for (const st of Q.STATES) {
+      for (const hot of [true, false]) {
+        const sheetS = { rows: [], fail: false, appends: 0, nextId: "x" };
+        const extra = Object.assign(sheet({ state: st[1], has_hired_attorney: hot ? "Looking for an attorney" : "Yes, I have an attorney" }), { phone: "(305) 456-" + String(1300 + (n++ % 600)).slice(-4), email: "synthetic-test+" + n + "@example.com" });
+        await storyProd(sheetS, async () => {
+          const b = JSON.parse((await story.handler(storyEv("APP-" + st[0] + hot, extra))).body);
+          assert.strictEqual(b.ok, true, st[0]); assert.strictEqual(sheetS.appends, 1, "saved " + st[0]);
+          const cat = sheetS.lastRow[story.COLUMNS.indexOf("commercial_eligibility")];
+          const want = hot ? (APPROVED.includes(st[0]) ? "hot_lead_approved_state" : "hot_lead_outside_approved_states") : "not_hot_lead";
+          assert.strictEqual(cat, want, st[0] + " " + hot);
+          assert.strictEqual(!!b.legal_token, want === "hot_lead_approved_state", "token " + st[0] + " " + hot);
+          if (b.legal_token) assert.strictEqual(elig.verifyToken(b.legal_token, "c2c_story_referral").state, st[0]);
+        });
+      }
+    }
+  });
+});
+test("story server: config missing -> application still saved, no token, recorded as config unavailable", async () => {
+  await withEnv({ LEGAL_ALLOWED_STATES: undefined, LEGAL_TOKEN_SECRET: SECRET }, async () => {
+    const sheetS = { rows: [], fail: false, appends: 0, nextId: "x" };
+    await storyProd(sheetS, async () => {
+      const b = JSON.parse((await story.handler(storyEv("APP-cfg", Object.assign(sheet({ state: "Arizona" }), { phone: "(305) 456-1290", email: "synthetic-test+1290@example.com" })))).body);
+      assert.deepStrictEqual([b.ok, b.legal_token, sheetS.appends], [true, "", 1]);
+      assert.strictEqual(sheetS.lastRow[story.COLUMNS.indexOf("commercial_eligibility")], "hot_lead_state_config_unavailable");
+    });
+  });
+});
+test("story page: the offer needs the server's token; the call page passes it on", () => {
+  assert(/if \(!STATE\.legalToken && !preview\) return;/.test(APPLY_SRC));
+  assert(/token: STATE\.legalToken/.test(APPLY_SRC));
+  assert(/token: ctx\.token \|\| ""/.test(read("legal-options.html")));
+  assert(/token: opts\.token \|\| "", answers: opts\.answers \|\| null/.test(read("legal-call.js")));
+  const browser = read("legal-call.js") + read("claim/app.js") + APPLY_SRC + read("legal-funnel.config.js");
+  assert(!/LEGAL_ALLOWED_STATES|AK,\s*AZ|\["AK",\s*"AZ"/.test(browser), "no commercial allowlist in the browser (the 51-state picker is not one)");
+  const ev = read("claim/app.js");
+  assert(/answers: qa/.test(ev) && !/qa\[k\][^;]*firstName/.test(ev));
+});
+test("interview / reward independent of the legal offer; click-to-call is never a billable call", () => {
+  const offerFn = APPLY_SRC.slice(APPLY_SRC.indexOf("function maybeShowOffer"), APPLY_SRC.indexOf("// Confirmation"));
+  assert(!/camera|reward|\$50|interview/i.test(offerFn));
+  const fe = read("netlify/functions/funnel-event.js");
+  assert(/legal_call_initiated/.test(fe) && !/legal_call_(connected|billable|payable)"/.test(fe.replace(/\/\/.*$/gm, "")));
 });
 
 (async () => {

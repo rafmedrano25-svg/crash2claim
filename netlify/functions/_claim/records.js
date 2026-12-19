@@ -39,6 +39,10 @@ const COLUMNS = [
   // holds the accident (vehicle) type.
   "date_of_birth", "claim_status", "accident_circumstance", "accident_details", "injured",
   "attorney_answer", "attorney_search_intent", "potential_legal_candidate", "qualification_version",
+  // Commercial call eligibility (server-derived, _legal/eligibility.js):
+  // hot_lead_approved_state / hot_lead_outside_approved_states /
+  // hot_lead_state_config_unavailable / not_hot_lead
+  "commercial_eligibility",
 ]);
 
 function enabled(env) {

@@ -198,6 +198,7 @@ function sendApplicationPayload(payload) {
             duplicate: !!(body && body.duplicate),
             usVerificationFailed: !!(body && body.usVerificationFailed),
             error: (body && body.error) || "",
+            legalToken: (body && typeof body.legal_token === "string" && body.legal_token) || "",
           };
         });
     })

@@ -95,7 +95,10 @@
     return fetch(LF.routeEndpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ source: opts.source, state: opts.state || "", candidate: opts.candidate === true }),
+      // The server decides eligibility from the story token or the
+      // evaluator answers; state/candidate are only used for the
+      // preview-only simulation below.
+      body: JSON.stringify({ source: opts.source, state: opts.state || "", candidate: opts.candidate === true, token: opts.token || "", answers: opts.answers || null }),
     })
       .then(function (r) { return r.ok ? r.json() : { available: false, reason: "http_" + r.status }; })
       .catch(function () { return { available: false, reason: "network" }; })
