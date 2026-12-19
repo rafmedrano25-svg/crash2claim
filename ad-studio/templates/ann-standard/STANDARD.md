@@ -222,3 +222,18 @@ The values are in `standard.json`; this table summarizes what they do.
 
 Reproduce any of them with `python3 -m studio.shorts ads/ann/ann-1-pickup.json`. This needs
 `media/ann/edit/ann_edit_studio.mp4` and `participants/ann/transcript_edit.json`.
+
+## Engine additions approved 2026-12-19 (Kylee Rev 2)
+
+The user asked for Crash2Claim to read as a credible, educational media brand rather than accident
+advertising. These were added to the engine **without changing any existing style**; Ann's v1 look
+still renders exactly as before. Kylee's three Shorts (`ads/kylee/`) use them through config overrides.
+
+| Area | Value |
+|---|---|
+| End card | `style: "brand_navy"`, 3.5 s. Navy field, crossfade from the last shot (0.4 s). White "Crash2Claim" wordmark with orange "2", an orange rule, then "Helping you navigate life after a crash" and "With REAL people, REAL stories", REAL in orange (`end_card.accent`). Copy lives in `end_card.brand_lines`. No CTA, button, URL or disclaimer. |
+| Music | `documentary` (understated pads + sparse piano, no drums) for accident storytelling; `modern` (light plucked arpeggio, soft shaker and kick, ~104 bpm) for educational segments. Level ≈ 3 dB further under the voice than v1 (`level_db` −10 to −10.5 for these beds, duck −9). |
+| SFX | Opening impact sound muted (`opening_hook.sfx_db: -60`; the visual punch stays). End-card hits replaced by one soft swish. Transition whooshes and punch ticks at −13 dB. |
+
+Whether this becomes the default for every new Short is the user's call; until then, the v1 table above
+is the default and these are opt-in overrides.

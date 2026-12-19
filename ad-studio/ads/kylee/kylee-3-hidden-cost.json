@@ -4,7 +4,7 @@
  "participant_file": "shorts.json",
  "id": "kylee-3-hidden-cost",
  "_title": "The Hidden Cost of a Scooter Accident",
- "_deliver_as": "Kylee_Short3_Hidden_Cost",
+ "_deliver_as": "Kylee_Short3_Hidden_Cost_Rev2",
  "target_duration": [
   25,
   30
@@ -110,12 +110,36 @@
   }
  ],
  "music": {
-  "style": "keys",
-  "bpm": 84,
+  "style": "modern",
+  "bpm": 104,
   "start": 5.5,
-  "level_db": -12
+  "level_db": -10.5,
+  "fade_in": 2.0,
+  "duck_db": -9,
+  "end_lift_db": 5
  },
  "cover": {
   "t": 0.9
+ },
+ "_revision": "Rev 2 (2026-12-19): navy brand outro without CTA, documentary/modern music, no impact or outro hits. Edits unchanged.",
+ "end_card": {
+  "style": "brand_navy",
+  "duration": 3.5,
+  "brand_lines": [
+   "Crash2Claim",
+   "Helping you navigate life after a crash",
+   "With REAL people, REAL stories"
+  ],
+  "accent": [
+   "REAL"
+  ]
+ },
+ "sfx": {
+  "level_db": -13
+ },
+ "opening_hook": {
+  "style": "impact",
+  "crf": 14,
+  "sfx_db": -60.0
  }
 }

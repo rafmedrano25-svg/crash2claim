@@ -4,7 +4,7 @@
  "participant_file": "shorts.json",
  "id": "kylee-1-uninsured-driver",
  "_title": "The Driver Who Hit Me Wasn't Insured",
- "_deliver_as": "Kylee_Short1_Uninsured_Driver",
+ "_deliver_as": "Kylee_Short1_Uninsured_Driver_Rev2",
  "target_duration": [
   25,
   30
@@ -95,12 +95,36 @@
   }
  ],
  "music": {
-  "style": "pulse",
-  "bpm": 92,
+  "style": "documentary",
+  "bpm": 70,
   "start": 6.0,
-  "level_db": -13
+  "level_db": -10.0,
+  "fade_in": 2.0,
+  "duck_db": -9,
+  "end_lift_db": 5
  },
  "cover": {
   "t": 0.9
+ },
+ "_revision": "Rev 2 (2026-12-19): navy brand outro without CTA, documentary/modern music, no impact or outro hits. Edits unchanged.",
+ "end_card": {
+  "style": "brand_navy",
+  "duration": 3.5,
+  "brand_lines": [
+   "Crash2Claim",
+   "Helping you navigate life after a crash",
+   "With REAL people, REAL stories"
+  ],
+  "accent": [
+   "REAL"
+  ]
+ },
+ "sfx": {
+  "level_db": -13
+ },
+ "opening_hook": {
+  "style": "impact",
+  "crf": 14,
+  "sfx_db": -60.0
  }
 }

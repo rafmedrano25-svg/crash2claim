@@ -1,7 +1,7 @@
 """v2 music beds and sound effects, synthesised from scratch (no samples,
 no third-party audio) so they are cleared for paid use.
 
-music: {"style": "none" | "pulse" | "keys" | "pluck" | "score" (v1),
+music: {"style": "none" | "pulse" | "keys" | "pluck" | "documentary" | "modern" | "score" (v1),
         "start": 6.0, "fade_in": 1.5, "level_db": -2, "duck_db": -8, "bpm": ..., "seed": ...}
        or {"file": "media/licensed.wav", "start": 6.0}
 """
@@ -43,6 +43,16 @@ def _pluck(f, dur=0.9, level=1.0):
     a = int(0.002 * SR)
     y[:a] *= np.linspace(0, 1, a)
     return y * level
+
+
+def _pad(freqs, dur, level=1.0):
+    """Soft sustained chord: detuned sines, slow attack and release, darkened."""
+    n = int(dur * SR)
+    x = np.arange(n) / SR
+    y = sum(np.sin(2 * np.pi * f * (1 + d) * x) + 0.18 * np.sin(4 * np.pi * f * (1 + d) * x)
+            for f in freqs for d in (-0.0025, 0.0025))
+    env = np.minimum(1, x / 0.9) * np.minimum(1, (dur - x) / 0.9).clip(0, 1)
+    return lp(y / (2 * len(freqs)), 1500) * env * level
 
 
 def _wet(dry_send, rng, secs=2.4, decay=3.5):
@@ -116,6 +126,53 @@ def bed(style, length, m):
                 add(out, np.stack([lp(b, 500)] * 2, 1), t)
             t += e
             i += 1
+    elif style == "documentary":
+        # neutral, understated: warm pads + sparse piano, no drums, no tension
+        bpm = m.get("bpm", 70)
+        bar = 4 * 60 / bpm
+        chords = [[48, 55, 62, 64], [47, 55, 62, 67], [45, 52, 60, 67], [41, 53, 60, 64]]   # Cadd9 G/B Am7 Fmaj7
+        mel = [76, 74, 72, 72]
+        t, i = 0.0, 0
+        while t < length:
+            ch = chords[i % 4]
+            pd = _pad([note(x) for x in ch[1:]], bar + 0.9, 0.07)
+            add(out, np.stack([pd * 0.95, pd], 1), t)
+            add(send, np.stack([pd, pd], 1) * 0.4, t)
+            b = lp(np.sin(2 * np.pi * note(ch[0] - 12) * np.arange(int(bar * SR)) / SR), 300) \
+                * np.minimum(1, np.arange(int(bar * SR)) / SR / 0.4) * np.exp(-np.arange(int(bar * SR)) / SR * 0.6)
+            add(out, np.stack([b, b], 1) * 0.10, t)
+            for k, (dt, nn) in enumerate([(0.0, ch[2] + 12), (bar / 2, mel[i % 4])]):
+                pn = lp(piano(note(nn), 3.0, 0.11, rng), 2400)
+                pan = 0.4 + 0.2 * k
+                add(out, np.stack([pn * (1 - pan), pn * pan], 1), t + dt)
+                add(send, np.stack([pn, pn], 1) * 0.7, t + dt)
+            t += bar
+            i += 1
+    elif style == "modern":
+        # light, slightly upbeat, modern: plucked arpeggio, soft shaker, gentle low end
+        bpm = m.get("bpm", 104)
+        beat = 60 / bpm
+        chords = [[60, 64, 67, 71], [55, 59, 62, 67], [57, 60, 64, 69], [53, 57, 60, 65]]   # Cmaj7 G Am F
+        roots = [36, 31, 33, 29]
+        t, i = 0.0, 0
+        while t < length:
+            ch = chords[(i // 8) % 4]
+            nn = [ch[0], ch[2], ch[1], ch[3], ch[2], ch[1], ch[3], ch[2]][i % 8] + 12
+            pl = lp(_pluck(note(nn), 0.6, 0.11), 3500)
+            pan = 0.3 if i % 2 else 0.7
+            add(out, np.stack([pl * (1 - pan), pl * pan], 1), t)
+            add(send, np.stack([pl, pl], 1) * 0.35, t)
+            if i % 2 == 1:
+                add(out, np.stack([_hat(rng, 0.05) * 0.8, _hat(rng, 0.05)], 1), t)
+            if i % 4 == 0:
+                add(out, np.stack([_kick(0.22)] * 2, 1), t)
+            if i % 8 == 0:
+                bb = lp(_pluck(note(roots[(i // 8) % 4]), 1.8, 0.3), 400)
+                add(out, np.stack([bb, bb], 1), t)
+                pd = _pad([note(x) for x in ch[1:]], 8 * beat / 2 + 0.9, 0.035)
+                add(out, np.stack([pd, pd], 1), t)
+            t += beat / 2
+            i += 1
     out = out + _wet(send, rng) * 0.45
     out = hp(out, 40)
     return out[: int(length * SR)]
@@ -132,7 +189,7 @@ def place_bed(m, total, start, fade_in):
         raw = subprocess.run(["ffmpeg", "-v", "error", "-i", C.path(m["file"]), "-ac", "2", "-ar", str(SR),
                               "-f", "f32le", "-"], capture_output=True, check=True).stdout
         b = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)[: n - int(start * SR)]
-    elif style in ("pulse", "keys", "pluck"):
+    elif style in ("pulse", "keys", "pluck", "documentary", "modern"):
         b = bed(style, total - start, m)
     else:
         return track

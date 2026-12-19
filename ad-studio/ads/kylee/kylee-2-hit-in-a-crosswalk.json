@@ -4,7 +4,7 @@
  "participant_file": "shorts.json",
  "id": "kylee-2-hit-in-a-crosswalk",
  "_title": "Hit by a Car in a Crosswalk on My Scooter",
- "_deliver_as": "Kylee_Short2_Hit_In_A_Crosswalk",
+ "_deliver_as": "Kylee_Short2_Hit_In_A_Crosswalk_Rev2",
  "target_duration": [
   25,
   30
@@ -113,12 +113,36 @@
   }
  ],
  "music": {
-  "style": "keys",
-  "bpm": 80,
+  "style": "documentary",
+  "bpm": 66,
   "start": 5.0,
-  "level_db": -12
+  "level_db": -10.0,
+  "fade_in": 2.0,
+  "duck_db": -9,
+  "end_lift_db": 5
  },
  "cover": {
   "t": 0.9
+ },
+ "_revision": "Rev 2 (2026-12-19): navy brand outro without CTA, documentary/modern music, no impact or outro hits. Edits unchanged.",
+ "end_card": {
+  "style": "brand_navy",
+  "duration": 3.5,
+  "brand_lines": [
+   "Crash2Claim",
+   "Helping you navigate life after a crash",
+   "With REAL people, REAL stories"
+  ],
+  "accent": [
+   "REAL"
+  ]
+ },
+ "sfx": {
+  "level_db": -13
+ },
+ "opening_hook": {
+  "style": "impact",
+  "crf": 14,
+  "sfx_db": -60.0
  }
 }

@@ -2,7 +2,7 @@
 for time t (seconds since the card started) and lists its sound cues.
 
 end_card: {
-  "style": "on_footage" | "kinetic" | "minimal_light" | "curtain",
+  "style": "on_footage" | "kinetic" | "minimal_light" | "curtain" | "brand_navy",
   "duration": 5.5,
   "headline": ["EVERY STORY", "DESERVES TO", "BE HEARD."], "accent": ["HEARD."],
   "sub": "...", "button": "REQUEST A CASE EVALUATION", "url": "Crash2Claim.com",
@@ -65,7 +65,7 @@ class EndCard:
         self.e = cfg["end_card"]
         self.style = self.e.get("style", "on_footage")
         self.layout = layout
-        self.headline = [C.fill(x, cfg) for x in self.e["headline"]]
+        self.headline = [C.fill(x, cfg) for x in self.e.get("headline", [])]
         self.accent = set(self.e.get("accent", []))
 
     # sound cues: (seconds from card start, kind)
@@ -75,6 +75,8 @@ class EndCard:
             return [(0.0, "whoosh"), (0.22, "thump"), (0.42, "thump"), (0.62, "thump"), (1.45, "click")]
         if s == "minimal_light":
             return [(0.0, "swish"), (1.55, "click")]
+        if s == "brand_navy":
+            return [(0.0, "swish")]
         if s == "curtain":
             n = sum(len(x) for x in self.headline)
             cps = 24
@@ -171,6 +173,56 @@ class EndCard:
         p = ease_out_cubic(prog(t, 1.6, 0.4))
         place(cv, text_img(C.fill(self.e["url"], self.cfg), 46, 800, C.WHITE), C.W / 2, 1172, alpha=p)
         disclaimer(cv, C.fill(self.e["disclaimer"], self.cfg), 1232, (196, 206, 222), ease_out_cubic(prog(t, 1.75, 0.4)), size=24, lh=31)
+        return bg, cv
+
+    # ---- E: brand navy (2026-12-19) -----------------------------------------------
+    # Navy field, white type, orange accents, no CTA. Copy comes from end_card.brand_lines:
+    # line 1 is the wordmark ("Crash2Claim", orange "2"); words listed in end_card.accent are orange.
+    def _brand_navy(self, t, under, f):
+        navy = np.empty((C.H, C.W, 3), np.float32)
+        navy[:] = C.NAVY
+        k = ease_in_out_cubic(prog(t, 0, 0.4))
+        if k < 1:
+            u = cv2.GaussianBlur(under, (0, 0), 0.5 + 18 * k)
+            bg = u * (1 - k) + navy * k
+        else:
+            bg = navy
+        cv = Image.new("RGBA", (C.W, C.H), (0, 0, 0, 0))
+        lines = self.e.get("brand_lines", ["Crash2Claim"])
+        acc = self.accent
+
+        def rise(ts, dur=0.55):
+            return ease_out_cubic(prog(t, ts, dur))
+
+        # 1: wordmark
+        p = rise(0.3, 0.6)
+        if p > 0:
+            place(cv, wordmark_c(118, weight=800), C.W / 2, 800 + (1 - p) * 26, scale=lerp(0.96, 1, p), alpha=p)
+        # orange rule draws out from the centre
+        p = ease_in_out_cubic(prog(t, 0.65, 0.5))
+        if p > 0:
+            w = int(150 * p)
+            ImageDraw.Draw(cv).rounded_rectangle([C.W // 2 - w, 893, C.W // 2 + w, 899], radius=3,
+                                                 fill=C.ORANGE + (255,))
+        # 2..n: supporting lines, staggered
+        y = 985
+        for i, line in enumerate(lines[1:]):
+            p = rise(1.0 + i * 0.5)
+            size, weight = (50, 500) if i == 0 else (60, 800)
+            size = fit_size(line, size, weight, 960)
+            words = line.split()
+            ims = [text_img(w_, size, weight, C.ORANGE if w_.strip(",.") in acc else C.WHITE, tracking=-0.01)
+                   for w_ in words]
+            sp = C.font(size, weight).getlength(" ")
+            wd = sum(im.width for im in ims) + sp * (len(ims) - 1)
+            row = Image.new("RGBA", (int(wd) + 2, max(im.height for im in ims)), (0, 0, 0, 0))
+            x = 0
+            for im in ims:
+                row.alpha_composite(im, (int(x), 0))
+                x += im.width + sp
+            if p > 0:
+                place(cv, row, C.W / 2, y + (1 - p) * 22, alpha=p)
+            y += 92
         return bg, cv
 
     # ---- C: premium minimal, the video panel collapses into an orange rule ------------
