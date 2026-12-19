@@ -219,6 +219,7 @@ function isPreviewDryRun(event, applicant) {
 // keeps checking the right columns.
 const PHONE_COLUMN_INDEX = COLUMNS.indexOf("phone");
 const EMAIL_COLUMN_INDEX = COLUMNS.indexOf("email");
+const APPLICANT_ID_COLUMN_INDEX = COLUMNS.indexOf("applicant_id");
 
 exports.handler = async function (event) {
   if (event.httpMethod !== "POST") {
@@ -368,9 +369,18 @@ exports.handler = async function (event) {
     // rather than blocking a legitimate applicant.
     var isDuplicate = false;
     try {
-      isDuplicate = await checkForDuplicate(sheetId, sheetTabName, accessToken, normalizedEmail, normalizedPhone);
+      isDuplicate = await checkForDuplicate(sheetId, sheetTabName, accessToken, normalizedEmail, normalizedPhone, applicant.applicant_id);
     } catch (dupErr) {
       console.error("[submit-story-application] Duplicate check failed, proceeding as non-duplicate. applicant_id=" + applicantIdForLogging + " reason=" + (dupErr && dupErr.message));
+    }
+
+    // A retry of a submission that WAS saved (its response was lost, so
+    // the page kept the same applicant_id and asked again): it is the
+    // same application, not a second one. Nothing new is written; the
+    // page gets the same success it would have had the first time.
+    if (isDuplicate === "same_submission") {
+      console.log("[submit-story-application] Retry of an already-saved submission, no row written. applicant_id=" + applicantIdForLogging);
+      return jsonResponse(200, { ok: true, duplicate: false, alreadySaved: true, applicant_id: applicantIdForLogging });
     }
 
     if (isDuplicate) {
@@ -812,13 +822,18 @@ function columnIndexToLetter(index) {
 // Reads the phone and email columns (row 2 onward, skipping the
 // header) and checks whether the incoming normalized email or phone
 // matches any existing row. One batchGet covers both columns.
-async function checkForDuplicate(sheetId, sheetTabName, accessToken, normalizedEmail, normalizedPhone) {
+// Returns false (no match), true (an earlier, different application
+// has this phone or email) or "same_submission" (the matching row has
+// this request's own applicant_id: a retry of a saved submission).
+async function checkForDuplicate(sheetId, sheetTabName, accessToken, normalizedEmail, normalizedPhone, applicantId) {
   if (!normalizedEmail && !normalizedPhone) return false;
 
   var phoneLetter = columnIndexToLetter(PHONE_COLUMN_INDEX);
   var emailLetter = columnIndexToLetter(EMAIL_COLUMN_INDEX);
+  var idLetter = columnIndexToLetter(APPLICANT_ID_COLUMN_INDEX);
   var phoneRange = sheetTabName + "!" + phoneLetter + "2:" + phoneLetter;
   var emailRange = sheetTabName + "!" + emailLetter + "2:" + emailLetter;
+  var idRange = sheetTabName + "!" + idLetter + "2:" + idLetter;
 
   var url =
     "https://sheets.googleapis.com/v4/spreadsheets/" +
@@ -826,7 +841,9 @@ async function checkForDuplicate(sheetId, sheetTabName, accessToken, normalizedE
     "/values:batchGet?ranges=" +
     encodeURIComponent(phoneRange) +
     "&ranges=" +
-    encodeURIComponent(emailRange);
+    encodeURIComponent(emailRange) +
+    "&ranges=" +
+    encodeURIComponent(idRange);
 
   var res = await fetch(url, { headers: { Authorization: "Bearer " + accessToken } });
   if (!res.ok) {
@@ -836,15 +853,19 @@ async function checkForDuplicate(sheetId, sheetTabName, accessToken, normalizedE
   var valueRanges = (data && data.valueRanges) || [];
   var existingPhones = flattenColumn(valueRanges[0]);
   var existingEmails = flattenColumn(valueRanges[1]);
+  var existingIds = flattenColumn(valueRanges[2]);
 
-  var phoneMatch = normalizedPhone && existingPhones.some(function (p) {
-    return normalizePhone(p) === normalizedPhone;
-  });
-  var emailMatch = normalizedEmail && existingEmails.some(function (e) {
-    return normalizeEmail(e) === normalizedEmail;
-  });
-
-  return !!(phoneMatch || emailMatch);
+  var matched = false, same = false;
+  var rows = Math.max(existingPhones.length, existingEmails.length);
+  for (var i = 0; i < rows; i++) {
+    var hit = (normalizedPhone && normalizePhone(existingPhones[i] || "") === normalizedPhone) ||
+      (normalizedEmail && normalizeEmail(existingEmails[i] || "") === normalizedEmail);
+    if (!hit) continue;
+    matched = true;
+    if (applicantId && String(existingIds[i] || "") === String(applicantId)) same = true;
+  }
+  if (same) return "same_submission";
+  return matched;
 }
 
 function flattenColumn(valueRange) {

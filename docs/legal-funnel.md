@@ -128,7 +128,7 @@ Ignored on crash2claim.com. Nothing is submitted or tracked.
 
 ## Answers that show the offer (normal journey)
 
-Any accident type and name; date of birth 18 or older; any state except New York (story);
+Any accident type and name; date of birth 18 or older; any of the 50 states or DC (story; the editorial application has no state restriction — legal routing states are set per campaign);
 **When:** within the last 30 days, 1–3 months, 3–6 months, 6–12 months or 1–2 years ago;
 **Claim status:** "My claim is still ongoing" (only this one); **Injured:** "Yes";
 **Attorney:** "Looking for an attorney" or "Not actively searching for an attorney".

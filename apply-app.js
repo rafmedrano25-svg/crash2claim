@@ -63,7 +63,7 @@
 
   var STATE = {
     // 0 = nothing rendered (static hero button starts the flow)
-    // -1 = under-18 stop, -2 = New York stop
+    // -1 = under-18 stop
     // 1..N = steps of SEQUENCE, N+1 = confirmation
     step: 0,
     isSubmitting: false,
@@ -392,7 +392,6 @@
     if (!applyRoot) return;
     if (STATE.step === 0) { applyRoot.innerHTML = ""; return; }
     if (STATE.step === -1) { applyRoot.innerHTML = stopTemplate("This project is only open to participants who are 18 or older. We appreciate you taking the time to consider it."); bindStopBack(); scrollToTopIfAppMode(); return; }
-    if (STATE.step === -2) { applyRoot.innerHTML = stopTemplate("This project isn\u2019t currently open to accidents in New York. We appreciate you taking the time to consider it."); bindStopBack(); scrollToTopIfAppMode(); return; }
     if (STATE.step >= 1 && STATE.step <= getTotalSteps()) {
       var key = keyAt(STATE.step);
       var header = key === "begin" ? "" : Q.header(questionNumber(STATE.step), questionCount());
@@ -460,8 +459,6 @@
     var q = questionFor(key);
     Q.bind(applyRoot, q, STATE.answers, function (res) {
       if (res && res.stop === "under18") { stopReturnStep = STATE.step; STATE.step = -1; render(); return; }
-      // Story-only rule: the project isn't open to New York accidents.
-      if (q.id === "state" && STATE.answers.state === "NY") { stopReturnStep = STATE.step; STATE.step = -2; render(); return; }
       goNext();
     });
   }
@@ -590,7 +587,10 @@
     STATE.isSubmitting = true;
     var sendPromise;
     try {
-      STATE.applicantId = generateApplicantId();
+      // One reference per application: a retry after a failed or lost
+      // answer re-sends the SAME id, so the server can recognise a
+      // submission it already saved instead of writing it twice.
+      if (!STATE.applicantId) STATE.applicantId = generateApplicantId();
       var payload = buildApplicationPayload(STATE.answers, STATE.applicantId, isTestMode);
       // On a preview address the page also asks the server not to save
       // anything (the server decides; it never applies on production).
@@ -614,6 +614,14 @@
           var pe = document.getElementById("qPhoneErr"), pi = document.getElementById("qPhone");
           if (pe) pe.textContent = PHONE_US_ERR;
           if (pi) { pi.setAttribute("aria-invalid", "true"); pi.focus(); }
+          return;
+        }
+        // Not stored (server error, storage failure, network error or
+        // timeout): no confirmation. The applicant stays on this step
+        // with every answer kept and can submit again.
+        if (!result.ok) {
+          console.error("[apply] Submission not saved" + (result.error ? " (" + result.error + ")" : "") + "; retry offered.");
+          submitFailed("We couldn\u2019t save your application just now. Your answers are still here. Please try again.");
           return;
         }
         STATE.hasSubmitted = true;
