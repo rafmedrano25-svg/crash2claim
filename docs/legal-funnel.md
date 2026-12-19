@@ -83,8 +83,9 @@ call **(754) 233-0080** (`tel:+17542330080`), Crash2Claim's Google Voice line.
 * **crash2claim.com:** not served. To activate after commercial-use eligibility
   and the compliance review: set both `approvals` to `true`, set
   `routingEnabled: true`, set Netlify `LEGAL_ROUTING_ENABLED=true` and set
-  `offerMode: "live"`. Before that, update the /legal-options "Explore your
-  legal options" text, which still describes paid advertisers.
+  `offerMode: "live"`. The /legal-options "Explore your legal options" text
+  says calls are answered by Crash2Claim (not an attorney or advertising
+  partner); revise it if an affiliate tracking number replaces the line.
 
 ## How a function knows it is on a preview
 
