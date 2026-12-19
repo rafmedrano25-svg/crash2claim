@@ -104,7 +104,7 @@
 <!-- /build:scripts -->
 <script src="/attribution.js?v=20260822-1"></script>
 <script src="/legal-funnel.config.js?v=20261217-5"></script>
-<script src="/legal-call.js?v=20261218-5"></script>
+<script src="/legal-call.js?v=20261219-1"></script>
 <script>
 (function () {
   "use strict";
@@ -126,7 +126,7 @@
     // applicant reaches it (ignored on crash2claim.com).
     opts = { source: LF.sources.story, state: "FL", candidate: true, applicantId: "", storyReferral: true, declineHref: "/stories" };
   } else if (q.get("from") === "story" && fresh) {
-    opts = { source: LF.sources.story, state: ctx.state, candidate: ctx.candidate === true, applicantId: ctx.applicant_id, storyReferral: true, declineHref: "/stories" };
+    opts = { source: LF.sources.story, state: ctx.state, candidate: ctx.candidate === true, token: ctx.token || "", applicantId: ctx.applicant_id, storyReferral: true, declineHref: "/stories" };
   } else if (q.get("from") === "claim") {
     opts = { source: LF.sources.claim, state: q.get("state") || "" };
   } else {

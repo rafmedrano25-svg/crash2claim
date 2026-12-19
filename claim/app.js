@@ -296,7 +296,11 @@
     if (S.route || S.routing || !callAllowed() || tierContent().cta !== "call") return;
     var LF = window.C2C_LEGAL_FUNNEL;
     S.routing = true;
-    window.C2C_LEGAL_CALL.route({ source: LF.sources.claim, state: S.answers.state || "", candidate: true }).then(function (route) {
+    // The server re-checks eligibility from the questionnaire answers
+    // (no name or free-text note is sent).
+    var qa = {};
+    ["accidentType", "dob", "state", "accidentAge", "claimStatus", "circumstance", "fault", "injured", "treatment", "attorney"].forEach(function (k) { qa[k] = S.answers[k] || ""; });
+    window.C2C_LEGAL_CALL.route({ source: LF.sources.claim, state: S.answers.state || "", candidate: true, answers: qa }).then(function (route) {
       S.routing = false;
       S.route = route || { available: false };
       var cp = campaign();

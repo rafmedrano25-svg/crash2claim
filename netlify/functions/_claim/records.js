@@ -39,7 +39,13 @@ const COLUMNS = [
   // holds the accident (vehicle) type.
   "date_of_birth", "claim_status", "accident_circumstance", "accident_details", "injured",
   "attorney_answer", "attorney_search_intent", "potential_legal_candidate", "qualification_version",
+  // Commercial call eligibility (server-derived, _legal/eligibility.js):
+  // hot_lead_approved_state / hot_lead_outside_approved_states /
+  // hot_lead_state_config_unavailable / not_hot_lead
+  "commercial_eligibility",
 ]);
+
+const COLS_DEFAULT = COLUMNS;
 
 function enabled(env) {
   return !!(env.CLAIM_LEADS_SHEET_ID && env.GOOGLE_SERVICE_ACCOUNT_EMAIL && env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY);
@@ -100,7 +106,8 @@ function norm(v) { return String(v == null ? "" : v).trim().toLowerCase(); }
  *        expected header (renamed, moved or extra column): change nothing
  * Matching ignores case and surrounding spaces.
  */
-function headerPlan(current) {
+function headerPlan(current, columns) {
+  const COLUMNS = columns || COLS_DEFAULT; // eslint-disable-line no-shadow
   const cells = Array.isArray(current) ? current : [];
   if (!cells.some((v) => norm(v))) return { action: "write_all" };
   const bad = [];
@@ -122,12 +129,13 @@ function headerPlan(current) {
  * and never stops a lead from being stored: it returns a status for
  * the log and does not throw.
  */
-async function ensureHeader(t, id, tab) {
+async function ensureHeader(t, id, tab, columns) {
+  const COLUMNS = columns || COLS_DEFAULT; // eslint-disable-line no-shadow
   try {
     const base = "https://sheets.googleapis.com/v4/spreadsheets/" + id + "/values";
     const res = await fetch(base + "/" + encodeURIComponent(tab + "!1:1"), { headers: { Authorization: "Bearer " + t } });
     if (!res.ok) return "header_read_failed_" + res.status;
-    const plan = headerPlan(((await res.json()).values || [])[0]);
+    const plan = headerPlan(((await res.json()).values || [])[0], COLUMNS);
     if (plan.action === "ok") return "ok";
     if (plan.action === "mismatch") return "header_mismatch:" + plan.columns.join(",");
     const runs = plan.action === "write_all" ? [[0, COLUMNS.length - 1]] : plan.runs;
@@ -180,4 +188,4 @@ async function lookup(env, leadId, phone, days) {
   return findIn((await res.json()).values, leadId, phone, days);
 }
 
-module.exports = { ATTRIBUTION_KEYS, COLUMNS, enabled, retentionDays, append, lookup, findIn, headerPlan, colLetter };
+module.exports = { ATTRIBUTION_KEYS, COLUMNS, enabled, retentionDays, append, lookup, findIn, headerPlan, ensureHeader, colLetter };

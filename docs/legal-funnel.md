@@ -51,6 +51,33 @@ no call until a campaign is live). Tier 3 gets Explore Legal Resources with no r
 2. `_legal/campaigns.js` `routingEnabled: true` **and** Netlify env `LEGAL_ROUTING_ENABLED=true`.
 3. Per campaign: `active: true`, `status: "active"`, `approvals.advertiserApprovedTrafficModel`
    and `approvals.complianceReviewed` both `true`.
+4. Netlify env `LEGAL_ALLOWED_STATES`: the commercial state allowlist, two-letter codes,
+   comma separated (initially `AK,AZ,CO,CT,MA,ND,NV,RI,UT,WA`). One setting for both funnels,
+   read only on the server (`netlify/functions/_legal/eligibility.js`). Missing, empty or any
+   invalid entry = no live call anywhere; both funnels keep accepting submissions from all
+   50 states and DC. Change it in Netlify and redeploy; no code change.
+
+### Commercial call eligibility (server-side)
+
+Hot lead (unchanged rules, `questionnaire.js` `classify().qualified`) **and** accident state in
+`LEGAL_ALLOWED_STATES`. `legal-route` decides; the browser's own values are ignored:
+- **Share Your Story:** after the row is saved, `submit-story-application` returns a signed
+  `legal_token` (6 hours, source + state + reference, no personal data) only for a hot lead in
+  an approved state. No token = no offer and no call, so a bare or edited `/legal-options` link,
+  or a forged tab context, gets the "not available" message. The key is `LEGAL_TOKEN_SECRET`
+  if set (16+ characters), else derived from the existing Google service account key.
+- **Free Case Evaluator:** the results page sends the questionnaire answers (no name, contact
+  details or note); `legal-route` validates and classifies them again.
+
+### Reporting
+
+| What | Where |
+|---|---|
+| Hot lead in an approved state / outside approved states / non-hot lead | `commercial_eligibility` column in both sheets: `hot_lead_approved_state`, `hot_lead_outside_approved_states`, `not_hot_lead` (`hot_lead_state_config_unavailable` while the setting is missing or invalid) |
+| Legal offer presented | funnel event `legal_offer_displayed` (story offer card; evaluator call option shown) |
+| Legal offer accepted | `legal_offer_selected` (story "Yes"); evaluator: `legal_consent_captured` with the submitted request |
+| Legal offer declined | `legal_offer_declined` (story "No thanks") |
+| Click-to-call initiated | `legal_call_initiated`: the dialer was opened. It is **not** a connected or billable call; those can only come from call reporting, never the browser |
 
 Demo campaigns (`demo: true`) match only on previews/localhost and never open the dialer.
 
@@ -144,7 +171,15 @@ trigger the emails or interview scheduling that watch the Sheet. Set
 `STORY_PREVIEW_WRITES=enabled` on a preview only to test real writes. The production deploy
 writes as before. The Claim Calculator already dry-runs everywhere except crash2claim.com.
 
-## Recruitment Sheet: add these headers
+## Recruitment Sheet headers
+
+Filled in automatically: before each new row, `submit-story-application` reads row 1 and fills
+ONLY blank header cells with their expected names, when every existing header matches its
+column (case and spaces ignored). It never overwrites, renames or moves a header and never
+touches data rows; on a mismatch it changes nothing and logs `Sheet header: header_mismatch:<letters>`
+(Netlify function log). Data is always written by position: A `applicant_id` … BO
+`personalization_notice_version`, BP `attorney_status`, BQ `attorney_search_intent`,
+BR `commercial_eligibility` (full order: `COLUMNS` in `submit-story-application.js`).
 
 After `personalization_notice_version`, in this order: `attorney_status, attorney_search_intent`
 
@@ -164,7 +199,8 @@ Existing columns keep their place. `accident_age`, `fault`, `treatment` now hold
 codes; `represented` holds unrepresented / represented / settled; `accident_type` holds the
 accident type (car, truck, ...). Appended after the attribution columns: `date_of_birth,
 claim_status, accident_circumstance, accident_details, injured, attorney_answer,
-attorney_search_intent, potential_legal_candidate, qualification_version`.
+attorney_search_intent, potential_legal_candidate, qualification_version, commercial_eligibility`
+(the header cell is filled in automatically on the next stored request).
 `_claim/campaigns.js` rules use the same codes (`attorney`, `claimStatus`, `injured`, `minAge`).
 
 ## Funnel events Sheet (optional)

@@ -20,6 +20,8 @@
  * -----------------------------------------------------------------
  */
 
+const elig = require("./_legal/eligibility.js");
+const records = require("./_claim/records.js");
 const crypto = require("crypto");
 // Shared answer options + potential_legal_candidate rules (also used
 // by /apply in the browser). Recomputed here so the stored value never
@@ -192,6 +194,7 @@ const COLUMNS = [
   // chosen answer label; these split it into two separate signals.
   "attorney_status", // "unrepresented" / "represented" / "settled" — server-derived
   "attorney_search_intent", // "looking" / "not_searching" / "switching" / "none" — server-derived
+  "commercial_eligibility", // hot_lead_approved_state / hot_lead_outside_approved_states / hot_lead_state_config_unavailable / not_hot_lead — server-derived (_legal/eligibility.js, LEGAL_ALLOWED_STATES); internal routing indicator only
 ];
 
 // Deploy previews and local servers never write to the recruitment
@@ -265,7 +268,7 @@ exports.handler = async function (event) {
 
   if (isPreviewDryRun(event, applicant)) {
     console.log("[submit-story-application] Preview dry run: nothing verified or written. applicant_id=" + applicantIdForLogging);
-    return jsonResponse(200, { ok: true, duplicate: false, dryRun: true, applicant_id: applicantIdForLogging });
+    return jsonResponse(200, { ok: true, duplicate: false, dryRun: true, applicant_id: applicantIdForLogging, legal_token: legalTokenFor(applicant) });
   }
 
   // -----------------------------------------------------------------
@@ -380,13 +383,21 @@ exports.handler = async function (event) {
     // page gets the same success it would have had the first time.
     if (isDuplicate === "same_submission") {
       console.log("[submit-story-application] Retry of an already-saved submission, no row written. applicant_id=" + applicantIdForLogging);
-      return jsonResponse(200, { ok: true, duplicate: false, alreadySaved: true, applicant_id: applicantIdForLogging });
+      return jsonResponse(200, { ok: true, duplicate: false, alreadySaved: true, applicant_id: applicantIdForLogging, legal_token: legalTokenFor(applicant) });
     }
 
     if (isDuplicate) {
       console.log("[submit-story-application] Duplicate detected, no row written. applicant_id=" + applicantIdForLogging);
       return jsonResponse(200, { ok: true, duplicate: true, applicant_id: applicantIdForLogging });
     }
+
+    // Header row: fill in ONLY blank header cells (columns added at the
+    // end of COLUMNS) when every existing header matches its expected
+    // column; never overwrites, moves or renames a header, never touches
+    // data rows, and never blocks the application (same safe repair as
+    // the Claim Calculator sheet). Data is written by position either way.
+    var headerStatus = await records.ensureHeader(accessToken, sheetId, sheetTabName, COLUMNS);
+    if (headerStatus !== "ok") console.log("[submit-story-application] Sheet header: " + headerStatus + " applicant_id=" + applicantIdForLogging);
 
     var row = buildRow(applicant, serverSubmissionId, serverReceivedAt);
     await appendRow(sheetId, sheetTabName, accessToken, row);
@@ -407,7 +418,7 @@ exports.handler = async function (event) {
       await retainTrustedFormCertificate(applicant.trustedform_cert_url, applicant, applicantIdForLogging);
     }
 
-    return jsonResponse(200, { ok: true, duplicate: false, applicant_id: applicantIdForLogging });
+    return jsonResponse(200, { ok: true, duplicate: false, applicant_id: applicantIdForLogging, legal_token: legalTokenFor(applicant) });
   } catch (err) {
     console.error("[submit-story-application] Delivery failed. applicant_id=" + applicantIdForLogging + " reason=" + (err && err.message));
     return jsonResponse(502, { ok: false, error: "sheet_write_failed", applicant_id: applicantIdForLogging });
@@ -1103,6 +1114,16 @@ function legalAnswers(applicant) {
     treatment: applicant.medical_treatment_timing,
   };
 }
+// Signed proof, for legal-route.js, that THIS saved application is a
+// hot lead in an advertiser-approved state ("" otherwise). Issued only
+// after the row is written (or on a preview dry run, where nothing is
+// written anywhere). Carries no personal data: source, state code,
+// the applicant reference and an expiry.
+function legalTokenFor(applicant) {
+  if (elig.leadCategory(computeLegalCandidate(applicant), applicant.state) !== "hot_lead_approved_state") return "";
+  return elig.issueToken({ source: "c2c_story_referral", state: applicant.state, ref: applicant.applicant_id });
+}
+
 function computeLegalCandidate(applicant) {
   return Q.classify(legalAnswers(applicant)).qualified;
 }
@@ -1119,6 +1140,7 @@ function buildRow(applicant, serverSubmissionId, serverReceivedAt) {
     if (key === "qualification_version") return Q.VERSION;
     if (key === "attorney_status") return Q.representation(applicant.has_hired_attorney);
     if (key === "attorney_search_intent") return Q.searchIntent(applicant.has_hired_attorney);
+    if (key === "commercial_eligibility") return elig.leadCategory(computeLegalCandidate(applicant), applicant.state);
     var value = applicant[key];
     if (Array.isArray(value)) return value.join(", ");
     if (value === undefined || value === null) return "";
@@ -1288,6 +1310,7 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports.formatEasternTimestamp = formatEasternTimestamp;
   module.exports.buildRow = buildRow;
   module.exports.computeLegalCandidate = computeLegalCandidate;
+  module.exports.legalTokenFor = legalTokenFor;
   module.exports.isPreviewDryRun = isPreviewDryRun;
   module.exports.retainTrustedFormCertificate = retainTrustedFormCertificate;
   module.exports.getClientIp = getClientIp;

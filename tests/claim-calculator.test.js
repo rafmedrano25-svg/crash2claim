@@ -252,6 +252,28 @@ test("collecting: duplicates are caught across server instances (sheet lookup)",
   const old = records.findIn([["2026-01-01T00:00:00Z", "X", "", "", "", "", b.contact.phone.replace(/\D/g, "")]], "Y", b.contact.phone.replace(/\D/g, ""), 30, Date.parse("2026-03-01"));
   assert.strictEqual(old.recentPhone, false, "older than 30 days is not a duplicate");
 }));
+test("collecting: every state is accepted; commercial eligibility recorded per LEGAL_ALLOWED_STATES", () => collecting(async () => {
+  const keep = process.env.LEGAL_ALLOWED_STATES;
+  process.env.LEGAL_ALLOWED_STATES = "AK,AZ,CO,CT,MA,ND,NV,RI,UT,WA";
+  try {
+    const Qs = require("../questionnaire.js").STATES.map((x) => x[0]);
+    for (const st of Qs) {
+      for (const hot of [true, false]) {
+        rows = [];
+        const b = body({ answers: Object.assign({}, ANSWERS, { state: st, attorney: hot ? "looking" : "represented" }) });
+        const d = parse(await submit.handler(ev(b)));
+        assert(d.status === "accepted" || d.status === "duplicate", st);
+        if (rows.length) {
+          const want = !hot ? "not_hot_lead" : ["AK","AZ","CO","CT","MA","ND","NV","RI","UT","WA"].includes(st) ? "hot_lead_approved_state" : "hot_lead_outside_approved_states";
+          assert.strictEqual(rows[0].commercial_eligibility, want, st + " " + hot);
+        }
+      }
+    }
+    delete process.env.LEGAL_ALLOWED_STATES; rows = [];
+    parse(await submit.handler(ev(body({ answers: Object.assign({}, ANSWERS, { state: "AZ" }) }))));
+    assert.strictEqual(rows[0].commercial_eligibility, "hot_lead_state_config_unavailable", "config missing: still stored");
+  } finally { if (keep === undefined) delete process.env.LEGAL_ALLOWED_STATES; else process.env.LEGAL_ALLOWED_STATES = keep; }
+}));
 test("collecting: a storage failure is an error the person can retry", () => collecting(async () => {
   submit._test.setAppend(async () => { throw new Error("sheet down"); });
   try {
@@ -321,9 +343,9 @@ test("records: header cells missing at the end (older sheet) are filled, nothing
   const { grid, calls } = await withSheet([old, lead], async (env) => { out = await records.append(env, { lead_id: "N" }); });
   assert.deepStrictEqual(grid[0], records.COLUMNS);
   assert.deepStrictEqual(grid[1], lead, "existing lead row untouched");
-  assert.strictEqual(out.header, "header_filled:AQ-AY");
+  assert.strictEqual(out.header, "header_filled:AQ-AZ");
   const w = JSON.parse(calls.find((c) => c[1].includes(":batchUpdate"))[2]).data;
-  assert.deepStrictEqual(w.map((d) => d.range), ["Inquiries!AQ1:AY1"], "only the missing cells");
+  assert.deepStrictEqual(w.map((d) => d.range), ["Inquiries!AQ1:AZ1"], "only the missing cells");
 });
 test("records: blank header cells in the middle are filled one run at a time", async () => {
   const h = records.COLUMNS.slice(); h[2] = ""; h[3] = " "; h[10] = "";
