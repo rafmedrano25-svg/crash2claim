@@ -287,7 +287,11 @@ t("Pixel trigger only when the page URL and referrer are clean", () => {
     ["https://crash2claim.com/stories/rear-ended-at-a-crosswalk?utm_source=facebook&utm_medium=paid&utm_campaign=recruit_dec&fbclid=" + fbclid, "https://l.facebook.com/"],
     ["https://crash2claim.com/stories?topic=rear-end", "https://crash2claim.com/stories/hydroplaned-into-a-telephone-pole"],
     ["https://crash2claim.com/resources/legal", "https://www.google.com/"],
+    ["https://crash2claim.com/?gtm_debug=1734645000000", "https://tagassistant.google.com/"],   // GTM Preview start
+    ["https://crash2claim.com/stories", "https://crash2claim.com/?gtm_debug=1734645000000"],   // next page in Preview
   ].forEach(([u, r]) => assert.strictEqual(ready(u, r), true, u + " <- " + r));
+  assert.strictEqual(ready("https://crash2claim.com/?gtm_debug=jane%40example.com", ""), false, "gtm_debug: digits only");
+  assert.strictEqual(ready("https://crash2claim.com/?gtm_debug=1734645000000&q=neck", ""), false, "other parameters still checked");
   [
     ["https://crash2claim.com/stories?q=my+whiplash+claim", ""],                    // typed search text
     ["https://crash2claim.com/tools/repair-estimator#eyJ2IjozLCJ6aXAiOiIzMzEwMSJ9", ""], // estimator state (ZIP, vehicle)
