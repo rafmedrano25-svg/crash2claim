@@ -12,9 +12,16 @@
  *     (short slug, small number or true/false). Everything else is
  *     dropped: names, emails, phone numbers, addresses, form answers,
  *     injuries, accident descriptions, claim values, free text.
- *   - GTM loads only after the visitor accepts analytics cookies (the
- *     banner below). Declined, undecided, or a Global Privacy Control
- *     signal: GTM never loads and nothing is sent to Google.
+ *   - Two separate opt-in choices (the banner below): analytics
+ *     (analytics_storage) and marketing (ad_storage, ad_user_data,
+ *     ad_personalization). Nothing is granted by default. GTM loads only
+ *     after at least one is accepted; Google tags only load when
+ *     analytics is accepted. Global Privacy Control = marketing off.
+ *   - Marketing (Meta Pixel, configured inside GTM): after the visitor
+ *     accepts marketing, the page pushes { event: "c2c_marketing_ready" }
+ *     once per page, after the consent update. That is the Pixel's only
+ *     trigger. Withdrawing sends the ad consent types back to denied and
+ *     deletes the Meta cookies (_fbp, _fbc).
  *   - GTM never loads on intake pages (analytics.intakePaths, e.g.
  *     /apply) while analytics.gtmOnIntakePages is false.
  *   - c2c_page_location / c2c_page_referrer are cleaned URLs (no
@@ -191,6 +198,10 @@
     c2c_page_type: (document.body && document.body.getAttribute("data-page")) || (intake ? "intake" : "page"),
     c2c_intake_page: intake,
     "gtm.blocklist": (CFG.gtmBlocklist || []).slice(),
+    // Only Google's own tag types and sandboxed templates (with declared
+    // permissions, e.g. the Meta Pixel template) may run. Custom HTML,
+    // custom image tags and JavaScript/DOM variables stay blocked.
+    "gtm.allowlist": (CFG.gtmAllowlist || []).slice(),
   });
   gtag("consent", "default", {
     analytics_storage: "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied",
@@ -204,6 +215,9 @@
     // Never a second copy of the container.
     if ((window.google_tag_manager && window.google_tag_manager[GTM_ID]) ||
         document.querySelector('script[src*="googletagmanager.com/gtm.js?id=' + GTM_ID + '"]')) return;
+    // Analytics not accepted (marketing only): Google tag types cannot
+    // run at all on this page, whatever the container holds.
+    if (analyticsChoice() !== "granted") dl.push({ "gtm.blocklist": (CFG.gtmBlocklist || []).concat(["googtag", "gaawc", "gaawe"]) });
     dl.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
     var s = document.createElement("script");
     s.async = true;
@@ -213,83 +227,146 @@
   }
 
   // ---------------------------------------------------------------
-  // Consent (opt-in). Kept in localStorage on this device only.
+  // Consent (opt-in). Kept in localStorage on this device only:
+  // { analytics, marketing, version, ts }. A record from an earlier
+  // version keeps its analytics choice (same wording), but marketing is
+  // asked for again.
   // ---------------------------------------------------------------
   var KEY = "c2c_consent";
   var VERSION = String(CFG.consentVersion || "1");
-  function storedChoice() {
+  var OK = function (v) { return v === "granted" || v === "denied"; };
+  function stored() {
     try {
       var c = JSON.parse(localStorage.getItem(KEY) || "null");
-      return c && c.version === VERSION && (c.analytics === "granted" || c.analytics === "denied") ? c.analytics : null;
+      if (!c || !OK(c.analytics)) return null;
+      return { analytics: c.analytics, marketing: c.version === VERSION && OK(c.marketing) ? c.marketing : null };
     } catch (e) { return null; }
   }
   function gpc() { return navigator.globalPrivacyControl === true; }
-  function choice() { return storedChoice() || (gpc() ? "denied" : null); }
-  // A returning visitor who already allowed analytics: grant consent
-  // now, before any page-load event (story_page_view, estimator_view)
-  // is pushed, so GTM doesn't block those events as "denied". GTM still
-  // loads in onReady().
-  var earlyChoice = choice();
-  if (earlyChoice === "granted" && enabled) gtag("consent", "update", { analytics_storage: "granted" });
+  function analyticsChoice() { var c = stored(); return (c && c.analytics) || (gpc() ? "denied" : null); }
+  function marketingChoice() { if (gpc()) return "denied"; var c = stored(); return (c && c.marketing) || null; }
+  function decided() { return !!analyticsChoice() && !!marketingChoice(); }
+  var AD = function (v) { return { ad_storage: v, ad_user_data: v, ad_personalization: v }; };
+  // A returning visitor: grant consent now, before any page-load event
+  // (story_page_view, estimator_view) is pushed, so GTM doesn't block
+  // those events as "denied". GTM still loads in onReady().
+  var earlyA = analyticsChoice(), earlyM = marketingChoice();
+  if (enabled && (earlyA === "granted" || earlyM === "granted")) {
+    var first = {};
+    if (earlyA === "granted") first.analytics_storage = "granted";
+    if (earlyM === "granted") Object.assign(first, AD("granted"));
+    gtag("consent", "update", first);
+  }
 
-  function removeGaCookies() {
+  function removeCookies(re) {
     var parts = window.location.hostname.split(".");
     var domains = ["", window.location.hostname];
     for (var i = 0; i < parts.length - 1; i++) domains.push("." + parts.slice(i).join("."));
     document.cookie.split(";").forEach(function (c) {
       var name = c.split("=")[0].trim();
-      if (!/^(_ga|_gid|_gat)/.test(name)) return;
+      if (!re.test(name)) return;
       domains.forEach(function (d) {
         document.cookie = name + "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/" + (d ? "; domain=" + d : "");
       });
     });
   }
 
-  function apply(value) {
-    if (value === "granted") {
-      gtag("consent", "update", { analytics_storage: "granted" });
-      loadGtm();
-    } else {
-      gtag("consent", "update", { analytics_storage: "denied" });
-      removeGaCookies();
-    }
+  // The Meta Pixel sends the full page URL and referrer by itself, and
+  // the template can't clean them. So the Pixel's trigger is only pushed
+  // when both are clean: no #fragment (e.g. Repair Calculator state),
+  // only campaign / filter parameters in the query (never ?q= search
+  // text), and a same-site referrer that is not an intake page and is
+  // just as clean. Otherwise that page view is simply not sent to Meta.
+  var PIXEL_QUERY = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "topic", "sort"];
+  function cleanForPixel(href, own) {
+    try {
+      var u = new URL(href);
+      if (u.origin !== window.location.origin) return !own;
+      var p = u.pathname.replace(/\.html$/, "");
+      if ((CFG.intakePaths || []).some(function (x) { return p === x || p.indexOf(x + "/") === 0; })) return false;
+      if (u.hash && u.hash !== "#") return false;
+      var ok = true;
+      u.searchParams.forEach(function (v, k) {
+        if (k === "fbclid") { if (!/^[A-Za-z0-9_-]{1,500}$/.test(v)) ok = false; return; }
+        if (PIXEL_QUERY.indexOf(k) === -1 || !QUERY_VALUE.test(v) || PII_VALUE.test(v)) ok = false;
+      });
+      return ok;
+    } catch (e) { return false; }
+  }
+  function pixelSafe() {
+    return cleanForPixel(window.location.href, true) && (!document.referrer || cleanForPixel(document.referrer, false));
+  }
+
+  // The Meta Pixel's only trigger: once per page, after GTM has been
+  // asked to load and marketing consent was granted.
+  var marketingReady = false;
+  function marketingEvent() {
+    if (marketingReady || !gtmLoaded || marketingChoice() !== "granted") return;
+    if (!pixelSafe()) { if (DEBUG && window.console) console.info("[c2c track] Pixel skipped: URL or referrer not clean"); return; }
+    marketingReady = true;
+    dl.push({ event: "c2c_marketing_ready" });
+  }
+
+  // What GTM currently holds (the default is denied for all types).
+  var applied = { a: earlyA === "granted" && enabled ? "granted" : "denied", m: earlyM === "granted" && enabled ? "granted" : "denied" };
+  function apply() {
+    var a = analyticsChoice() || "denied", m = marketingChoice() || "denied";
+    var upd = {};
+    if (applied.a !== a) upd.analytics_storage = a;
+    if (applied.m !== m) Object.assign(upd, AD(m));
+    if (Object.keys(upd).length) gtag("consent", "update", upd);
+    applied = { a: a, m: m };
+    if (a !== "granted") removeCookies(/^(_ga|_gid|_gat)/);
+    if (m !== "granted") removeCookies(/^(_fbp|_fbc)$/);
+    if (a === "granted" || m === "granted") loadGtm();
+    marketingEvent();
   }
 
   var banner = null;
   function closeBanner() { if (banner) { banner.parentNode.removeChild(banner); banner = null; } }
-  function save(value) {
-    try { localStorage.setItem(KEY, JSON.stringify({ analytics: value, version: VERSION, ts: new Date().toISOString() })); } catch (e) {}
+  function save(a, m) {
+    if (gpc()) m = "denied";
+    try { localStorage.setItem(KEY, JSON.stringify({ analytics: a, marketing: m, version: VERSION, ts: new Date().toISOString() })); } catch (e) {}
     closeBanner();
-    apply(value);
+    apply();
   }
   function openBanner(focus) {
     if (!configured || banner) return;
-    var now = storedChoice();
+    var c = stored() || {};
+    var g = gpc();
     banner = document.createElement("section");
     banner.className = "c2c-consent";
     banner.setAttribute("aria-label", "Cookie choices");
     banner.innerHTML =
       '<div class="c2c-consent-inner">' +
-      '<p class="c2c-consent-text"><strong>Analytics cookies.</strong> With your permission, we use Google Analytics, through Google Tag Manager, to see which pages and tools people use. We never send your name, contact details or form answers. ' +
-      (gpc() && !now ? "Your browser’s Global Privacy Control signal is on, so analytics stay off unless you allow them. " : "") +
-      (now ? "Current choice: " + (now === "granted" ? "allowed" : "not allowed") + ". " : "") +
+      '<div class="c2c-consent-text"><p><strong>Cookie choices.</strong> Both are optional and off unless you turn them on. We never send your name, contact details or form answers, and neither is used on our application, case evaluation or legal options pages. ' +
       '<a href="/privacy#cookies">Privacy Policy</a></p>' +
+      '<label class="c2c-consent-opt"><input type="checkbox" data-consent-type="analytics"' + (c.analytics === "granted" ? " checked" : "") + '> <span><strong>Analytics:</strong> Google Analytics, through Google Tag Manager, shows which pages and tools people use.</span></label>' +
+      '<label class="c2c-consent-opt"><input type="checkbox" data-consent-type="marketing"' + (!g && c.marketing === "granted" ? " checked" : "") + (g ? " disabled" : "") + '> <span><strong>Marketing:</strong> the Meta Pixel measures visits from our ads on Facebook and Instagram.' +
+      (g ? " Off because your browser sends a Global Privacy Control signal." : "") + "</span></label>" +
+      "</div>" +
       '<div class="c2c-consent-actions">' +
-      '<button type="button" class="c2c-consent-btn" data-consent="denied">Decline</button>' +
-      '<button type="button" class="c2c-consent-btn" data-consent="granted">Accept</button>' +
+      '<button type="button" class="c2c-consent-btn" data-consent="denied">Decline all</button>' +
+      '<button type="button" class="c2c-consent-btn" data-consent="save">Save choices</button>' +
+      '<button type="button" class="c2c-consent-btn" data-consent="granted">Accept all</button>' +
       "</div></div>";
     banner.addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest("[data-consent]");
-      if (b) save(b.getAttribute("data-consent"));
+      if (!b) return;
+      var v = b.getAttribute("data-consent");
+      if (v === "granted" || v === "denied") return save(v, v);
+      var box = function (t) { var el = banner.querySelector('[data-consent-type="' + t + '"]'); return el && el.checked ? "granted" : "denied"; };
+      save(box("analytics"), box("marketing"));
     });
     document.body.appendChild(banner);
-    if (focus) { var f = banner.querySelector("button"); if (f) f.focus(); }
+    if (focus) { var f = banner.querySelector("input, button"); if (f) f.focus(); }
   }
 
   window.C2C_ANALYTICS = {
     clean: clean, cleanLocation: cleanLocation, cleanReferrer: cleanReferrer,
     events: EVENTS.slice(), params: Object.keys(PARAMS),
-    consent: function () { return choice(); }, openConsent: function () { openBanner(true); },
+    consent: function () { return analyticsChoice(); }, marketingConsent: function () { return marketingChoice(); },
+    openConsent: function () { openBanner(true); },
   };
 
   // ---------------------------------------------------------------
@@ -339,10 +416,8 @@
     if (page === "resource-legal") track("legal_resource_view", {});
     if (page === "resource-auto-insurance") track("insurance_resource_view", {});
     initVideoTracking();
-    var c = choice();
-    if (c === "granted" && earlyChoice === "granted" && enabled) loadGtm();
-    else if (c) apply(c);
-    else if (enabled) openBanner(false);
+    if (analyticsChoice() || marketingChoice()) apply();
+    if (!decided() && enabled) openBanner(false);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", onReady);
   else onReady();

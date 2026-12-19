@@ -47,7 +47,7 @@ function browser(opts) {
   return { win, dl: win.dataLayer, scripts, banner, events, store, listeners };
 }
 const b0 = () => browser({});
-const consent = (v) => ({ c2c_consent: JSON.stringify({ analytics: v, version: String(SITE.analytics.consentVersion) }) });
+const consent = (v, m) => ({ c2c_consent: JSON.stringify({ analytics: v, marketing: m || "denied", version: String(SITE.analytics.consentVersion) }) });
 
 // ---------------------------------------------------------------
 t("config: GTM container GTM-KKBLNW5L, no gtag.js or GA4 ID on the page", () => {
@@ -169,10 +169,14 @@ t("returning visitor who accepted: consent is granted before page-load events, s
   assert.strictEqual(b.scripts().length, 1, "one GTM container");
 });
 
-t("a stale consent version asks again", () => {
-  const b = browser({ storage: { c2c_consent: JSON.stringify({ analytics: "granted", version: "0" }) } });
-  assert.strictEqual(b.scripts().length, 0);
-  assert(b.banner());
+t("an earlier consent version keeps the analytics choice and asks about marketing", () => {
+  let b = browser({ storage: { c2c_consent: JSON.stringify({ analytics: "granted", version: "1" }) } });
+  assert.strictEqual(b.scripts().length, 1, "analytics choice kept (same wording)");
+  assert(b.banner(), "asked about marketing");
+  assert(!b.dl.some((m) => m && m[1] === "update" && m[2].ad_storage === "granted"), "ads stay denied");
+  assert(!b.events().some((m) => m.event === "c2c_marketing_ready"));
+  b = browser({ storage: { c2c_consent: JSON.stringify({ analytics: "denied", version: "1" }) } });
+  assert.strictEqual(b.scripts().length, 0); assert(b.banner());
 });
 
 t("intake page /apply: GTM never loads, even with consent; events stay local", () => {
@@ -224,6 +228,77 @@ t("application events: no answers, only accepted new applications count", () => 
   assert(/result\.ok && !STATE\.isDuplicate && !STATE\.usVerificationFailed && !isTestMode/.test(s));
 });
 
+t("banner: separate analytics and marketing choices, both unchecked; decline / save / accept all", () => {
+  const h = browser().banner().innerHTML;
+  assert(/data-consent-type="analytics">/.test(h) && /data-consent-type="marketing">/.test(h), "both unchecked by default");
+  assert(/Meta Pixel/.test(h) && /data-consent="denied"/.test(h) && /data-consent="save"/.test(h) && /data-consent="granted"/.test(h));
+  const g = browser({ storage: consent("granted", "granted") });
+  assert(!g.banner(), "decided: no banner");
+  g.win.C2C_ANALYTICS.openConsent();
+  assert(/data-consent-type="analytics" checked/.test(g.banner().innerHTML) && /data-consent-type="marketing" checked/.test(g.banner().innerHTML), "withdrawal: current choices shown");
+  const gp = browser({ gpc: true, storage: consent("granted", "granted") });
+  gp.win.C2C_ANALYTICS.openConsent();
+  assert(/data-consent-type="marketing" disabled/.test(gp.banner().innerHTML), "GPC: marketing cannot be turned on");
+});
+t("allowlist: only Google tag types and sandboxed templates; blocklist unchanged", () => {
+  const b = browser({ storage: consent("granted") });
+  assert.deepStrictEqual(Array.from(b.dl.find((m) => m["gtm.allowlist"])["gtm.allowlist"]), ["google", "sandboxedScripts"]);
+  assert(!b.dl.some((m) => m["gtm.blocklist"] && m["gtm.blocklist"].includes("googtag")), "analytics accepted: Google tag not blocked");
+});
+t("marketing accepted: ad consent granted before GTM; c2c_marketing_ready once, after gtm.js", () => {
+  const b = browser({ storage: consent("granted", "granted"), page: "story" });
+  const i = (pred) => b.dl.findIndex(pred);
+  const upd = i((m) => m[1] === "update"), start = i((m) => m.event === "gtm.js"), ready = i((m) => m.event === "c2c_marketing_ready");
+  assert.deepStrictEqual(Object.assign({}, b.dl[upd][2]), { analytics_storage: "granted", ad_storage: "granted", ad_user_data: "granted", ad_personalization: "granted" });
+  assert(upd < start && start < ready, "consent, then gtm.js, then the Pixel trigger");
+  assert.strictEqual(b.events().filter((m) => m.event === "c2c_marketing_ready").length, 1);
+  assert.deepStrictEqual(Object.keys(b.dl[ready]), ["event"], "the trigger event carries no data");
+  assert.strictEqual(b.scripts().length, 1);
+});
+t("marketing only: GTM loads, Google tag types blocked, no analytics consent", () => {
+  const b = browser({ storage: consent("denied", "granted") });
+  assert.strictEqual(b.scripts().length, 1);
+  const start = b.dl.findIndex((m) => m.event === "gtm.js");
+  const bl = b.dl.slice(0, start).filter((m) => m["gtm.blocklist"]).pop()["gtm.blocklist"];
+  ["googtag", "gaawc", "gaawe"].concat(SITE.analytics.gtmBlocklist).forEach((x) => assert(bl.includes(x), x));
+  assert(!b.dl.some((m) => m && m[1] === "update" && m[2].analytics_storage === "granted"));
+  assert(b.events().some((m) => m.event === "c2c_marketing_ready"));
+});
+t("analytics only, declined marketing, or GPC: no ad consent and no Pixel trigger", () => {
+  for (const b of [browser({ storage: consent("granted", "denied") }), browser({ storage: consent("granted", "granted"), gpc: true }), browser({ storage: consent("denied", "denied") })]) {
+    assert(!b.dl.some((m) => m && m[1] === "update" && m[2].ad_storage === "granted"));
+    assert(!b.events().some((m) => m.event === "c2c_marketing_ready"));
+  }
+  assert.strictEqual(browser({ storage: consent("denied", "denied") }).scripts().length, 0, "both declined: no GTM");
+});
+t("intake pages: no GTM and no Pixel trigger even with marketing accepted", () => {
+  ["/apply", "/apply?utm_source=facebook", "/tools/claim-calculator", "/legal-options?from=story"].forEach((u) => {
+    const b = browser({ url: "https://crash2claim.com" + u, storage: consent("granted", "granted"), page: null });
+    assert.strictEqual(b.scripts().length, 0, u);
+    assert(!b.events().some((m) => m.event === "c2c_marketing_ready"), u);
+    assert(!b.banner(), u);
+  });
+});
+t("Pixel trigger only when the page URL and referrer are clean", () => {
+  const ready = (url, referrer) => browser({ url, referrer, storage: consent("granted", "granted"), page: null }).events().some((m) => m.event === "c2c_marketing_ready");
+  const fbclid = "IwAR1234567890123456789_abcDEF-xyz" + "9".repeat(80);
+  [
+    ["https://crash2claim.com/", ""],
+    ["https://crash2claim.com/stories/rear-ended-at-a-crosswalk?utm_source=facebook&utm_medium=paid&utm_campaign=recruit_dec&fbclid=" + fbclid, "https://l.facebook.com/"],
+    ["https://crash2claim.com/stories?topic=rear-end", "https://crash2claim.com/stories/hydroplaned-into-a-telephone-pole"],
+    ["https://crash2claim.com/resources/legal", "https://www.google.com/"],
+  ].forEach(([u, r]) => assert.strictEqual(ready(u, r), true, u + " <- " + r));
+  [
+    ["https://crash2claim.com/stories?q=my+whiplash+claim", ""],                    // typed search text
+    ["https://crash2claim.com/tools/repair-estimator#eyJ2IjozLCJ6aXAiOiIzMzEwMSJ9", ""], // estimator state (ZIP, vehicle)
+    ["https://crash2claim.com/?email=jane%40example.com", ""],
+    ["https://crash2claim.com/?utm_source=3055551234", ""],
+    ["https://crash2claim.com/stories", "https://crash2claim.com/apply?utm_source=facebook"],   // came from an intake page
+    ["https://crash2claim.com/", "https://crash2claim.com/legal-options?from=story"],
+    ["https://crash2claim.com/", "https://crash2claim.com/tools/claim-calculator"],
+    ["https://crash2claim.com/stories/x", "https://crash2claim.com/stories?q=neck+injury"],
+  ].forEach(([u, r]) => assert.strictEqual(ready(u, r), false, u + " <- " + r));
+});
 t("GTM container export: GA4 ID, consent, intake exclusion, only allowlisted parameters", () => {
   const { container, allowlist } = require("../tools/make-gtm-container.js");
   const saved = JSON.parse(fs.readFileSync(path.join(ROOT, "docs/analytics/gtm-container.json"), "utf8"));
