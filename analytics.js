@@ -288,6 +288,9 @@
       var ok = true;
       u.searchParams.forEach(function (v, k) {
         if (k === "fbclid") { if (!/^[A-Za-z0-9_-]{1,500}$/.test(v)) ok = false; return; }
+        // GTM Preview / Tag Assistant adds ?gtm_debug=<timestamp>: not
+        // sensitive, and without it the Pixel can't be tested in Preview.
+        if (k === "gtm_debug") { if (!/^[0-9x]{1,20}$/.test(v)) ok = false; return; }
         if (PIXEL_QUERY.indexOf(k) === -1 || !QUERY_VALUE.test(v) || PII_VALUE.test(v)) ok = false;
       });
       return ok;
