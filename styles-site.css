@@ -1024,6 +1024,9 @@ button, input, select { font: inherit; color: inherit; }
 .c2c-consent-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); }
 .c2c-consent-text strong { color: var(--ink); }
 .c2c-consent-text a { color: var(--ink); font-weight: 600; }
+.c2c-consent-text p { margin: 0 0 6px; }
+.c2c-consent-opt { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; cursor: pointer; }
+.c2c-consent-opt input { margin-top: 3px; flex-shrink: 0; width: 16px; height: 16px; accent-color: var(--ink); }
 .c2c-consent-actions { display: flex; gap: 10px; flex-shrink: 0; }
 .c2c-consent-btn {
   min-height: 44px; min-width: 104px; padding: 10px 16px;
@@ -1036,7 +1039,7 @@ button, input, select { font: inherit; color: inherit; }
 @media (max-width: 640px) {
   .c2c-consent { left: 8px; right: 8px; bottom: 8px; }
   .c2c-consent-inner { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; }
-  .c2c-consent-actions .c2c-consent-btn { flex: 1; }
+  .c2c-consent-actions .c2c-consent-btn { flex: 1; min-width: 0; padding: 10px 6px; font-size: 14px; white-space: nowrap; }
 }
 
 /* ---------- Free Case Evaluator promo card (homepage, story pages) ----------

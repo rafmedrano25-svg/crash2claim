@@ -196,8 +196,11 @@ Before setting `gtmOnIntakePages: true`:
 - Update section 5 of the Privacy Policy, which currently says analytics is not used on the application page.
 - Have counsel confirm: `/apply` collects injury and treatment information, and TrustedForm runs there.
 
-## Adding Meta Pixel later (not installed)
-- Use the GTM template.
-- Remove `nonGoogleScripts` and `nonGooglePixels` from `analytics.gtmBlocklist` only after reviewing what that template reads.
-- Add the ad consent types (`ad_storage`, `ad_user_data`, `ad_personalization`) with their own choice in the banner.
-- Update the Privacy Policy, which says data is not used for ads.
+## Meta Pixel (in GTM only, marketing consent)
+
+See [meta-pixel-gtm.md](meta-pixel-gtm.md) for the GTM setup. Site side (`analytics.js`):
+- The banner has two separate opt-in choices, Analytics and Marketing, both off by default (`c2c_consent` = `{ analytics, marketing, version: "2" }`). Global Privacy Control keeps marketing off.
+- Marketing accepted: `consent update` grants `ad_storage`, `ad_user_data` and `ad_personalization`, then `{ event: "c2c_marketing_ready" }` is pushed once per page. That event is the Pixel's only trigger. It is pushed only on clean URLs: not on intake pages, not with a `#fragment` or a query other than `utm_*`, `fbclid`, `topic` or `sort`, and not when the same-site referrer is an intake page or unclean (e.g. `/stories?q=`).
+- Withdrawal (Cookie settings): the ad types go back to `denied` and `_fbp` / `_fbc` are deleted.
+- GTM loads when either choice is accepted. With marketing only, `googtag`, `gaawc` and `gaawe` are added to `gtm.blocklist`, so GA4 cannot run.
+- `gtm.allowlist` = `["google", "sandboxedScripts"]`: only Google tag types and sandboxed templates (such as the Meta Pixel template) can run. Without `sandboxedScripts`, GTM blocks every template whenever the blocklist contains `customScripts` or `nonGoogle*`. Custom HTML, custom images and JavaScript/DOM variables stay blocked.

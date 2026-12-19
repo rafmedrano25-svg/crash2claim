@@ -67,7 +67,9 @@
       // copies), unless the URL has ?gtm_debug= (GTM Preview) or ?c2c_gtm=1.
       hosts: ["crash2claim.com", "www.crash2claim.com"],
       // Change when the consent wording changes: everyone is asked again.
-      consentVersion: "1",
+      // "2" (2026-12-19): separate optional marketing choice (Meta Pixel in
+      // GTM). An earlier record keeps its analytics choice; marketing is asked.
+      consentVersion: "2",
       // Sensitive intake pages: GTM never loads there while
       // gtmOnIntakePages is false. Their events only reach the page's
       // own dataLayer. /tools/claim-calculator is the Free Claim
@@ -83,6 +85,10 @@
       // Enhanced Measurement and automatic user-provided data (email,
       // phone, address detection) features: blocked here as a backup to
       // the GA4 Admin settings, which must also stay off.
+      // Only Google tag types and sandboxed GTM templates (declared
+      // permissions, e.g. the Meta Pixel template) may run. Without
+      // "sandboxedScripts" here, the blocklist below blocks every template.
+      gtmAllowlist: ["google", "sandboxedScripts"],
       gtmBlocklist: ["customScripts", "customPixels", "nonGoogleScripts", "nonGooglePixels", "nonGoogleIframes", "j", "jsm", "d", "ogt_auto_events", "ogt_1p_data_v2"],
       // Claim Calculator events (claim_*) are never sent to analytics: they are
       // dropped before the dataLayer (analytics.js), and only an
