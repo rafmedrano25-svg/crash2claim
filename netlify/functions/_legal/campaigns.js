@@ -6,7 +6,8 @@
  * netlify/functions/legal-route.js and funnel-event.js; netlify.toml
  * blocks /netlify/* from being served.
  *
- * COMMERCIAL ROUTING IS OFF. A campaign is served on crash2claim.com
+ * ROUTING IS ON (2026-12-19) for the Crash2Claim inbound line only
+ * (c2c-inbound-line). A campaign is served on crash2claim.com
  * only when ALL of these are true:
  *   - routingEnabled (below) is true, AND the Netlify environment
  *     variable LEGAL_ROUTING_ENABLED is "true"
@@ -102,17 +103,17 @@ const INBOUND_LINE = { tel: "+17542330080", display: "(754) 233-0080" };
 
 module.exports = {
   inboundLine: INBOUND_LINE,
-  routingEnabled: false,
+  routingEnabled: true, // approved 2026-12-19 (site owner); needs LEGAL_ROUTING_ENABLED=true in Netlify too
   defaultFallback: "resources",
 
   campaigns: [
     {
       // Crash2Claim's own inbound line for qualified Free Case
       // Evaluator results (tiers 1-2) and Share Your Story applicants
-      // classified as potential legal candidates. Not served on
-      // crash2claim.com until commercial-use eligibility and the
-      // compliance review are confirmed (approvals below, plus
-      // routingEnabled, LEGAL_ROUTING_ENABLED and offerMode "live").
+      // classified as potential legal candidates. Approved for public
+      // use 2026-12-19 by the site owner (compliance review and Google
+      // Voice commercial use confirmed); live on crash2claim.com with
+      // routingEnabled, LEGAL_ROUTING_ENABLED and offerMode "live".
       // previewTest: dials for real on previews/localhost for testing.
       id: "c2c-inbound-line",
       name: "Crash2Claim inbound call line",
@@ -144,7 +145,7 @@ module.exports = {
         text: "I understand that this call connects me with Crash2Claim\u2019s attorney connection line. Crash2Claim is not a law firm and does not provide legal advice, and calling does not create an attorney-client relationship. I am not agreeing to receive marketing calls or texts.",
       },
       fallback: "resources",
-      approvals: { advertiserApprovedTrafficModel: false, complianceReviewed: false },
+      approvals: { advertiserApprovedTrafficModel: true, complianceReviewed: true },
     },
 
     {

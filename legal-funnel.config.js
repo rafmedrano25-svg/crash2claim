@@ -20,7 +20,7 @@
   "use strict";
 
   var CFG = {
-    offerMode: "preview",
+    offerMode: "live", // 2026-12-19: approved by the site owner
     legalPagePath: "/legal-options",
     routeEndpoint: "/.netlify/functions/legal-route",
     eventsEndpoint: "/.netlify/functions/funnel-event",
