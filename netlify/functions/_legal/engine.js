@@ -44,6 +44,9 @@ function rejectReason(c, ctx) {
   if (SUPPORTED_TYPES.indexOf(c.type) === -1) return "unsupported_type";
   if (c.demo) {
     if (!ctx.allowDemo) return "demo_not_allowed";
+  } else if (c.previewTest === true && ctx.allowDemo) {
+    // Testing on a preview/localhost before approval; crash2claim.com
+    // (allowDemo false) still needs routing and both approvals.
   } else {
     if (!ctx.routingEnabled) return "routing_disabled";
     if (!c.approvals || c.approvals.advertiserApprovedTrafficModel !== true || c.approvals.complianceReviewed !== true) return "not_approved";
@@ -51,7 +54,7 @@ function rejectReason(c, ctx) {
   if (c.type === "call" && !(c.phone && /^\+1\d{10}$/.test(c.phone.tel || ""))) return "no_phone";
   if (c.type === "clickout" && !/^https:\/\//.test(c.clickoutUrl || "")) return "no_url";
   if (!Array.isArray(c.acceptedSources) || c.acceptedSources.indexOf(ctx.source) === -1) return "source";
-  if (c.requiresCandidate && ctx.source === "c2c_story_referral" && ctx.candidate !== true) return "not_candidate";
+  if (c.requiresCandidate && (ctx.source === "c2c_story_referral" || c.candidateForAllSources === true) && ctx.candidate !== true) return "not_candidate";
   const st = stateCode(ctx.state);
   if (Array.isArray(c.states) && c.states.length) {
     if (!st) return "state_needed";
@@ -71,6 +74,7 @@ function publicView(c) {
     id: c.id,
     type: c.type,
     demo: !!c.demo,
+    firstParty: c.firstParty === true,
     advertiser: { id: (c.advertiser && c.advertiser.id) || "", name, description: (c.advertiser && c.advertiser.description) || "", privacyUrl: (c.advertiser && c.advertiser.privacyUrl) || "" },
     phone: c.type === "call" ? { provider: c.phone.provider || "static", tel: c.phone.tel, display: c.phone.display || c.phone.tel, retreaverKey: (c.phone.retreaver && c.phone.retreaver.campaignKey) || "" } : null,
     hoursLabel: c.hoursLabel || "",
