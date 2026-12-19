@@ -505,6 +505,112 @@ test("submit-story-application: invalid phone -> 400 invalid_phone; non-U.S. -> 
   } finally { global.fetch = saved.fetch; if (saved.t === undefined) delete process.env.IPINFO_TOKEN; else process.env.IPINFO_TOKEN = saved.t; }
 });
 
+// ---------------------------------------------------------------
+// 2026-12-19 close-out: all-state editorial eligibility and no false
+// confirmations (storage failure, retry, duplicates)
+// ---------------------------------------------------------------
+const APPLY_SRC = fs.readFileSync(path.join(__dirname, "..", "apply-app.js"), "utf8");
+test("story: no editorial state restriction (all 50 states + DC); New York accepted", () => {
+  assert(!/New York/.test(APPLY_SRC), "no New York stop text");
+  assert(!/state\s*===\s*"NY"/.test(APPLY_SRC), "no NY check");
+  assert(!/STATE\.step\s*===\s*-2/.test(APPLY_SRC), "no state-stop screen");
+  const codes = Q.STATES.map((o) => Array.isArray(o) ? o[0] : o.code);
+  assert.strictEqual(codes.length, 51); assert(codes.includes("NY")); assert(codes.includes("DC"));
+});
+test("legal routing state allowlists still apply per campaign (independent of editorial eligibility)", () => {
+  const camp = JSON.parse(JSON.stringify(CAMPAIGNS.campaigns.find((c) => c.id === "c2c-inbound-line")));
+  assert.deepStrictEqual(camp.states, [], "shipped inbound line: no allowlist configured (unchanged)");
+  const withList = Object.assign({}, camp, { states: ["FL"], hours: null });
+  const ctx = { source: "c2c_story_referral", state: "New York", candidate: true, routingEnabled: true };
+  assert.strictEqual(engine.rejectReason(withList, ctx), "state", "a campaign limited to Florida does not route New York");
+  assert.strictEqual(engine.rejectReason(Object.assign({}, withList, { states: [], excludeStates: ["NY"] }), ctx), "state", "excludeStates still honoured");
+  assert.strictEqual(engine.rejectReason(Object.assign({}, withList, { states: [] }), ctx), "", "shipped (no allowlist): New York routes");
+  assert.strictEqual(engine.rejectReason(withList, Object.assign({}, ctx, { candidate: false })), "not_candidate", "unqualified never routes");
+  assert.strictEqual(engine.rejectReason(withList, Object.assign({}, ctx, { state: "Florida" })), "", "Florida still routes");
+});
+test("story page: a failed save never shows the confirmation; answers kept; same reference on retry", () => {
+  const i = APPLY_SRC.indexOf("if (!result.ok) {");
+  assert(i > 0 && i < APPLY_SRC.indexOf("STATE.hasSubmitted = true;", APPLY_SRC.indexOf("sendPromise")), "error check comes before the confirmation");
+  assert(/if \(!result\.ok\) \{[\s\S]{0,300}submitFailed\([\s\S]{0,200}return;/.test(APPLY_SRC));
+  assert(/if \(!STATE\.applicantId\) STATE\.applicantId = generateApplicantId\(\);/.test(APPLY_SRC));
+  assert(/var accepted = result\.ok && !STATE\.isDuplicate && !STATE\.usVerificationFailed;/.test(APPLY_SRC));
+  assert(/if \(accepted\) maybeShowOffer\(\);/.test(APPLY_SRC), "offer only after an accepted, saved application");
+});
+test("story payload: ok only for a 2xx answer with ok:true (5xx, bad body, network error -> not saved)", async () => {
+  const saved = global.fetch;
+  const mk = (status, body, bad) => async () => ({ ok: status >= 200 && status < 300, status, json: async () => { if (bad) throw new Error("x"); return body; } });
+  try {
+    global.fetch = mk(200, { ok: true, duplicate: false }); assert.strictEqual((await payload.sendApplicationPayload({})).ok, true);
+    global.fetch = mk(502, { ok: false, error: "sheet_write_failed" }); let r = await payload.sendApplicationPayload({});
+    assert.strictEqual(r.ok, false); assert.strictEqual(r.error, "sheet_write_failed");
+    global.fetch = mk(500, { ok: false, error: "server_not_configured" }); assert.strictEqual((await payload.sendApplicationPayload({})).ok, false);
+    global.fetch = mk(200, null, true); assert.strictEqual((await payload.sendApplicationPayload({})).ok, false, "unreadable 200 is not a save");
+    global.fetch = async () => { throw new Error("offline"); }; r = await payload.sendApplicationPayload({});
+    assert.strictEqual(r.ok, false); assert.strictEqual(r.error, "network");
+  } finally { global.fetch = saved; }
+});
+async function storyProd(sheet, run) {
+  const crypto = require("crypto");
+  const { privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const keep = { fetch: global.fetch, env: Object.assign({}, process.env) };
+  Object.assign(process.env, {
+    IPINFO_TOKEN: "t", GOOGLE_SERVICE_ACCOUNT_EMAIL: "svc@example.iam.gserviceaccount.com",
+    GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: privateKey.export({ type: "pkcs8", format: "pem" }), RECRUITMENT_SHEET_ID: "sheet-test",
+  });
+  delete process.env.PROXYCHECK_API_KEY; delete process.env.TRUSTEDFORM_API_KEY; delete process.env.STORY_PREVIEW_WRITES;
+  const J = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
+  global.fetch = async (url, opts) => {
+    url = String(url);
+    if (/ipinfo/.test(url)) return J(200, { country_code: "US" });
+    if (/oauth2|token/.test(url)) return J(200, { access_token: "x", expires_in: 3600 });
+    if (/values:batchGet/.test(url)) return J(200, { valueRanges: [{ values: sheet.rows.map((r) => [r.phone]) }, { values: sheet.rows.map((r) => [r.email]) }, { values: sheet.rows.map((r) => [r.id]) }] });
+    if (/:append/.test(url)) {
+      if (sheet.fail) return J(500, { error: { message: "backend" } });
+      const row = JSON.parse(opts.body).values[0];
+      sheet.rows.push({ phone: row[story.COLUMNS ? story.COLUMNS.indexOf("phone") : 0], email: "", id: sheet.nextId }); sheet.appends++;
+      return J(200, {});
+    }
+    if (/spreadsheets\//.test(url)) return J(200, { sheets: [{ properties: { title: "Applications" } }] });
+    return J(404, {});
+  };
+  const logs = []; const ol = console.log, oe = console.error;
+  console.log = (...a) => logs.push(a.join(" ")); console.error = (...a) => logs.push(a.join(" "));
+  try { await run(logs); } finally { console.log = ol; console.error = oe; global.fetch = keep.fetch; process.env = keep.env; }
+}
+const storyEv = (id, extra) => ({ httpMethod: "POST", headers: { host: "crash2claim.com", origin: "https://crash2claim.com", "x-nf-client-connection-ip": "203.0.113.9" },
+  body: JSON.stringify(Object.assign({ applicant_id: id, phone: "(305) 456-1299", email: "synthetic-test+1299@example.com", first_name: "Testfirst", last_name: "Testlast", state: "New York", age_18_confirmation: "Yes", consent_given: "Yes" }, extra || {})) });
+test("story server: storage failure -> 502 (no success), logged without personal data; retry saves once", async () => {
+  const sheet = { rows: [], fail: true, appends: 0, nextId: "APP-retry1" };
+  await storyProd(sheet, async (logs) => {
+    let r = await story.handler(storyEv("APP-retry1"));
+    assert.strictEqual(r.statusCode, 502); assert.strictEqual(JSON.parse(r.body).ok, false);
+    const text = logs.join("\n");
+    assert(/Delivery failed\. applicant_id=APP-retry1/.test(text));
+    assert(!/4561299|456-1299|synthetic-test|Testfirst|Testlast/.test(text), "no personal data in logs");
+    sheet.fail = false;
+    r = await story.handler(storyEv("APP-retry1"));
+    assert.strictEqual(r.statusCode, 200); assert.deepStrictEqual([JSON.parse(r.body).ok, JSON.parse(r.body).duplicate], [true, false]);
+    assert.strictEqual(sheet.appends, 1);
+  });
+});
+test("story server: New York applicant is saved (no editorial state rejection)", async () => {
+  const sheet = { rows: [], fail: false, appends: 0, nextId: "APP-ny" };
+  await storyProd(sheet, async () => {
+    const r = await story.handler(storyEv("APP-ny", { state: "New York" }));
+    assert.strictEqual(JSON.parse(r.body).ok, true); assert.strictEqual(sheet.appends, 1);
+  });
+});
+test("story server: lost-response retry (same reference) is the same application; a new one with the same phone is a duplicate", async () => {
+  const sheet = { rows: [{ phone: "3054561299", email: "synthetic-test+1299@example.com", id: "APP-lost" }], fail: false, appends: 0 };
+  await storyProd(sheet, async () => {
+    let b = JSON.parse((await story.handler(storyEv("APP-lost"))).body);
+    assert.deepStrictEqual([b.ok, b.duplicate, b.alreadySaved], [true, false, true]);
+    b = JSON.parse((await story.handler(storyEv("APP-other"))).body);
+    assert.deepStrictEqual([b.ok, b.duplicate], [true, true]);
+    assert.strictEqual(sheet.appends, 0, "nothing written twice");
+  });
+});
+
 (async () => {
   let failed = 0;
   for (const [name, f] of cases) {

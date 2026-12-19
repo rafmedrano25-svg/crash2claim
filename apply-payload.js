@@ -170,11 +170,19 @@ function storySummary(p) {
  * @param {Object} payload
  * @returns {Promise<{ok: boolean, duplicate?: boolean, usVerificationFailed?: boolean}>}
  */
+// Resolves to ok:true ONLY when the server answered 2xx with ok:true in
+// its body (a saved, duplicate, dry-run or rejected-but-handled
+// application). A network error, a timeout, a 5xx or an unreadable
+// answer is ok:false, so the page never shows a confirmation for an
+// application that wasn't stored.
 function sendApplicationPayload(payload) {
+  var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 30000) : null;
   return fetch(APPLY_CONFIG.WEBHOOK_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+    signal: ctrl ? ctrl.signal : undefined,
   })
     .then(function (res) {
       return res
@@ -183,8 +191,9 @@ function sendApplicationPayload(payload) {
           return {};
         })
         .then(function (body) {
+          if (timer) clearTimeout(timer);
           return {
-            ok: res.ok,
+            ok: res.ok && !!(body && body.ok === true),
             dryRun: !!(body && body.dryRun),
             duplicate: !!(body && body.duplicate),
             usVerificationFailed: !!(body && body.usVerificationFailed),
@@ -193,7 +202,8 @@ function sendApplicationPayload(payload) {
         });
     })
     .catch(function () {
-      return { ok: false, duplicate: false, usVerificationFailed: false };
+      if (timer) clearTimeout(timer);
+      return { ok: false, duplicate: false, usVerificationFailed: false, error: "network" };
     });
 }
 
