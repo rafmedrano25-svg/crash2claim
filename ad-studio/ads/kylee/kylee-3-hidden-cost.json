@@ -4,7 +4,7 @@
  "participant_file": "shorts.json",
  "id": "kylee-3-hidden-cost",
  "_title": "The Hidden Cost of a Scooter Accident",
- "_deliver_as": "Kylee_Short3_Hidden_Cost_Rev2",
+ "_deliver_as": "Kylee_Short3_Hidden_Cost_Rev3",
  "target_duration": [
   25,
   30
@@ -121,18 +121,11 @@
  "cover": {
   "t": 0.9
  },
- "_revision": "Rev 2 (2026-12-19): navy brand outro without CTA, documentary/modern music, no impact or outro hits. Edits unchanged.",
+ "_revision": "Rev 3 (2026-12-19): outro A/B/C test from the supplied designs (design_layers). Music, SFX and edits as Rev 2.",
  "end_card": {
-  "style": "brand_navy",
+  "style": "design_layers",
   "duration": 3.5,
-  "brand_lines": [
-   "Crash2Claim",
-   "Helping you navigate life after a crash",
-   "With REAL people, REAL stories"
-  ],
-  "accent": [
-   "REAL"
-  ]
+  "design": "brand/outros/option4-unified-tagline.png"
  },
  "sfx": {
   "level_db": -13

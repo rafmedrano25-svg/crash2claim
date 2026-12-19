@@ -2,7 +2,7 @@
 for time t (seconds since the card started) and lists its sound cues.
 
 end_card: {
-  "style": "on_footage" | "kinetic" | "minimal_light" | "curtain" | "brand_navy",
+  "style": "on_footage" | "kinetic" | "minimal_light" | "curtain" | "brand_navy" | "design_layers",
   "duration": 5.5,
   "headline": ["EVERY STORY", "DESERVES TO", "BE HEARD."], "accent": ["HEARD."],
   "sub": "...", "button": "REQUEST A CASE EVALUATION", "url": "Crash2Claim.com",
@@ -75,7 +75,7 @@ class EndCard:
             return [(0.0, "whoosh"), (0.22, "thump"), (0.42, "thump"), (0.62, "thump"), (1.45, "click")]
         if s == "minimal_light":
             return [(0.0, "swish"), (1.55, "click")]
-        if s == "brand_navy":
+        if s in ("brand_navy", "design_layers"):
             return [(0.0, "swish")]
         if s == "curtain":
             n = sum(len(x) for x in self.headline)
@@ -223,6 +223,51 @@ class EndCard:
             if p > 0:
                 place(cv, row, C.W / 2, y + (1 - p) * 22, alpha=p)
             y += 92
+        return bg, cv
+
+    # ---- F: a supplied 1080x1920 design, animated layer by layer (2026-12-19) ----------
+    # end_card.design = PNG on a flat background. Its rows split into layers top to bottom:
+    # 1st = logo (fade + rise), 2nd = divider (draws out from the centre), rest = tagline lines
+    # (fade + rise, staggered). Pixels come straight from the design, so type, colour, size and
+    # layout are exactly the supplied artwork.
+    def _design_layers(self, t, under, f):
+        if not hasattr(self, "_dl"):
+            a = np.asarray(Image.open(C.path(self.e["design"])).convert("RGB"))
+            assert a.shape[:2] == (C.H, C.W), "design must be 1080x1920"
+            bgc = a[5, 5].astype(np.float32)
+            ink = (np.abs(a.astype(int) - a[5, 5].astype(int)).sum(2) > 30).any(1)
+            rows = np.where(ink)[0]
+            bands, s0, prev = [], rows[0], rows[0]
+            for r in rows[1:]:
+                if r > prev + 1:
+                    bands.append((s0, prev))
+                    s0 = r
+                prev = r
+            bands.append((s0, prev))
+            layers = []
+            for y0, y1 in bands:
+                y0, y1 = max(0, y0 - 6), min(C.H, y1 + 7)
+                layers.append((Image.fromarray(a[y0:y1]).convert("RGBA"), (y0 + y1) / 2))
+            self._dl = (bgc, layers)
+        bgc, layers = self._dl
+        field = np.empty((C.H, C.W, 3), np.float32)
+        field[:] = bgc
+        k = ease_in_out_cubic(prog(t, 0, 0.4))
+        bg = field if k >= 1 else cv2.GaussianBlur(under, (0, 0), 0.5 + 18 * k) * (1 - k) + field * k
+        cv = Image.new("RGBA", (C.W, C.H), (0, 0, 0, 0))
+        tm = self.e.get("timing", {"logo": 0.45, "divider": 0.85, "lines": 1.2, "stagger": 0.32})
+        for i, (im, cy) in enumerate(layers):
+            if i == 1 and len(layers) > 2:                      # divider: draw out from the centre
+                p = ease_in_out_cubic(prog(t, tm["divider"], 0.5))
+                if p > 0:
+                    w = max(2, int(im.width * p)) // 2 * 2
+                    x0 = (im.width - w) // 2
+                    cv.alpha_composite(im.crop((x0, 0, x0 + w, im.height)), (x0, int(cy - im.height / 2)))
+                continue
+            ts = tm["logo"] if i == 0 else tm["lines"] + (i - 2) * tm["stagger"]
+            p = ease_out_cubic(prog(t, ts, 0.6))
+            if p > 0:
+                place(cv, im, C.W / 2, cy + (1 - p) * 22, alpha=p)
         return bg, cv
 
     # ---- C: premium minimal, the video panel collapses into an orange rule ------------

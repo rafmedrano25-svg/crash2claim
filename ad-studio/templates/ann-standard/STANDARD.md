@@ -237,3 +237,12 @@ still renders exactly as before. Kylee's three Shorts (`ads/kylee/`) use them th
 
 Whether this becomes the default for every new Short is the user's call; until then, the v1 table above
 is the default and these are opt-in overrides.
+
+### Outro test (Kylee Rev 3, 2026-12-19)
+
+End-card style `design_layers` animates a supplied 1080×1920 design PNG (`end_card.design`) layer by
+layer: logo fades and rises in (0.45 s), the divider draws out from the centre (0.85 s), tagline lines
+follow 0.32 s apart (from 1.2 s), on the design's own background colour. 3.5 s total. The pixels come
+from the artwork itself, so type, colour, size and layout match it exactly. Designs under test, in
+`brand/outros/`: Option 1 Clean & Balanced (Kylee 2), Option 2 Premium Documentary (Kylee 1),
+Option 4 Unified Tagline (Kylee 3). The winner becomes the permanent outro once the user picks it.
