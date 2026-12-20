@@ -170,7 +170,7 @@
   // an advertiser. Shared with the Free Case Evaluator results page.
   // Word for word the same as the c2c-inbound-line acknowledgment
   // (netlify/functions/_legal/campaigns.js, lc-call-c2c-v2).
-  var FIRST_PARTY_DISCLOSURE = "Calls connect you to our attorney connection line. Crash2Claim is not a law firm and does not provide legal advice. Calling does not establish an attorney-client relationship.";
+  var FIRST_PARTY_DISCLOSURE = "Calls connect you to our attorney connection line. Crash2Claim is not a law firm and does not provide legal advice. Calling does not establish an attorney-client relationship. Calling does not opt you into marketing calls or texts.";
   var STORY_OPTIONAL = "Legal assistance is optional and unrelated to interview selection or reward eligibility.";
   function firstPartyDisclosure() {
     return "<p>" + esc(FIRST_PARTY_DISCLOSURE) + "</p>";

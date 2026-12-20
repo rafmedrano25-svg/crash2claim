@@ -257,7 +257,7 @@ test("inbound line: central number, first-party disclosure, qualified sources on
   assert.strictEqual(line.consent.required, true);
   assert.strictEqual(line.consent.captureAt, "selection", "captured at the affirmative selection, no checkbox on the call screen");
   assert.strictEqual(line.consent.version, "lc-call-c2c-v2");
-  assert.strictEqual(line.consent.text, "Calls connect you to our attorney connection line. Crash2Claim is not a law firm and does not provide legal advice. Calling does not establish an attorney-client relationship.");
+  assert.strictEqual(line.consent.text, "Calls connect you to our attorney connection line. Crash2Claim is not a law firm and does not provide legal advice. Calling does not establish an attorney-client relationship. Calling does not opt you into marketing calls or texts.");
   assert(!/paid|advertiser|marketing calls or texts.*agree to receive/i.test(line.consent.text));
   assert(read("legal-call.js").indexOf(JSON.stringify(line.consent.text)) !== -1, "call screen disclosure is word for word the recorded acknowledgment");
   const one = { routingEnabled: true, defaultFallback: "resources", campaigns: [line] };

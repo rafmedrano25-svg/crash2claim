@@ -103,8 +103,8 @@ call **(754) 233-0080** (`tel:+17542330080`), Crash2Claim's Google Voice line.
 * **Consent:** since 2026-12-20 the acknowledgment (`lc-call-c2c-v2`,
   `captureAt: "selection"`) is captured at the affirmative selection: the story
   offer card's "Yes" or the evaluator's "Connect with an Attorney" (with
-  `claim-consent-v3` checked), with the text shown there and under the call
-  button, and recorded as `legal_consent_captured` when tapped. No checkbox on
+  `claim-consent-v3` checked), with the text shown there (above the evaluator
+  button) and under the call button, and recorded as `legal_consent_captured` when tapped. No checkbox on
   the call screen. A visitor who reaches the call screen without that selection
   still gets the checkbox. `lc-call-c2c-v1` (its own checkbox) is retired.
 * **Disclosure:** `firstParty: true` makes the page say the call is answered

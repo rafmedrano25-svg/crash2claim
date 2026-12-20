@@ -164,7 +164,7 @@ module.exports = {
         required: true,
         captureAt: "selection",
         version: "lc-call-c2c-v2",
-        text: "Calls connect you to our attorney connection line. Crash2Claim is not a law firm and does not provide legal advice. Calling does not establish an attorney-client relationship.",
+        text: "Calls connect you to our attorney connection line. Crash2Claim is not a law firm and does not provide legal advice. Calling does not establish an attorney-client relationship. Calling does not opt you into marketing calls or texts.",
       },
       fallback: "resources",
       approvals: { advertiserApprovedTrafficModel: true, complianceReviewed: true },
