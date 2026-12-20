@@ -15,8 +15,11 @@
  *                  potential legal candidate (story referrals only)
  *     applicantId: APP-... reference (story referrals), optional
  *     page:        short page name for internal tracking
- *     storyReferral: true adds the "calling is optional and does not
- *                  affect your interview..." statement
+ *     storyReferral: true adds the "Legal assistance is optional and
+ *                  unrelated to interview selection..." statement
+ *     selectionMade: true when the visitor arrived through the
+ *                  affirmative selection that captured the campaign's
+ *                  acknowledgment (no second checkbox)
  *     whenUnavailable: "hide" (default) | "fallback" (show the
  *                  campaign's fallback note/link)
  *     askState:    true = ask for the state if a campaign needs it
@@ -35,8 +38,13 @@
  * scarcity claims.
  *
  * Consent: when the campaign requires it, an UNCHECKED acknowledgment
- * must be checked before the dialer opens. It covers this visitor-
- * initiated call only: not marketing calls, texts or data sharing.
+ * must be checked before the dialer opens, unless the campaign
+ * captures it at the preceding affirmative selection (consent.
+ * captureAt "selection": shown with the offer card's "Yes" / the
+ * evaluator's "Connect with an Attorney" and recorded there) and the
+ * visitor arrived through that selection (opts.selectionMade). It
+ * covers this visitor-initiated call only: not marketing calls, texts
+ * or data sharing.
  * Nothing about the visitor is sent to the advertiser.
  *
  * Tracking: first-party funnel-event only (never Google or Meta):
@@ -160,14 +168,29 @@
 
   // Campaigns with firstParty: true go to Crash2Claim's own line, not
   // an advertiser. Shared with the Free Case Evaluator results page.
+  // Word for word the same as the c2c-inbound-line acknowledgment
+  // (netlify/functions/_legal/campaigns.js, lc-call-c2c-v2).
+  var FIRST_PARTY_DISCLOSURE = "Calls connect you to our attorney connection line. Crash2Claim is not a law firm and does not provide legal advice. Calling does not establish an attorney-client relationship.";
+  var STORY_OPTIONAL = "Legal assistance is optional and unrelated to interview selection or reward eligibility.";
   function firstPartyDisclosure() {
-    return "<p>Your call will be answered by Crash2Claim&rsquo;s attorney connection line, which can help you explore a case review with an independent legal professional. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>";
+    return "<p>" + esc(FIRST_PARTY_DISCLOSURE) + "</p>";
+  }
+
+  // True when the campaign's acknowledgment is captured at the
+  // preceding affirmative selection (the story offer card's "Yes" or
+  // the evaluator's "Connect with an Attorney"), not by a checkbox on
+  // the call screen.
+  function ackAtSelection(c) {
+    return !!(c && c.consent && c.consent.required && c.consent.captureAt === "selection");
   }
 
   function callHtml(c, opts) {
     var num = resolveNumber(c);
     var adv = c.advertiser || {};
-    var consent = c.consent && c.consent.required
+    // No second checkbox when the acknowledgment was already captured
+    // at the selection that led here (opts.selectionMade); otherwise
+    // the campaign's checkbox is still required before dialing.
+    var consent = c.consent && c.consent.required && !(ackAtSelection(c) && opts.selectionMade && (!opts.ackVersion || opts.ackVersion === c.consent.version))
       ? '<label class="lc-consent"><input type="checkbox" id="lcConsent"><span>' + esc(c.consent.text) + "</span></label>" +
         '<p class="lc-err" id="lcConsentErr" role="alert"></p>'
       : "";
@@ -175,7 +198,6 @@
       imageHtml(c) +
       '<h1 class="lc-h" tabindex="-1">Connect With an <span class="lc-hl">Attorney</span></h1>' +
       '<p class="lc-copy">Discuss your accident and explore your options with an independent legal professional.</p>' +
-      '<p class="lc-tap">Tap to call</p>' +
       '<a class="lc-call" id="lcCall" href="tel:' + esc(num.tel) + '" aria-label="Call now: ' + esc(num.display) + '" aria-describedby="lcDisclosure">' + PHONE_ICON +
       '<span class="lc-call-txt"><span class="lc-call-now">Call Now</span><span class="lc-call-num">' + esc(num.display) + "</span></span></a>" +
       (c.availableNow ? '<p class="lc-avail"><span class="lc-dot" aria-hidden="true"></span>Available to take your call</p>' : "") +
@@ -186,8 +208,8 @@
       (c.firstParty ? firstPartyDisclosure()
         : "<p><strong>Advertisement.</strong> Your call will be answered by " + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
           ". Crash2Claim may be paid by this advertiser for calls from this page. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>") +
-      (opts.storyReferral ? "<p><strong>Legal assistance is optional</strong> and unrelated to your Crash2Claim interview selection, publication or reward eligibility.</p>" : "") +
-      (c.firstParty ? "<p>Calling does not sign you up for marketing calls or texts.</p>"
+      (opts.storyReferral ? "<p>" + esc(STORY_OPTIONAL) + "</p>" : "") +
+      (c.firstParty ? ""
         : "<p>We don&rsquo;t send your application or evaluator answers to the advertiser, and calling does not sign you up for marketing calls or texts.</p>") +
       '<p><a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms of Use</a>' + (adv.privacyUrl ? ' &middot; <a href="' + esc(adv.privacyUrl) + '" rel="noopener" target="_blank">' + esc(adv.name) + " privacy policy</a>" : "") + "</p>" +
       "</div>" +
@@ -278,16 +300,23 @@
   function offer(el, opts) {
     if (!el || !LF) return;
     var o = LF.offer, f = opts.funnel === "claim" ? "claim" : "story";
+    // The campaign's acknowledgment, when it is captured here (the
+    // affirmative selection) instead of on the call screen.
+    var camp = opts.route && opts.route.campaign;
+    var ack = ackAtSelection(camp) ? camp.consent : null;
     el.innerHTML =
       '<section class="lo" aria-labelledby="loH">' +
       '<h2 class="lo-h" id="loH">' + esc(o.headline) + "</h2>" +
       '<p class="lo-body">' + esc(o.body) + "</p>" +
       '<button type="button" class="lo-yes" id="loYes">' + PHONE_ICON.replace("lc-phone-ic", "lo-phone-ic").replace(/width="30" height="30"/, 'width="22" height="22"') + "<span>" + esc(o.primary) + "</span></button>" +
       '<button type="button" class="lo-no" id="loNo">' + esc(o.secondary) + "</button>" +
+      (ack ? '<p class="lo-note lo-ack" id="loAck">' + esc(ack.text) + "</p>" : "") +
       '<p class="lo-note">' + esc(o.disclosure[f]) + "</p>" +
       (opts.route ? previewTag(opts.route) : "") +
       "</section>";
     el.hidden = false;
+    // onYes records the acknowledgment (legal_consent_captured) when
+    // C2C_LEGAL_CALL.ackAtSelection(campaign) is true.
     el.querySelector("#loYes").addEventListener("click", function () { if (opts.onYes) opts.onYes(); });
     el.querySelector("#loNo").addEventListener("click", function () {
       el.innerHTML = '<p class="lo-done" tabindex="-1">' + esc(o.declined[f]) + "</p>";
@@ -300,5 +329,5 @@
   // event / number: used by the Claim Calculator results page, which
   // renders its own form and call button but keeps the same routing,
   // first-party events and tracking-number logic.
-  window.C2C_LEGAL_CALL = { mount: mount, offer: offer, route: route, previewTag: previewTag, event: sendEvent, number: resolveNumber, firstPartyDisclosure: firstPartyDisclosure };
+  window.C2C_LEGAL_CALL = { mount: mount, offer: offer, route: route, previewTag: previewTag, event: sendEvent, number: resolveNumber, firstPartyDisclosure: firstPartyDisclosure, ackAtSelection: ackAtSelection };
 })();

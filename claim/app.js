@@ -206,9 +206,15 @@
   }
 
   // Advertiser acknowledgment (only when a campaign requires one),
-  // shown on this page above the button.
+  // shown on this page above the button. None for a campaign whose
+  // acknowledgment is captured by the affirmative selection itself
+  // (the "Connect with an Attorney" button, with the disclosure shown
+  // under it): recorded on submit, see ackAtSelection().
+  function ackAtSelection(cp) {
+    return !!(window.C2C_LEGAL_CALL && window.C2C_LEGAL_CALL.ackAtSelection && window.C2C_LEGAL_CALL.ackAtSelection(cp));
+  }
   function ackHtml(cp) {
-    if (!cp || !cp.consent || !cp.consent.required) return "";
+    if (!cp || !cp.consent || !cp.consent.required || ackAtSelection(cp)) return "";
     return '<label class="cc-consent cr-consent cr-ack"><input type="checkbox" name="ack"' + (S.ack ? " checked" : "") + "><span>" + esc(cp.consent.text) + "</span></label>";
   }
   // Availability + advertiser disclosure under the button.
@@ -223,7 +229,7 @@
     return (cp.availableNow ? '<p class="cr-live"><span class="lc-dot" aria-hidden="true"></span>Available to take your call</p>' : "") +
       '<p class="cr-avail">' + (after ? "Tap to call " : "Calls go to ") + esc(num.display) + (cp.hoursLabel ? " &middot; Hours: " + esc(cp.hoursLabel) : "") + "</p>" +
       (cp.firstParty
-        ? '<div class="cr-adv" id="crAdvDisc">' + window.C2C_LEGAL_CALL.firstPartyDisclosure() + "<p>Calling does not sign you up for marketing calls or texts.</p>"
+        ? '<div class="cr-adv" id="crAdvDisc">' + window.C2C_LEGAL_CALL.firstPartyDisclosure()
         : '<div class="cr-adv" id="crAdvDisc"><p><strong>Advertisement.</strong> Your call will be answered by ' + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
           ". Crash2Claim may be paid by this advertiser for calls from this page. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>" +
           "<p>We don&rsquo;t send your evaluator answers or contact details to the advertiser.</p>") +
@@ -453,7 +459,13 @@
       if (!touchAll(form, ids)) return;
       if (!S.consent) { setFormError("Please check the box to agree before continuing."); return; }
       var cp = campaign();
-      if (cp && cp.consent && cp.consent.required && !S.ack) { setFormError("Please check the acknowledgment for this call before continuing."); return; }
+      if (cp && cp.consent && cp.consent.required && !ackAtSelection(cp) && !S.ack) { setFormError("Please check the acknowledgment for this call before continuing."); return; }
+      // The disclosure under the button is the call acknowledgment for
+      // campaigns that capture it at this selection: record it now.
+      if (ackAtSelection(cp) && !S.ackLogged) {
+        S.ackLogged = true;
+        legalEvent("legal_consent_captured", { campaign_id: cp.id, demo: !!cp.demo, consent_version: cp.consent.version, consent_at: new Date().toISOString() });
+      }
       submit(form);
     });
   }

@@ -112,12 +112,11 @@ function buildApplicationPayload(answers, applicantId, isTest) {
 
     // Application Agreement (editorial consent): the one required
     // checkbox on the consent step, stored with the exact text and
-    // version shown. Reward-campaign applicants see the reward
-    // version (no dollar amount); everyone else the general one.
+    // version shown (the same agreement for every applicant).
     consent_given: !!answers.consent,
     consent_timestamp: answers.consent_timestamp || "",
-    consent_disclosure_shown: answers.incentive_terms_shown ? APPLY_CONFIG.RECRUITMENT_CONSENT : APPLY_CONFIG.RECRUITMENT_CONSENT_GENERAL,
-    consent_disclosure_version: answers.incentive_terms_shown ? APPLY_CONFIG.RECRUITMENT_CONSENT_VERSION : APPLY_CONFIG.RECRUITMENT_CONSENT_GENERAL_VERSION,
+    consent_disclosure_shown: APPLY_CONFIG.RECRUITMENT_CONSENT,
+    consent_disclosure_version: APPLY_CONFIG.RECRUITMENT_CONSENT_VERSION,
     // No attorney-contact consent is ever collected in the application.
     attorney_contact_consent: "No",
 

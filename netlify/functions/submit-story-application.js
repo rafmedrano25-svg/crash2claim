@@ -188,7 +188,7 @@ const COLUMNS = [
   "injured", // "Yes" / "No" / "Not sure"
   "potential_legal_candidate", // "Yes" / "No" — server-computed, internal marketing indicator, NOT a legal determination
   "qualification_version", // rules version used (questionnaire.js VERSION)
-  "personalization_notice_version", // "pn-v1" when the optional-resources notice was shown on the consent step, else ""
+  "personalization_notice_version", // "pn-v2" ("pn-v1" before 2026-12-20) when the optional-resources notice was shown on the consent step, else ""
   // NEW (standardized questionnaire) — appended after
   // personalization_notice_version. has_hired_attorney keeps the
   // chosen answer label; these split it into two separate signals.

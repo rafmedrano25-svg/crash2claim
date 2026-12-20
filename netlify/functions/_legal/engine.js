@@ -91,7 +91,7 @@ function publicView(c) {
     availableNow: c.availabilityConfirmed === true && !!c.hours,
     benefits: c.benefitsVerified === true && Array.isArray(c.benefits) ? c.benefits.slice(0, 4) : [],
     clickoutUrl: c.type === "clickout" ? c.clickoutUrl : "",
-    consent: c.consent && c.consent.required ? { required: true, version: c.consent.version, text: String(c.consent.text || "").replace(/\{advertiser\}/g, name) } : { required: false },
+    consent: c.consent && c.consent.required ? { required: true, version: c.consent.version, text: String(c.consent.text || "").replace(/\{advertiser\}/g, name), captureAt: c.consent.captureAt === "selection" ? "selection" : "call" } : { required: false },
   };
 }
 
