@@ -64,8 +64,12 @@
     // checkbox) wherever the offer may appear. Stored with the
     // application as personalization_notice_version when shown.
     notice: {
-      version: "pn-v1",
-      text: "After you apply, we may use your answers to show you optional resources, such as information about legal assistance. They are separate from your application and never required.",
+      // pn-v2 (2026-12-20) replaces pn-v1 ("After you apply, we may use
+      // your answers to show you optional resources, such as
+      // information about legal assistance. They are separate from your
+      // application and never required.").
+      version: "pn-v2",
+      text: "After submitting, you may be shown optional resources based on your answers. These are separate from your application and never required.",
     },
   };
 

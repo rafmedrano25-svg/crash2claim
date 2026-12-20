@@ -206,8 +206,20 @@
   }
 
   // Advertiser acknowledgment (only when a campaign requires one),
-  // shown on this page above the button.
+  // shown on this page above the button. For a campaign whose
+  // acknowledgment is captured by the affirmative selection itself
+  // (the "Connect with an Attorney" button) there is no checkbox: the
+  // acknowledgment text is shown above the button instead (ackTextHtml)
+  // and recorded on submit, see ackAtSelection().
+  function ackAtSelection(cp) {
+    return !!(window.C2C_LEGAL_CALL && window.C2C_LEGAL_CALL.ackAtSelection && window.C2C_LEGAL_CALL.ackAtSelection(cp));
+  }
+  function ackTextHtml(cp) {
+    if (!ackAtSelection(cp) || !cp.firstParty) return "";
+    return '<div class="cr-adv cr-adv--above" id="crAdvDisc">' + window.C2C_LEGAL_CALL.firstPartyDisclosure() + "</div>";
+  }
   function ackHtml(cp) {
+    if (ackAtSelection(cp)) return ackTextHtml(cp);
     if (!cp || !cp.consent || !cp.consent.required) return "";
     return '<label class="cc-consent cr-consent cr-ack"><input type="checkbox" name="ack"' + (S.ack ? " checked" : "") + "><span>" + esc(cp.consent.text) + "</span></label>";
   }
@@ -222,8 +234,11 @@
     var num = window.C2C_LEGAL_CALL.number(cp);
     return (cp.availableNow ? '<p class="cr-live"><span class="lc-dot" aria-hidden="true"></span>Available to take your call</p>' : "") +
       '<p class="cr-avail">' + (after ? "Tap to call " : "Calls go to ") + esc(num.display) + (cp.hoursLabel ? " &middot; Hours: " + esc(cp.hoursLabel) : "") + "</p>" +
-      (cp.firstParty
-        ? '<div class="cr-adv" id="crAdvDisc">' + window.C2C_LEGAL_CALL.firstPartyDisclosure() + "<p>Calling does not sign you up for marketing calls or texts.</p>"
+      // ackTextHtml() already shows the first-party acknowledgment
+      // above the button.
+      (cp.firstParty && ackTextHtml(cp) ? "<div>"
+        : cp.firstParty
+        ? '<div class="cr-adv" id="crAdvDisc">' + window.C2C_LEGAL_CALL.firstPartyDisclosure()
         : '<div class="cr-adv" id="crAdvDisc"><p><strong>Advertisement.</strong> Your call will be answered by ' + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
           ". Crash2Claim may be paid by this advertiser for calls from this page. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>" +
           "<p>We don&rsquo;t send your evaluator answers or contact details to the advertiser.</p>") +
@@ -254,6 +269,7 @@
       return html + '<div class="cr-done" id="crDone">' +
         '<h2 class="cr-sub">' + (dup ? "We already have your request." : "Your request has been received.") + "</h2>" +
         (dup ? '<p class="cr-avail">We received a request with this phone number recently, so there&rsquo;s no need to send it again.</p>' : "") +
+        ackTextHtml(cp) +
         (cp ? '<a class="cr-cta" id="crDial" href="tel:' + esc(window.C2C_LEGAL_CALL.number(cp).tel) + '" aria-describedby="crAdvDisc">' + RICON.callSolid + "<span>" + CALL_LABEL + "</span></a>" : "") +
         discHtml(cp, true) +
         (r.leadId ? '<p class="cr-ref">Reference: <span class="cr-id">' + esc(r.leadId) + "</span></p>" : "") +
@@ -453,7 +469,13 @@
       if (!touchAll(form, ids)) return;
       if (!S.consent) { setFormError("Please check the box to agree before continuing."); return; }
       var cp = campaign();
-      if (cp && cp.consent && cp.consent.required && !S.ack) { setFormError("Please check the acknowledgment for this call before continuing."); return; }
+      if (cp && cp.consent && cp.consent.required && !ackAtSelection(cp) && !S.ack) { setFormError("Please check the acknowledgment for this call before continuing."); return; }
+      // The disclosure under the button is the call acknowledgment for
+      // campaigns that capture it at this selection: record it now.
+      if (ackAtSelection(cp) && !S.ackLogged) {
+        S.ackLogged = true;
+        legalEvent("legal_consent_captured", { campaign_id: cp.id, demo: !!cp.demo, consent_version: cp.consent.version, consent_at: new Date().toISOString() });
+      }
       submit(form);
     });
   }

@@ -15,7 +15,7 @@
 .lc-h { margin: 4px 0 0; font-size: 27px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; color: #fff; outline: none; }
 .lc-hl { color: var(--coral); }
 .lc-copy { margin: 10px auto 0; max-width: 440px; font-size: 16px; line-height: 1.5; color: #d5dfea; }
-.lc-tap { margin: 18px 0 10px; font-size: 18px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--coral); }
+.lc > .lc-call { margin-top: 18px; }
 
 .lc-call {
   display: flex; align-items: center; justify-content: center; gap: 16px;
@@ -131,7 +131,7 @@
 .lc-page .lc-img { aspect-ratio: 2 / 1; object-position: 50% 30%; }
 .lc-page .lc-h { font-size: 28px; }
 .lc-page .lc-copy { margin-top: 8px; }
-.lc-page .lc-tap { margin: 16px 0 10px; }
+.lc-page .lc > .lc-call { margin-top: 16px; }
 .lc-page .lc-explain { margin-top: 12px; }
 @media (min-width: 640px) {
   .lc-page .lc { padding: 10px 0 24px; }

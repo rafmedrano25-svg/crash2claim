@@ -154,7 +154,7 @@ test("server: previews never write to the recruitment Sheet (no email / intervie
 test("payload: codes stored as the labels the applicant chose; names split; summary filled", () => {
   global.window = undefined;
   const p = payload.buildApplicationPayload(Object.assign(codes({ circumstance: "other", circumstanceDetails: "Hit a deer", camera: "yes" }), {
-    firstName: "Sam", lastName: "Rivera", accidentType: "car", incentive_terms_shown: false, personalization_notice_version: "pn-v1",
+    firstName: "Sam", lastName: "Rivera", accidentType: "car", incentive_terms_shown: false, personalization_notice_version: "pn-v2",
   }), "APP-x", false);
   assert.strictEqual(p.first_name, "Sam");
   assert.strictEqual(p.last_name, "Rivera");
@@ -168,12 +168,13 @@ test("payload: codes stored as the labels the applicant chose; names split; summ
   assert.strictEqual(p.payment_intent, "");
   assert.strictEqual(p.interested_in_attorney, "");
   assert.strictEqual(p.attorney_contact_consent, "No");
-  assert.strictEqual(p.consent_disclosure_version, "v9-general");
-  assert.strictEqual(p.personalization_notice_version, "pn-v1");
+  assert.strictEqual(p.consent_disclosure_version, "v11-terms");
+  assert.strictEqual(p.consent_disclosure_shown, APPLY_CONFIG.RECRUITMENT_CONSENT);
+  assert.strictEqual(p.personalization_notice_version, "pn-v2");
   assert(!("potential_legal_candidate" in p), "classification is server-side only");
   assert.strictEqual(story.computeLegalCandidate(p), true, "the Sheet labels classify like the answers");
   const paid = payload.buildApplicationPayload(Object.assign(codes(), { incentive_terms_shown: true }), "APP-y", false);
-  assert.strictEqual(paid.consent_disclosure_version, "v10-reward");
+  assert.strictEqual(paid.consent_disclosure_version, "v11-terms", "one agreement for organic and reward applicants");
   assert.strictEqual(paid.consent_disclosure_shown, APPLY_CONFIG.RECRUITMENT_CONSENT);
 });
 
@@ -184,8 +185,23 @@ test("no $ amounts anywhere in the story application flow, either version", () =
     assert(!/gift card/i.test(read(f)), f + " mentions a gift card");
   });
   assert(!/\$\s?\d/.test(read("apply.html").replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, "")), "apply.html");
-  assert(/reward/i.test(APPLY_CONFIG.RECRUITMENT_CONSENT), "reward version keeps generic reward-eligibility terms");
-  assert(/not a law firm/.test(APPLY_CONFIG.RECRUITMENT_CONSENT) && /not a law firm/.test(APPLY_CONFIG.RECRUITMENT_CONSENT_GENERAL));
+});
+
+// ---------------- Application Agreement (editorial consent) ----------------
+test("application agreement: one short checkbox label with Terms and Privacy links; no payment, publication or interview terms", () => {
+  assert.strictEqual(APPLY_CONFIG.RECRUITMENT_CONSENT, "I confirm that I am 18 or older, the information I provided is accurate, and I have read and agree to the Terms of Use and acknowledge the Privacy Policy.");
+  assert.strictEqual(APPLY_CONFIG.RECRUITMENT_CONSENT_VERSION, "v11-terms");
+  assert(!("RECRUITMENT_CONSENT_GENERAL" in APPLY_CONFIG), "no second (general/reward) agreement");
+  assert(!/payment|reward|publication|interview|guarantee/i.test(APPLY_CONFIG.RECRUITMENT_CONSENT));
+  const app = read("apply-app.js");
+  const tpl = app.slice(app.indexOf("function agreementLabelHtml"), app.indexOf("function bindConsent"));
+  assert(/href="\/terms"[^>]*>Terms of Use<\/a>/.test(tpl) && /href="\/privacy"[^>]*>Privacy Policy<\/a>/.test(tpl), "Terms and Privacy are links");
+  assert(/<label class="apply-consent-text" for="qConsentAgreement"/.test(tpl), "the agreement is the checkbox label");
+  assert(!/I agree and consent to the above/.test(app), "no separate agreement paragraph + 'agree to the above' checkbox");
+  assert(/type="checkbox" id="qConsentAgreement"/.test(tpl) && !/qConsentAgreement" checked/.test(tpl), "unchecked by default");
+  assert(/>Submit My Application</.test(tpl));
+  assert.strictEqual(LF.notice.text, "After submitting, you may be shown optional resources based on your answers. These are separate from your application and never required.");
+  assert.strictEqual(LF.notice.version, "pn-v2");
 });
 
 // ---------------- offer card + call page copy ----------------
@@ -197,7 +213,8 @@ test("offer card and call page: the approved wording", () => {
   assert.strictEqual(LF.offer.disclosure.story, "This is completely optional and does not affect your interview, publication selection or reward eligibility.");
   const call = read("legal-call.js");
   assert(/Connect With an <span class="lc-hl">Attorney<\/span>/.test(call));
-  assert(/Tap to call/.test(call) && /href="tel:/.test(call));
+  assert(!/Tap to call|lc-tap/i.test(call) && /href="tel:/.test(call), "no TAP TO CALL heading; the button dials");
+  assert(/Call Now/.test(call));
   assert(!/location\.href\s*=\s*["']tel:|setTimeout\([^)]*tel:/.test(call), "never dials automatically");
   assert(LF.callImage && /Illustrative/.test(LF.callImage.caption), "stock image is labeled illustrative");
   assert(fs.existsSync(path.join(__dirname, "..", LF.callImage.src)));
@@ -238,13 +255,18 @@ test("inbound line: central number, first-party disclosure, qualified sources on
   assert.strictEqual(line.phone.display, CAMPAIGNS.inboundLine.display);
   assert.deepStrictEqual(line.acceptedSources.slice().sort(), ["c2c_claim_direct", "c2c_story_referral"]);
   assert.strictEqual(line.consent.required, true);
-  assert(!/paid|advertiser/i.test(line.consent.text) && /Crash2Claim/.test(line.consent.text) && /not agreeing to receive marketing calls or texts/.test(line.consent.text));
+  assert.strictEqual(line.consent.captureAt, "selection", "captured at the affirmative selection, no checkbox on the call screen");
+  assert.strictEqual(line.consent.version, "lc-call-c2c-v2");
+  assert.strictEqual(line.consent.text, "Calls connect you to our attorney connection line. Crash2Claim is not a law firm and does not provide legal advice. Calling does not establish an attorney-client relationship. Calling does not opt you into marketing calls or texts.");
+  assert(!/paid|advertiser|marketing calls or texts.*agree to receive/i.test(line.consent.text));
+  assert(read("legal-call.js").indexOf(JSON.stringify(line.consent.text)) !== -1, "call screen disclosure is word for word the recorded acknowledgment");
   const one = { routingEnabled: true, defaultFallback: "resources", campaigns: [line] };
   const claim = engine.select(one, ctx({ allowDemo: true, source: "c2c_claim_direct", candidate: true }));
   assert.strictEqual(claim.available, true);
   assert.strictEqual(claim.campaign.firstParty, true);
   assert.strictEqual(claim.campaign.phone.tel, "+17542330080");
   assert.strictEqual(claim.campaign.availableNow, false, "no availability indicator");
+  assert.strictEqual(claim.campaign.consent.captureAt, "selection");
   assert.strictEqual(engine.select(one, ctx({ allowDemo: true, candidate: false })).available, false, "story applicant not a candidate");
   assert.strictEqual(engine.select(one, ctx({ allowDemo: true, source: "c2c_organic" })).available, false, "organic");
   assert.strictEqual(engine.select(one, ctx({ allowDemo: true, source: "c2c_claim_direct", candidate: false })).available, false, "evaluator source without a qualified result (/legal-options?from=claim)");
@@ -344,6 +366,14 @@ test("consent record: timestamp, version, verbatim text, source and recipient fr
 });
 
 // ---------------- browser config ----------------
+test("consent record: inbound-line acknowledgment captured at the selection (lc-call-c2c-v2)", () => {
+  const r = funnel.buildRecord({ event: "legal_consent_captured", source: "c2c_story_referral", campaign_id: "c2c-inbound-line", consent_version: "lc-call-c2c-v2", consent_at: "2026-12-20T15:00:00.000Z" }, H).record;
+  assert.strictEqual(r.consent_version, "lc-call-c2c-v2");
+  assert.strictEqual(r.consent_recipient, "crash2claim");
+  assert(/^Calls connect you to our attorney connection line\./.test(r.consent_text));
+  assert.strictEqual(funnel.buildRecord({ event: "legal_consent_captured", campaign_id: "c2c-inbound-line", consent_version: "lc-call-c2c-v1" }, H).error, "consent_version_mismatch");
+});
+
 test("offer + notice: live on crash2claim.com and previews (offerMode live)", () => {
   assert.strictEqual(LF.offerMode, "live");
   assert.strictEqual(LF.offerAllowed("crash2claim.com"), true);

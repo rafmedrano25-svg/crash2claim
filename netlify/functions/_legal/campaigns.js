@@ -69,12 +69,19 @@
  *   caps               { dailyCallClicks: null } enforced only when a
  *                      persistent store exists (see engine.js);
  *                      payable-call caps need advertiser reporting
- *   consent            { required, version, text } an unchecked
- *                      acknowledgment the visitor must check before
- *                      calling. Recorded with timestamp, version,
- *                      source and the authorized recipient
- *                      (advertiser.id). It does NOT authorize
- *                      marketing calls, texts or data sharing.
+ *   consent            { required, version, text, captureAt } the
+ *                      visitor's acknowledgment of this call. Default:
+ *                      an unchecked checkbox on the call screen that
+ *                      must be checked before calling. captureAt
+ *                      "selection": no checkbox on the call screen;
+ *                      the text is shown with the preceding affirmative
+ *                      legal assistance selection and recorded when it
+ *                      is tapped (the call screen still asks for the
+ *                      checkbox if reached without that selection).
+ *                      Recorded with timestamp, version, source and
+ *                      the authorized recipient (advertiser.id). It
+ *                      does NOT authorize marketing calls, texts or
+ *                      data sharing.
  *   fallback           what the page shows when nothing matches:
  *                      "message" (a short note) | "resources" (link
  *                      to the free legal resources page)
@@ -139,10 +146,25 @@ module.exports = {
       benefits: [],
       benefitsVerified: false,
       caps: { dailyCallClicks: null },
+      // Acknowledgment captured at the affirmative legal assistance
+      // selection (captureAt "selection"): shown with the Share Your
+      // Story "Yes, I'd Like to Speak With an Attorney" button and the
+      // Free Case Evaluator's "Connect with an Attorney" button, and
+      // recorded (legal_consent_captured) when it is tapped. The call
+      // screen shows the same words under CALL NOW with no second
+      // checkbox. Must stay word for word the same as
+      // legal-call.js FIRST_PARTY_DISCLOSURE.
+      // lc-call-c2c-v1 (until 2026-12-20, its own checkbox on the call
+      // screen): "I understand that this call connects me with
+      // Crash2Claim's attorney connection line. Crash2Claim is not a
+      // law firm and does not provide legal advice, and calling does not
+      // create an attorney-client relationship. I am not agreeing to
+      // receive marketing calls or texts."
       consent: {
         required: true,
-        version: "lc-call-c2c-v1",
-        text: "I understand that this call connects me with Crash2Claim\u2019s attorney connection line. Crash2Claim is not a law firm and does not provide legal advice, and calling does not create an attorney-client relationship. I am not agreeing to receive marketing calls or texts.",
+        captureAt: "selection",
+        version: "lc-call-c2c-v2",
+        text: "Calls connect you to our attorney connection line. Crash2Claim is not a law firm and does not provide legal advice. Calling does not establish an attorney-client relationship. Calling does not opt you into marketing calls or texts.",
       },
       fallback: "resources",
       approvals: { advertiserApprovedTrafficModel: true, complianceReviewed: true },

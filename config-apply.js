@@ -37,26 +37,24 @@ var APPLY_CONFIG = {
     "You're comfortable sharing your experience in a short recorded interview",
   ],
 
-  // Application Agreement (editorial consent), shown on the consent
-  // step and stored verbatim in consent_disclosure_shown with its
-  // version. It is separate from any commercial / legal-referral
-  // consent, which is only ever asked on the click-to-call page.
+  // Application Agreement (editorial consent): the label of the one
+  // required, unchecked checkbox on the consent step, stored verbatim
+  // (as plain text) in consent_disclosure_shown with its version. The
+  // same agreement for every applicant, organic or reward campaign: it
+  // makes no payment, publication or interview statement (reward
+  // applicants still see the generic reward-eligibility box on the
+  // contact step). "Terms of Use" and "Privacy Policy" are rendered as
+  // links to /terms and /privacy (apply-app.js). It is separate from
+  // any legal assistance acknowledgment, which is only ever asked
+  // after the application is submitted.
   //
-  // Reward-campaign applicants (paid ads) see v10-reward: the general
-  // agreement plus a generic reward-eligibility sentence, with no
-  // dollar amount. It replaces v8 (which named the amount) for new
-  // applications only; it does not change any existing reward
-  // commitment, private fulfillment or agreed compensation.
+  // v11-terms replaces v10-reward and v9-general for new applications
+  // only; it does not change any existing reward commitment, private
+  // fulfillment or agreed compensation.
   RECRUITMENT_CONSENT:
-    "I confirm that I am 18 or older, the information I provided is accurate, and I understand that applying does not guarantee an interview, publication, or a reward. Reward eligibility applies only if Crash2Claim accepts my completed recorded interview for publication, under the program terms provided to selected participants. Crash2Claim is not a law firm and does not provide legal advice.",
+    "I confirm that I am 18 or older, the information I provided is accurate, and I have read and agree to the Terms of Use and acknowledge the Privacy Policy.",
 
-  RECRUITMENT_CONSENT_VERSION: "v10-reward",
-
-  // Everyone else (organic visitors).
-  RECRUITMENT_CONSENT_GENERAL:
-    "I confirm that I am 18 or older, the information I provided is accurate, and I understand that applying does not guarantee an interview, publication, or payment. Crash2Claim is not a law firm and does not provide legal advice.",
-
-  RECRUITMENT_CONSENT_GENERAL_VERSION: "v9-general",
+  RECRUITMENT_CONSENT_VERSION: "v11-terms",
 
   // Four-step "how it works" strip: the editorial process, from
   // application to published story. Rewards are not part of the strip

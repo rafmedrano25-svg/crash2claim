@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="preload" href="/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles-site.css?v=20261217-1">
-<link rel="stylesheet" href="/styles-legal.css?v=20261217-5">
+<link rel="stylesheet" href="/styles-legal.css?v=20261220-1">
 </head>
 <body class="ui-page lc-page" data-page="legal-options">
 <a class="ui-skip" href="#main">Skip to content</a>
@@ -103,8 +103,8 @@
 <script src="/site.js?v=20261219-2"></script>
 <!-- /build:scripts -->
 <script src="/attribution.js?v=20260822-1"></script>
-<script src="/legal-funnel.config.js?v=20261217-5"></script>
-<script src="/legal-call.js?v=20261219-1"></script>
+<script src="/legal-funnel.config.js?v=20261220-1"></script>
+<script src="/legal-call.js?v=20261220-2"></script>
 <script>
 (function () {
   "use strict";
@@ -124,9 +124,11 @@
   if (q.get("preview") === "story" && LF.isPreviewHost(window.location.hostname)) {
     // Preview-only direct link: the call page as a qualified story
     // applicant reaches it (ignored on crash2claim.com).
-    opts = { source: LF.sources.story, state: "FL", candidate: true, applicantId: "", storyReferral: true, declineHref: "/stories" };
+    opts = { source: LF.sources.story, state: "FL", candidate: true, applicantId: "", storyReferral: true, selectionMade: true, declineHref: "/stories" };
   } else if (q.get("from") === "story" && fresh) {
-    opts = { source: LF.sources.story, state: ctx.state, candidate: ctx.candidate === true, token: ctx.token || "", applicantId: ctx.applicant_id, storyReferral: true, declineHref: "/stories" };
+    // selectionMade: the offer card's "Yes" (which showed and recorded
+    // the call acknowledgment) set this context, so no second checkbox.
+    opts = { source: LF.sources.story, state: ctx.state, candidate: ctx.candidate === true, token: ctx.token || "", applicantId: ctx.applicant_id, storyReferral: true, selectionMade: !!ctx.ack, ackVersion: ctx.ack ? ctx.ack.version : "", declineHref: "/stories" };
   } else if (q.get("from") === "claim") {
     opts = { source: LF.sources.claim, state: q.get("state") || "" };
   } else {

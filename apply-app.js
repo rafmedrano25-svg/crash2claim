@@ -16,9 +16,9 @@
  *   with submit. "Question n of 14".
  *
  * No dollar amounts appear anywhere in this flow. Applicants who came
- * from a reward campaign (paid ads) see generic reward-eligibility
- * wording and agree to the reward version of the agreement; nothing
- * else differs.
+ * from a reward campaign (paid ads) see the generic reward-eligibility
+ * box on the contact step; the Application Agreement is the same for
+ * everyone, and nothing else differs.
  *
  * After a successful submission the confirmation screen shows; only
  * potential legal candidates (questionnaire.js) with an active route
@@ -35,8 +35,8 @@
   var Q = window.C2C_Q;
   var LF = window.C2C_LEGAL_FUNNEL;
 
-  // Reward-campaign applicants (paid ads). Decides only which version
-  // of the agreement and the reward-eligibility box they see; it does
+  // Reward-campaign applicants (paid ads). Decides only whether they
+  // see the reward-eligibility box on the contact step; it does
   // not change any question, answer or field. A visit counts as
   // campaign traffic when the entry URL carries ?incentive=1, a paid-ad
   // click ID (fbclid, gclid, ttclid, msclkid), a paid-social
@@ -532,13 +532,20 @@
   function personalizationNoticeShown() {
     return !!(LF && LF.offerAllowed(window.location.hostname));
   }
+  // The agreement is the checkbox's own label, with Terms of Use and
+  // Privacy Policy as links (new tab, so the application isn't lost).
+  // The stored text (consent_disclosure_shown) is the same words
+  // without the links.
+  function agreementLabelHtml() {
+    return Q.esc(APPLY_CONFIG.RECRUITMENT_CONSENT)
+      .replace("Terms of Use", '<a href="/terms" target="_blank" rel="noopener">Terms of Use</a>')
+      .replace("Privacy Policy", '<a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>');
+  }
   function consentTemplate() {
-    var text = rewardApplicant() ? APPLY_CONFIG.RECRUITMENT_CONSENT : APPLY_CONFIG.RECRUITMENT_CONSENT_GENERAL;
     return heading("Almost done &mdash; one final step", "Review the agreement below, then submit your application.") +
-      '<p class="apply-consent-text" data-tf-element-role="consent-language" style="margin:14px 0 0;">' + Q.esc(text) + "</p>" +
       '<div class="apply-consent-row">' +
-      '<input type="checkbox" id="qConsentAgreement" data-tf-element-role="consent-opt-in"' + (STATE.answers.consent === true ? " checked" : "") + ">" +
-      '<label class="apply-consent-text" for="qConsentAgreement">I agree and consent to the above.</label>' +
+      '<input type="checkbox" id="qConsentAgreement" required aria-required="true" data-tf-element-role="consent-opt-in"' + (STATE.answers.consent === true ? " checked" : "") + ">" +
+      '<label class="apply-consent-text" for="qConsentAgreement" data-tf-element-role="consent-language">' + agreementLabelHtml() + "</label>" +
       "</div>" +
       '<p class="q-err" id="qConsentError" role="alert"></p>' +
       (personalizationNoticeShown() ? '<p class="q-notice">' + Q.esc(LF.notice.text) + "</p>" : "") +
@@ -556,7 +563,7 @@
     var errorEl = document.getElementById("qConsentError");
     if (errorEl) errorEl.textContent = "";
     if (!agreementChecked) {
-      if (errorEl) errorEl.textContent = "Please agree and consent to the above to submit your application.";
+      if (errorEl) errorEl.textContent = "Please check the box above to submit your application.";
       return;
     }
     if (STATE.isSubmitting || STATE.hasSubmitted) return;
@@ -689,6 +696,12 @@
           funnel: "story",
           route: route,
           onYes: function () {
+            // The call acknowledgment shown on the card is captured by
+            // this affirmative selection (no second checkbox on the
+            // call screen) for campaigns that ask for it here.
+            if (window.C2C_LEGAL_CALL.ackAtSelection(c)) {
+              sendEvent("legal_consent_captured", { campaign_id: c.id, demo: !!c.demo, consent_version: c.consent.version, consent_at: new Date().toISOString() });
+            }
             sendEvent("legal_offer_selected", { campaign_id: c.id, demo: !!c.demo });
             // Context for the call page, kept in this tab only (never in
             // the URL): source, the application reference and the state
@@ -696,6 +709,8 @@
             try {
               sessionStorage.setItem(LF.contextKey, JSON.stringify({
                 source: LF.sources.story, applicant_id: STATE.applicantId, state: STATE.answers.state, candidate: true, token: STATE.legalToken || "", at: Date.now(),
+                // The acknowledgment was captured by this selection.
+                ack: window.C2C_LEGAL_CALL.ackAtSelection(c) ? { campaign_id: c.id, version: c.consent.version } : null,
               }));
             } catch (e) {}
             window.location.href = LF.legalPagePath + "?from=story";

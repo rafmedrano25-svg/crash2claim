@@ -39,8 +39,12 @@ no call until a campaign is live). Tier 3 gets Explore Legal Resources with no r
 1. The confirmation shows first ("Application Submitted!").
 2. Only potential legal candidates, where `offerMode` allows it, with an active route, also see
    the card "Would you like to explore legal resources?". Nothing happens automatically.
-3. "Yes, I'd Like to Speak With an Attorney" opens `/legal-options` ("Connect With an
-   Attorney"). The visitor must check the acknowledgment and tap the call button to dial.
+3. The card shows the call acknowledgment ("Calls connect you to our attorney connection
+   line. ...") with the buttons. "Yes, I'd Like to Speak With an Attorney" records it
+   (`legal_consent_captured`, `lc-call-c2c-v2`) and opens `/legal-options` ("Connect With an
+   Attorney"), where the visitor taps CALL NOW to dial: no second checkbox, no "Tap to call"
+   heading. The call page repeats the acknowledgment under the button, plus "Legal assistance
+   is optional and unrelated to interview selection or reward eligibility." for story visitors.
 4. "No Thanks" shows a short note; the application, interview and reward eligibility are
    unaffected.
 
@@ -96,9 +100,13 @@ call **(754) 233-0080** (`tel:+17542330080`), Crash2Claim's Google Voice line.
   only qualified evaluator results and story applicants classified as potential
   legal candidates. Not organic visitors, not a bare `/legal-options?from=claim`,
   and not the Repair Calculator (unchanged).
-* **Consent:** the existing unchecked acknowledgment is still required before
-  the dialer opens (`lc-call-c2c-v1`, naming Crash2Claim's line). The evaluator
-  still records the inquiry and `claim-consent-v3` first.
+* **Consent:** since 2026-12-20 the acknowledgment (`lc-call-c2c-v2`,
+  `captureAt: "selection"`) is captured at the affirmative selection: the story
+  offer card's "Yes" or the evaluator's "Connect with an Attorney" (with
+  `claim-consent-v3` checked), with the text shown there (above the evaluator
+  button) and under the call button, and recorded as `legal_consent_captured` when tapped. No checkbox on
+  the call screen. A visitor who reaches the call screen without that selection
+  still gets the checkbox. `lc-call-c2c-v1` (its own checkbox) is retired.
 * **Disclosure:** `firstParty: true` makes the page say the call is answered
   by Crash2Claim's attorney connection line, with no "Advertisement" or
   "paid by this advertiser" wording. No hours and no "available" indicator
@@ -190,8 +198,13 @@ qualification_version, personalization_notice_version`.)
 `has_hired_attorney` holds the attorney card label. `attorney_status` is unrepresented /
 represented / settled; `attorney_search_intent` is looking / not_searching / switching / none.
 `payment_intent` stays blank (the opening reward question was removed).
-`consent_disclosure_version` is `v10-reward` for reward-campaign (paid) applicants: the general
-agreement plus generic reward-eligibility wording, no dollar amount. Organic: `v9-general`.
+`consent_disclosure_version` is `v11-terms` for every applicant since 2026-12-20: one unchecked
+checkbox, "I confirm that I am 18 or older, the information I provided is accurate, and I have
+read and agree to the Terms of Use and acknowledge the Privacy Policy." (Terms and Privacy are
+links). Earlier rows: `v10-reward` (reward-campaign applicants) and `v9-general` (organic).
+`personalization_notice_version` is `pn-v2` ("After submitting, you may be shown optional
+resources based on your answers. These are separate from your application and never
+required."); earlier rows `pn-v1`.
 
 ## Claim Calculator records sheet
 
