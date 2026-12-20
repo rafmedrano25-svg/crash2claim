@@ -609,7 +609,7 @@ button, input, select { font: inherit; color: inherit; }
   text-align: center;
 }
 .ui-cta h2 { font-size: 24px; font-weight: 600; }
-.ui-cta p { margin: 8px 0 20px; color: var(--muted); }
+.ui-cta p { max-width: 40em; margin: 8px auto 20px; color: var(--muted); }
 
 /* ---------------------------------------------------------------
    Footer

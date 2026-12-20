@@ -17,8 +17,8 @@ var APPLY_CONFIG = {
 
   // Reward eligibility steps, shown in the application flow's
   // "Reward eligibility" box (apply-app.js) for applicants who arrived
-  // from a reward campaign; the landing page's "Reward eligibility"
-  // card lists the same steps. No dollar amounts appear anywhere in
+  // from a reward campaign; the landing page's "Publication &
+  // Participation" card lists the same steps. No dollar amounts appear anywhere in
   // the application flow: the actual reward terms are unchanged and
   // are communicated privately to selected participants. Paid ads
   // promising a specific reward must match the program's real terms.
@@ -58,15 +58,15 @@ var APPLY_CONFIG = {
 
   RECRUITMENT_CONSENT_GENERAL_VERSION: "v9-general",
 
-  // Four-step "how it works" strip. Keeps "Verify" (the pre-screen step
-  // still exists in the process). The final step reads "Publish &
-  // Reward" (was "Review / Get Paid") so the strip signals that the
-  // reward follows publication, not submission. Display copy only.
+  // Four-step "how it works" strip: the editorial process, from
+  // application to published story. Rewards are not part of the strip
+  // (see the "Publication & Participation" card on /apply for the
+  // terms). Display copy only.
   HOW_IT_WORKS: [
     { num: "1", label: "Apply" },
-    { num: "2", label: "Verify" },
+    { num: "2", label: "Get Selected" },
     { num: "3", label: "Interview" },
-    { num: "4", label: "Publish & Reward" },
+    { num: "4", label: "Publish" },
   ],
 
   // "Real Stories" / participant testimonial section — INTENTIONALLY

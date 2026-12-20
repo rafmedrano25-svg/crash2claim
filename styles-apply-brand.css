@@ -366,7 +366,7 @@ body.app-mode .apply-header-link { display: none; }
     background-size: 72px 5px;
   }
   .apply-hero-panel .apply-hero-headline { font-size: clamp(50px, 4.9vw, 72px); line-height: 0.98; }
-  .apply-hero-panel .apply-hero-sub { font-size: clamp(17px, 1.45vw, 21px); margin-top: 18px; }
+  .apply-hero-panel .apply-hero-sub { font-size: clamp(17px, 1.45vw, 21px); margin-top: 18px; max-width: 27em; }
   .apply-hero-panel .apply-hero-cta { margin-top: 26px; }
   .apply-hero-panel .apply-hero-disclaimer { font-size: 13px; margin-top: 18px; max-width: 30em; }
   .apply-hero-panel .apply-hero-terms { font-size: 13px; }
