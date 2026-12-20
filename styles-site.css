@@ -1012,34 +1012,39 @@ button, input, select { font: inherit; color: inherit; }
   color: rgba(255, 255, 255, 0.92);
 }
 .ui-footer-linkbtn:hover { color: var(--white); text-decoration: underline; }
+/* Small floating box, bottom-left (not a full-width banner). */
 .c2c-consent {
-  position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 1000;
-  max-width: 760px; margin: 0 auto;
+  position: fixed; left: 16px; bottom: 16px; z-index: 1000;
+  width: calc(100% - 32px); max-width: 380px;
   background: var(--white); color: var(--ink);
-  border: 1px solid #d5dce3; border-radius: var(--radius);
-  box-shadow: 0 10px 30px rgba(15, 37, 64, 0.18);
+  border: 1px solid #e1e6ec; border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(15, 37, 64, 0.16);
   font-family: var(--font);
 }
-.c2c-consent-inner { display: flex; align-items: center; gap: 20px; padding: 16px 18px; }
-.c2c-consent-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); }
-.c2c-consent-text strong { color: var(--ink); }
-.c2c-consent-text a { color: var(--ink); font-weight: 600; }
-.c2c-consent-text p { margin: 0 0 6px; }
-.c2c-consent-opt { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; cursor: pointer; }
-.c2c-consent-opt input { margin-top: 3px; flex-shrink: 0; width: 16px; height: 16px; accent-color: var(--ink); }
-.c2c-consent-actions { display: flex; gap: 10px; flex-shrink: 0; }
+.c2c-consent-inner { padding: 14px 16px; }
+.c2c-consent-title { margin: 0 0 4px; font-size: 14px; font-weight: 700; line-height: 1.3; color: var(--navy); }
+.c2c-consent-text { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text); }
+.c2c-consent-text a { color: var(--navy); font-weight: 600; }
+.c2c-consent-opts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; }
+.c2c-consent-opt { display: flex; gap: 7px; align-items: center; font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.c2c-consent-opt input { margin: 0; flex-shrink: 0; width: 16px; height: 16px; accent-color: var(--navy); }
+.c2c-consent-note { margin: 6px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.c2c-consent-actions { display: flex; gap: 8px; margin-top: 12px; }
 .c2c-consent-btn {
-  min-height: 44px; min-width: 104px; padding: 10px 16px;
+  flex: 1; min-width: 0; min-height: 36px; padding: 7px 8px;
   border: 1px solid var(--navy); border-radius: var(--radius-sm);
   background: var(--navy); color: var(--white);
-  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap; cursor: pointer;
 }
 .c2c-consent-btn:hover { background: #1b3a5e; }
+.c2c-consent-btn--alt { background: var(--white); color: var(--navy); }
+.c2c-consent-btn--alt:hover { background: #eef2f6; }
 .c2c-consent-btn:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
 @media (max-width: 640px) {
-  .c2c-consent { left: 8px; right: 8px; bottom: 8px; }
-  .c2c-consent-inner { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; }
-  .c2c-consent-actions .c2c-consent-btn { flex: 1; min-width: 0; padding: 10px 6px; font-size: 14px; white-space: nowrap; }
+  .c2c-consent { left: 8px; bottom: 8px; width: calc(100% - 16px); }
+  .c2c-consent-inner { padding: 12px 14px; }
+  .c2c-consent-actions { margin-top: 10px; gap: 6px; }
+  .c2c-consent-btn { min-height: 38px; padding: 7px 4px; }
 }
 
 /* ---------- Free Case Evaluator promo card (homepage, story pages) ----------

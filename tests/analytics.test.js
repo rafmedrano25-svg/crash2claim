@@ -228,10 +228,12 @@ t("application events: no answers, only accepted new applications count", () => 
   assert(/result\.ok && !STATE\.isDuplicate && !STATE\.usVerificationFailed && !isTestMode/.test(s));
 });
 
-t("banner: separate analytics and marketing choices, both unchecked; decline / save / accept all", () => {
+t("banner: separate Analytics and Ad measurement (marketing) choices, both unchecked; decline / save / accept all", () => {
   const h = browser().banner().innerHTML;
   assert(/data-consent-type="analytics">/.test(h) && /data-consent-type="marketing">/.test(h), "both unchecked by default");
-  assert(/Meta Pixel/.test(h) && /data-consent="denied"/.test(h) && /data-consent="save"/.test(h) && /data-consent="granted"/.test(h));
+  assert(/data-consent="denied">Decline all</.test(h) && /data-consent="save">Save choices</.test(h) && /data-consent="granted">Accept all</.test(h));
+  assert(/Cookie preferences/.test(h) && /<span>Analytics<\/span>/.test(h) && /<span>Ad measurement<\/span>/.test(h) && /href="\/privacy#cookies"/.test(h), "copy and labels");
+  assert(!/Google|Tag Manager|Meta|Pixel|Facebook|Instagram|Marketing/.test(h.replace(/data-consent-type="marketing"/g, "")), "no vendor names or Marketing label in the banner");
   const g = browser({ storage: consent("granted", "granted") });
   assert(!g.banner(), "decided: no banner");
   g.win.C2C_ANALYTICS.openConsent();

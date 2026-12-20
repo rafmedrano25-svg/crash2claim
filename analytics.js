@@ -339,18 +339,23 @@
     var g = gpc();
     banner = document.createElement("section");
     banner.className = "c2c-consent";
-    banner.setAttribute("aria-label", "Cookie choices");
+    banner.setAttribute("aria-labelledby", "c2cConsentTitle");
+    // Visible labels: "Analytics" and "Ad measurement". The second one is
+    // the marketing choice (data-consent-type="marketing", stored as
+    // `marketing`); only the label changed. Vendor details live in the
+    // Privacy Policy, not here.
     banner.innerHTML =
       '<div class="c2c-consent-inner">' +
-      '<div class="c2c-consent-text"><p><strong>Cookie choices.</strong> Both are optional and off unless you turn them on. We never send your name, contact details or form answers, and neither is used on our application, case evaluation or legal options pages. ' +
-      '<a href="/privacy#cookies">Privacy Policy</a></p>' +
-      '<label class="c2c-consent-opt"><input type="checkbox" data-consent-type="analytics"' + (c.analytics === "granted" ? " checked" : "") + '> <span><strong>Analytics:</strong> Google Analytics, through Google Tag Manager, shows which pages and tools people use.</span></label>' +
-      '<label class="c2c-consent-opt"><input type="checkbox" data-consent-type="marketing"' + (!g && c.marketing === "granted" ? " checked" : "") + (g ? " disabled" : "") + '> <span><strong>Marketing:</strong> the Meta Pixel measures visits from our ads on Facebook and Instagram.' +
-      (g ? " Off because your browser sends a Global Privacy Control signal." : "") + "</span></label>" +
+      '<p class="c2c-consent-title" id="c2cConsentTitle">Cookie preferences</p>' +
+      '<p class="c2c-consent-text">We use optional cookies to understand site usage and measure ad performance. <a href="/privacy#cookies">Privacy Policy</a>.</p>' +
+      '<div class="c2c-consent-opts">' +
+      '<label class="c2c-consent-opt"><input type="checkbox" data-consent-type="analytics"' + (c.analytics === "granted" ? " checked" : "") + '> <span>Analytics</span></label>' +
+      '<label class="c2c-consent-opt"><input type="checkbox" data-consent-type="marketing"' + (!g && c.marketing === "granted" ? " checked" : "") + (g ? " disabled" : "") + '> <span>Ad measurement</span></label>' +
       "</div>" +
+      (g ? '<p class="c2c-consent-note">Ad measurement is off because your browser sends a Global Privacy Control signal.</p>' : "") +
       '<div class="c2c-consent-actions">' +
       '<button type="button" class="c2c-consent-btn" data-consent="denied">Decline all</button>' +
-      '<button type="button" class="c2c-consent-btn" data-consent="save">Save choices</button>' +
+      '<button type="button" class="c2c-consent-btn c2c-consent-btn--alt" data-consent="save">Save choices</button>' +
       '<button type="button" class="c2c-consent-btn" data-consent="granted">Accept all</button>' +
       "</div></div>";
     banner.addEventListener("click", function (e) {
