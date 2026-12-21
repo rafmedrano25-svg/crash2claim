@@ -8,6 +8,20 @@
  *
  * "legal_payable_call_confirmed" is reserved for advertiser call
  * reporting (not connected yet) and is refused from the browser.
+ *
+ * Join keys (no personal data): session_id is the visit's first-party
+ * UUID (attribution.js getSessionId()); applicant_id is the lead ID of
+ * either funnel (Share Your Story "APP-...", Free Case Evaluator
+ * "C2C-MVA-..."); click_id is a UUID made for each call-button tap,
+ * kept for matching a future call-tracking record (Retreaver) to the
+ * tap. With the utm_* / sub1-sub5 values they tie a call back to the
+ * campaign, ad set, ad and lead.
+ *
+ * Funnel steps (evaluator_* and story_* events) carry only the step
+ * number, the question's ID (never the answer) and, for a submission,
+ * its outcome. No qualification result or tier is recorded here (the
+ * lead rows hold that). Step events can go to their own Sheet
+ * (FUNNEL_STEPS_SHEET_ID), see _legal/records.js.
  * -----------------------------------------------------------------
  */
 "use strict";
@@ -27,9 +41,24 @@ const EVENTS = [
   "legal_call_initiated",
   "legal_call_declined",
   "legal_clickout_initiated",
+  // First-party funnel measurement (never sent to Google or Meta)
+  "evaluator_page_viewed",
+  "evaluator_started",
+  "evaluator_step_completed",
+  "evaluator_completed",
+  "evaluator_submit_result",
+  "story_page_viewed",
+  "story_step_completed",
 ];
+// Question / screen IDs a step event may name (the IDs, never answers).
+const STEP_IDS = ["begin", "accidentType", "name", "dob", "state", "accidentAge", "claimStatus", "circumstance", "fault", "injured", "treatment", "attorney", "camera", "contact", "consent"];
+// Outcomes of a submission attempt (evaluator_submit_result).
+const RESULTS = ["accepted", "duplicate", "validation", "consent_required", "rate_limited", "collection_disabled", "error", "network"];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Lead IDs of both funnels: Share Your Story and Free Case Evaluator.
+const LEAD_ID_RE = /^(APP-[A-Za-z0-9-]{6,60}|C2C-MVA-[0-9A-F]{8}-[0-9A-F]{8})$/;
 const SOURCES = ["c2c_story_referral", "c2c_claim_direct", "c2c_organic"];
-const ATTR = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "subid", "subid2", "gclid", "fbclid", "msclkid", "ttclid"];
+const ATTR = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "subid", "subid2", "gclid", "fbclid", "msclkid", "ttclid", "sub1", "sub2", "sub3", "sub4", "sub5"];
 const limited = http.limiter(60, 60000);
 
 function buildRecord(body, headers, now) {
@@ -44,14 +73,22 @@ function buildRecord(body, headers, now) {
     host: http.host(headers),
     page: s(body.page, 40).replace(/[^a-z0-9/_-]/gi, ""),
     source: SOURCES.indexOf(body.source) !== -1 ? body.source : "",
-    // Pseudonymous application reference (APP-<uuid>), never a name.
-    applicant_id: /^APP-[A-Za-z0-9-]{6,60}$/.test(body.applicant_id || "") ? body.applicant_id : "",
+    // Pseudonymous lead reference (APP-... or C2C-MVA-...), never a name.
+    applicant_id: LEAD_ID_RE.test(body.applicant_id || "") ? body.applicant_id : "",
+    session_id: UUID_RE.test(body.session_id || "") ? String(body.session_id).toLowerCase() : "",
+    click_id: event === "legal_call_initiated" && UUID_RE.test(body.click_id || "") ? String(body.click_id).toLowerCase() : "",
+    step: Number.isInteger(body.step) && body.step >= 0 && body.step <= 30 ? String(body.step) : "",
+    step_id: STEP_IDS.indexOf(body.step_id) !== -1 ? body.step_id : "",
+    result: event === "evaluator_submit_result" && RESULTS.indexOf(body.result) !== -1 ? body.result : "",
     campaign_id: s(body.campaign_id, 60).replace(/[^a-z0-9_-]/gi, ""),
     advertiser_id: "",
     referrer_host: s(body.referrer_host, 100).replace(/[^a-z0-9.-]/gi, ""),
   };
   const attr = body.attribution && typeof body.attribution === "object" ? body.attribution : {};
-  ATTR.forEach((k) => { rec[k] = s(attr[k], 200); });
+  ATTR.forEach((k) => { rec[k] = /@/.test(String(attr[k] || "")) ? "" : s(attr[k], 200); });
+  // Entry page of the ad click: a site path only (no query, no #).
+  const lp = s(attr.landing_page, 120);
+  rec.landing_page = /^\/[a-z0-9/_.-]{0,119}$/i.test(lp) ? lp : "";
 
   // Campaign facts come from the server config, never the browser.
   const camp = (CAMPAIGNS.campaigns || []).filter((c) => c.id === rec.campaign_id)[0];
@@ -87,3 +124,5 @@ exports.handler = async function (event) {
 
 exports.buildRecord = buildRecord;
 exports.EVENTS = EVENTS;
+exports.STEP_IDS = STEP_IDS;
+exports.RESULTS = RESULTS;

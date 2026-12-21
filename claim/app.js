@@ -18,7 +18,15 @@
  *   claim_lead_submitted, claim_lead_accepted,
  *   claim_lead_rejected {reason}
  * Names, contact details and answers (fault, treatment, ...) are
- * never sent to analytics.
+ * never sent to analytics. (analytics.js drops every claim_* event.)
+ *
+ * First-party funnel measurement (funnel-event only, never Google or
+ * Meta; question IDs and step numbers, never answers, no tier):
+ *   evaluator_page_viewed, evaluator_started,
+ *   evaluator_step_completed {step, step_id}, evaluator_completed,
+ *   evaluator_submit_result {result}
+ * Each carries the visit's session_id and the ad click's utm_* /
+ * sub1-sub5 values (legal-call.js sendEvent).
  * -----------------------------------------------------------------
  */
 (function () {
@@ -76,14 +84,21 @@
     CFG.extraAttributionKeys.forEach(function (k) { var v = params.get(k); if (v) stored[k] = v.slice(0, 200); });
     try { sessionStorage.setItem(ATTR_KEY, JSON.stringify(stored)); } catch (e) {}
   }
+  // attribution.js (on every page) now captures every key, including
+  // sub1-sub5, campaign_id and source_id, as one set per ad click. The
+  // older evaluator-only store fills in a key only when attribution.js
+  // has none (a visit that began before this change), so values from
+  // two different clicks are never mixed.
   function attribution() {
     var a = {};
     try { if (typeof getAttribution === "function") a = getAttribution() || {}; } catch (e) {}
-    try { var x = JSON.parse(sessionStorage.getItem(ATTR_KEY) || "{}"); Object.keys(x).forEach(function (k) { a[k] = x[k]; }); } catch (e) {}
+    if (!Object.keys(a).length) {
+      try { var x = JSON.parse(sessionStorage.getItem(ATTR_KEY) || "{}"); Object.keys(x).forEach(function (k) { if (!a[k]) a[k] = x[k]; }); } catch (e) {}
+    }
     return a;
   }
-  try { if (typeof captureAttribution === "function") captureAttribution(); } catch (e) {}
-  captureExtra();
+  function sessionId() { try { return typeof getSessionId === "function" ? getSessionId() : ""; } catch (e) { return ""; } }
+  try { if (typeof captureAttribution === "function") captureAttribution(); else captureExtra(); } catch (e) {}
   var isTest = /[?&]test=1\b/.test(window.location.search);
 
   // ---------------------------------------------------------------
@@ -352,7 +367,7 @@
   }
   // Opens the dialer (never for a preview sample campaign).
   function dial(cp) {
-    legalEvent("legal_call_initiated", { campaign_id: cp.id, demo: !!cp.demo });
+    legalEvent("legal_call_initiated", { campaign_id: cp.id, demo: !!cp.demo, click_id: window.C2C_LEGAL_CALL.uuid() });
     if (cp.demo) {
       var d = root.querySelector("#crDemo");
       if (d) d.textContent = "Preview only: no call placed. On the live site this opens the phone dialer.";
@@ -397,14 +412,19 @@
   // ---------------------------------------------------------------
   // Steps
   // ---------------------------------------------------------------
+  // First-party funnel events: each step once per run (Back + forward
+  // again doesn't count twice), so step counts give drop-off directly.
+  var stepsSent = {};
   function completed(screen, stepId) {
     track("claim_step_completed", { step: stepOf(screen), step_id: stepId });
+    if (!stepsSent[stepId]) { stepsSent[stepId] = true; legalEvent("evaluator_step_completed", { step: stepOf(screen), step_id: stepId }); }
   }
 
   function answered(i) {
     completed(CORE[i].id, CORE[i].id);
     if (i + 1 < CORE.length) { go(CORE[i + 1].id, "fwd", { push: true }); return; }
     track("claim_questionnaire_completed", { steps: CORE.length });
+    legalEvent("evaluator_completed", {});
     if (!S.submissionId) S.submissionId = uuid();
     go("results", "fwd", { push: true });
     // The contact form is on the results page for tiers 1-2 only (no
@@ -476,6 +496,10 @@
         S.ackLogged = true;
         legalEvent("legal_consent_captured", { campaign_id: cp.id, demo: !!cp.demo, consent_version: cp.consent.version, consent_at: new Date().toISOString() });
       }
+      // "Connect with an Attorney" with a call campaign shown is this
+      // funnel's attorney connection selection (same event name as
+      // Share Your Story's offer card), once per run.
+      if (cp && !S.selectionLogged) { S.selectionLogged = true; legalEvent("legal_offer_selected", { campaign_id: cp.id, demo: !!cp.demo }); }
       submit(form);
     });
   }
@@ -497,6 +521,7 @@
     var version = CONSENT.current;
     var body = {
       submissionId: S.submissionId,
+      sessionId: sessionId(),
       answers: S.answers,
       contact: { firstName: S.answers.firstName || "", lastName: S.answers.lastName || "", phone: phoneDigits(S.contact.phone), email: S.contact.email.trim() },
       consent: { agreed: true, version: version, text: CONSENT.text(version), checkedAt: S.consentAt },
@@ -519,6 +544,7 @@
         S.result = d;
         if (d.status === "accepted") track("claim_lead_accepted", {});
         else track("claim_lead_rejected", { reason: "duplicate" });
+        legalEvent("evaluator_submit_result", { result: d.status });
         // Same page: the form becomes the confirmation. With a live
         // campaign the dialer opens now (contact details and consent
         // are recorded first); the button stays as a fallback.
@@ -529,6 +555,7 @@
       }
       var reason = d.status === "collection_disabled" ? "collection_disabled" : res.http === 429 ? "rate_limited" : d.error ? "validation" : "error";
       track("claim_lead_rejected", { reason: reason });
+      legalEvent("evaluator_submit_result", { result: d.error === "consent_required" ? "consent_required" : reason });
       render(null, false);
       setFormError(reason === "collection_disabled"
         ? "We can’t accept requests online just yet. Please check back soon."
@@ -538,6 +565,7 @@
             ? "The consent wording has changed. Please refresh the page and try again."
             : d.error ? "Please check your details and try again." : "Something went wrong. Please try again.");
     }).catch(function () {
+      legalEvent("evaluator_submit_result", { result: "network" });
       S.sending = false;
       render(null, false);
       setFormError("We couldn’t send your request. Please check your connection and try again.");
@@ -575,7 +603,9 @@
       start.addEventListener("click", function () {
         S = freshState();
         S.startedAt = Date.now();
+        stepsSent = {};
         track("claim_calculator_start", {});
+        legalEvent("evaluator_started", {});
         go("begin", "fwd", { push: true });
       });
     }
@@ -589,6 +619,9 @@
 
   bind();
   startTally();
+  // Landing view of the evaluator (no GTM here, so this is the only
+  // count of visitors who reached it). Not on preview sample links.
+  if (!new URLSearchParams(window.location.search).get("preview")) legalEvent("evaluator_page_viewed", {});
 
   // ---------------------------------------------------------------
   // Landing: animated example counter. Counts up through a few EXAMPLE

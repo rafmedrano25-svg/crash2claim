@@ -195,7 +195,28 @@ const COLUMNS = [
   "attorney_status", // "unrepresented" / "represented" / "settled" — server-derived
   "attorney_search_intent", // "looking" / "not_searching" / "switching" / "none" — server-derived
   "commercial_eligibility", // hot_lead_approved_state / hot_lead_outside_approved_states / hot_lead_state_config_unavailable / not_hot_lead — server-derived (_legal/eligibility.js, LEGAL_ALLOWED_STATES); internal routing indicator only
+  // NEW (2026-12-21, paid-traffic attribution) — appended at the very end.
+  // Filled in automatically on an existing Sheet by the header repair.
+  "sub1", // Meta campaign ID
+  "sub2", // Meta ad set ID
+  "sub3", // Meta ad ID
+  "sub4", // Meta placement
+  "sub5", // Meta site source name
+  "landing_page", // path the ad click arrived on (no query string)
+  "session_id", // the visit's first-party UUID (attribution.js): joins funnel events and future call records
 ];
+
+// The appended attribution columns: plain values only, length-capped,
+// never an email address; session_id must be a UUID and landing_page a
+// site path, otherwise blank.
+const ATTR_EXTRA = { sub1: 1, sub2: 1, sub3: 1, sub4: 1, sub5: 1 };
+function cleanExtra(key, value) {
+  var v = typeof value === "string" ? value.trim() : "";
+  if (key === "session_id") return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? v.toLowerCase() : "";
+  if (key === "landing_page") return /^\/[a-z0-9/_.-]{0,119}$/i.test(v) ? v : "";
+  v = v.slice(0, 200);
+  return v.indexOf("@") === -1 ? v : "";
+}
 
 // Deploy previews and local servers never write to the recruitment
 // Sheet (so a test can never start the email / interview automation
@@ -1141,6 +1162,7 @@ function buildRow(applicant, serverSubmissionId, serverReceivedAt) {
     if (key === "attorney_status") return Q.representation(applicant.has_hired_attorney);
     if (key === "attorney_search_intent") return Q.searchIntent(applicant.has_hired_attorney);
     if (key === "commercial_eligibility") return elig.leadCategory(computeLegalCandidate(applicant), applicant.state);
+    if (ATTR_EXTRA[key] || key === "session_id" || key === "landing_page") return cleanExtra(key, applicant[key]);
     var value = applicant[key];
     if (Array.isArray(value)) return value.join(", ");
     if (value === undefined || value === null) return "";

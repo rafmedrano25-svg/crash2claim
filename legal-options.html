@@ -98,13 +98,13 @@
 
 <!-- Events never go to GTM/GA/Meta here: this is an intake page (site.config.js analytics.intakePaths). -->
 <!-- build:scripts -->
-<script src="/site.config.js?v=20261219-2"></script>
-<script src="/analytics.js?v=20261219-2"></script>
-<script src="/site.js?v=20261219-2"></script>
+<script src="/site.config.js?v=20261221-1"></script>
+<script src="/analytics.js?v=20261221-1"></script>
+<script src="/attribution.js?v=20261221-1"></script>
+<script src="/site.js?v=20261221-1"></script>
 <!-- /build:scripts -->
-<script src="/attribution.js?v=20260822-1"></script>
 <script src="/legal-funnel.config.js?v=20261220-1"></script>
-<script src="/legal-call.js?v=20261220-2"></script>
+<script src="/legal-call.js?v=20261221-1"></script>
 <script>
 (function () {
   "use strict";
@@ -148,7 +148,7 @@
   try {
     fetch(LF.eventsEndpoint, {
       method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
-      body: JSON.stringify({ event: "legal_page_viewed", page: "legal-options", source: opts.source, applicant_id: opts.applicantId || "", attribution: (typeof getAttribution === "function") ? getAttribution() : {} }),
+      body: JSON.stringify({ event: "legal_page_viewed", page: "legal-options", source: opts.source, applicant_id: opts.applicantId || "", session_id: (typeof getSessionId === "function") ? getSessionId() : "", attribution: (typeof getAttribution === "function") ? getAttribution() : {} }),
     }).catch(function () {});
   } catch (e) {}
 })();

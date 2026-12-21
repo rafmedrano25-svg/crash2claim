@@ -3,6 +3,7 @@
  * -----------------------------------------------------------------
  * POST {
  *   submissionId,             UUID made by the page per contact form
+ *   sessionId,                the visit's first-party UUID (attribution.js)
  *   answers: {...},           the shared questionnaire answers (codes)
  *   contact: { firstName, lastName, phone, email },
  *   consent: { agreed: true, version, text, checkedAt },
@@ -240,6 +241,10 @@ exports.handler = async function (event) {
     delete_after: new Date(now.getTime() + days * 86400000).toISOString().slice(0, 10),
   };
   records.ATTRIBUTION_KEYS.forEach((k) => { row[k] = attribution[k] || ""; });
+  const sid = http.str(input.sessionId, 40);
+  row.session_id = UUID_RE.test(sid) ? sid.toLowerCase() : "";
+  const lp = http.str((input.attribution || {}).landing_page, 120);
+  row.landing_page = /^\/[a-z0-9/_.-]{0,119}$/i.test(lp) ? lp : "";
 
   try {
     const out = await (appendImpl || records.append)(e, row);

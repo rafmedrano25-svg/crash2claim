@@ -310,6 +310,7 @@
       page: "apply",
       source: LF.sources.story,
       applicant_id: STATE.applicantId || "",
+      session_id: (typeof getSessionId === "function") ? getSessionId() : "",
       attribution: (typeof getAttribution === "function") ? getAttribution() : {},
       referrer_host: (function () { try { return document.referrer ? new URL(document.referrer).host : ""; } catch (e) { return ""; } })(),
     };
@@ -332,6 +333,8 @@
     bindStaticHeroButton();
     render();
     openPreviewScreen();
+    // Landing view of /apply (no GTM here). Not on preview sample links.
+    if (!params.get("preview")) sendEvent("story_page_viewed");
   });
 
   // -----------------------------------------------------------------
@@ -423,7 +426,14 @@
     try { window.scrollTo(0, 0); } catch (e) {}
   }
 
-  function goNext() { STATE.step = STATE.step + 1; render(); }
+  // First-party step measurement (funnel-event only): the screen just
+  // completed, once per page load, by its ID (never the answer).
+  var storyStepsSent = {};
+  function goNext() {
+    var done = keyAt(STATE.step);
+    if (done && !storyStepsSent[done]) { storyStepsSent[done] = true; sendEvent("story_step_completed", { step: STATE.step, step_id: done }); }
+    STATE.step = STATE.step + 1; render();
+  }
 
   function heading(text, sub) {
     return '<h1 class="q-title" id="qTitle" tabindex="-1">' + text + "</h1>" + (sub ? '<p class="q-lede">' + sub + "</p>" : "");

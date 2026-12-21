@@ -38,7 +38,7 @@ const VIDEO = require("./video-schema.js");
 const ROOT = path.join(__dirname, "..");
 const LIB = UI.library;
 const esc = UI.esc;
-const V = "20261219-2"; // asset cache-busting version
+const V = "20261221-1"; // asset cache-busting version
 // Netlify sets CONTEXT; only deploy previews show scheduled articles.
 const PREVIEW = process.env.CONTEXT === "deploy-preview";
 const ART_V = "20261215-1"; // styles-article.css (story pages with an article only)
@@ -327,6 +327,9 @@ function scripts(extra) {
   return [
     `<script src="/site.config.js?v=${V}"></script>`,
     `<script src="/analytics.js?v=${V}"></script>`,
+    // Every page captures the ad click's parameters and starts the
+    // first-party session (attribution.js), whatever page it enters on.
+    `<script src="/attribution.js?v=${V}"></script>`,
     ...(extra || []),
     ...(NL_ON ? [`<script src="/newsletter.js?v=${V}"></script>`] : []),
     `<script src="/site.js?v=${V}"></script>`,

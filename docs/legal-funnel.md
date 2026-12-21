@@ -187,7 +187,7 @@ column (case and spaces ignored). It never overwrites, renames or moves a header
 touches data rows; on a mismatch it changes nothing and logs `Sheet header: header_mismatch:<letters>`
 (Netlify function log). Data is always written by position: A `applicant_id` … BO
 `personalization_notice_version`, BP `attorney_status`, BQ `attorney_search_intent`,
-BR `commercial_eligibility` (full order: `COLUMNS` in `submit-story-application.js`).
+BR `commercial_eligibility`, then `sub1–sub5, landing_page, session_id` (full order: `COLUMNS` in `submit-story-application.js`).
 
 After `personalization_notice_version`, in this order: `attorney_status, attorney_search_intent`
 
@@ -212,8 +212,8 @@ Existing columns keep their place. `accident_age`, `fault`, `treatment` now hold
 codes; `represented` holds unrepresented / represented / settled; `accident_type` holds the
 accident type (car, truck, ...). Appended after the attribution columns: `date_of_birth,
 claim_status, accident_circumstance, accident_details, injured, attorney_answer,
-attorney_search_intent, potential_legal_candidate, qualification_version, commercial_eligibility`
-(the header cell is filled in automatically on the next stored request).
+attorney_search_intent, potential_legal_candidate, qualification_version, commercial_eligibility,
+session_id, landing_page` (the header cell is filled in automatically on the next stored request).
 `_claim/campaigns.js` rules use the same codes (`attorney`, `claimStatus`, `injured`, `minAge`).
 
 ## Funnel events Sheet (optional)
@@ -221,7 +221,11 @@ attorney_search_intent, potential_legal_candidate, qualification_version, commer
 Set `FUNNEL_EVENTS_SHEET_ID` (share the Sheet with the existing service account). Without it,
 events are only written to the function log. Events: story_application_started/completed,
 legal_offer_displayed/selected/declined, legal_page_viewed, legal_consent_captured,
-legal_call_initiated, legal_call_declined. `legal_payable_call_confirmed` is reserved for
+legal_call_initiated, legal_call_declined, plus the step events (story_page_viewed,
+story_step_completed, evaluator_page_viewed/started/step_completed/completed/submit_result).
+Step events go to `FUNNEL_STEPS_SHEET_ID` if set. Columns appended: `sub1–sub5, landing_page,
+session_id, click_id, step, step_id, result`. See [attribution.md](attribution.md) for join keys
+and metric definitions. `legal_payable_call_confirmed` is reserved for
 advertiser (e.g. Retreaver) call reporting and is refused from the browser.
 
 No personal data, injury, claim, DOB, attorney or qualification information is recorded in

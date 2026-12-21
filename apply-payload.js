@@ -134,6 +134,17 @@ function buildApplicationPayload(answers, applicantId, isTest) {
     fbclid: attribution.fbclid || "",
     msclkid: attribution.msclkid || "",
     ttclid: attribution.ttclid || "",
+    // Meta sub IDs (campaign, ad set, ad, placement, site source), the
+    // ad click's entry page and the visit's first-party session ID
+    // (attribution.js): appended Sheet columns, the join keys for
+    // funnel events and future call-tracking records.
+    sub1: attribution.sub1 || "",
+    sub2: attribution.sub2 || "",
+    sub3: attribution.sub3 || "",
+    sub4: attribution.sub4 || "",
+    sub5: attribution.sub5 || "",
+    landing_page: attribution.landing_page || "",
+    session_id: (typeof getSessionId === "function") ? getSessionId() : "",
 
     // TrustedForm certificate URL (best-effort, never blocking).
     trustedform_cert_url: answers.trustedform_cert_url || "",

@@ -305,6 +305,60 @@ t("Pixel trigger only when the page URL and referrer are clean", () => {
     ["https://crash2claim.com/stories/x", "https://crash2claim.com/stories?q=neck+injury"],
   ].forEach(([u, r]) => assert.strictEqual(ready(u, r), false, u + " <- " + r));
 });
+// Meta ad URL template (attribution.js header): numeric IDs + sub1-sub5.
+const META_QS = "utm_source=fb&utm_medium=paid_social&utm_campaign=120212345678901234&utm_content=120212345678905678&utm_term=120212345678909012" +
+  "&sub1=120212345678901234&sub2=120212345678909012&sub3=120212345678905678&sub4=Facebook_Mobile_Feed&sub5=fb&fbclid=IwAR_abc-123";
+t("Pixel trigger: the Meta URL template is accepted on the landing page and the next page", () => {
+  const ready = (url, referrer) => browser({ url, referrer, storage: consent("granted", "granted"), page: null }).events().some((m) => m.event === "c2c_marketing_ready");
+  assert.strictEqual(ready("https://crash2claim.com/?" + META_QS, "https://l.facebook.com/"), true, "landing page");
+  assert.strictEqual(ready("https://crash2claim.com/stories/rear-ended-at-a-crosswalk?" + META_QS, "http://m.facebook.com/"), true, "story landing page");
+  assert.strictEqual(ready("https://crash2claim.com/stories", "https://crash2claim.com/?" + META_QS), true, "next page, template in the referrer");
+  ["sub4=Instagram_Stories", "sub5=ig", "sub5=msg", "sub5=an", "sub4=Facebook_Marketplace"].forEach((q) => assert.strictEqual(ready("https://crash2claim.com/?" + q, ""), true, q));
+});
+t("Meta numeric IDs: only 16-20 digits, only in ID parameters; phone numbers and emails still blocked", () => {
+  const ready = (url) => browser({ url, storage: consent("granted", "granted"), page: null }).events().some((m) => m.event === "c2c_marketing_ready");
+  [
+    "utm_campaign=3055551234",          // 10-digit US phone
+    "utm_campaign=13055551234",         // with country code
+    "utm_content=%2B13055551234",       // +1...
+    "utm_term=305-555-1234",
+    "sub1=123456789012345",             // 15 digits: longest possible phone number (E.164)
+    "sub2=(305)%20555-1234",
+    "sub3=jane%40example.com",
+    "sub4=3055551234",                  // placement is never an ID
+    "sub5=3055551234",
+    "utm_source=1202123456789012345",   // IDs only in the ID parameters
+    "utm_campaign=120212345678901234567", // 21 digits
+    "sub6=fb",                          // unknown parameter
+    "utm_campaign=1202123456789012a4",
+  ].forEach((q) => assert.strictEqual(ready("https://crash2claim.com/?" + q), false, q));
+  ["utm_campaign=1202123456789012", "utm_campaign=12021234567890123456", "sub3=23851234567890123"].forEach((q) => assert.strictEqual(ready("https://crash2claim.com/?" + q), true, q));
+  const c = b0().win.C2C_ANALYTICS;
+  assert.strictEqual(c.cleanLocation("https://crash2claim.com/?" + META_QS + "&q=neck"),
+    "https://crash2claim.com/?utm_source=fb&utm_medium=paid_social&utm_campaign=120212345678901234&utm_content=120212345678905678&utm_term=120212345678909012",
+    "GA4: Meta IDs kept in utm_*, sub* / fbclid / search text removed");
+  assert.strictEqual(c.cleanLocation("https://crash2claim.com/?utm_campaign=3055551234"), "https://crash2claim.com/", "phone still removed");
+});
+t("GA4 page address: a gtag set command carries the cleaned page_location and page_referrer, after the consent default and before GTM", () => {
+  const b = browser({ url: "https://crash2claim.com/stories?q=whiplash+lawsuit&" + META_QS, referrer: "https://l.facebook.com/l.php?u=https%3A%2F%2Fcrash2claim.com", storage: consent("granted", "denied") });
+  const i = (f) => b.dl.findIndex(f);
+  const set = i((m) => m && m[0] === "set");
+  assert(set > i((m) => m && m[0] === "consent" && m[1] === "default"), "after consent default");
+  assert(set < i((m) => m && m.event === "gtm.js"), "before gtm.js");
+  const v = b.dl[set][1];
+  assert.strictEqual(v.page_referrer, "https://l.facebook.com/", "referrer reduced to its origin");
+  assert(!/q=|whiplash|fbclid|sub\d/.test(v.page_location), v.page_location);
+  assert(/utm_campaign=120212345678901234/.test(v.page_location));
+  // refreshed before an event when the address changed (e.g. a search updates it)
+  b.win.location.href = "https://crash2claim.com/stories?topic=rear-end&q=my+name";
+  b.win.C2C_TRACK("category_filter_select", { topic: "rear-end" });
+  const sets = b.dl.filter((m) => m && m[0] === "set");
+  assert.strictEqual(sets.length, 2);
+  assert.strictEqual(sets[1][1].page_location, "https://crash2claim.com/stories");
+  b.win.C2C_TRACK("category_filter_select", { topic: "rear-end" });
+  assert.strictEqual(b.dl.filter((m) => m && m[0] === "set").length, 2, "not repeated when unchanged");
+});
+
 t("GTM container export: GA4 ID, consent, intake exclusion, only allowlisted parameters", () => {
   const { container, allowlist } = require("../tools/make-gtm-container.js");
   const saved = JSON.parse(fs.readFileSync(path.join(ROOT, "docs/analytics/gtm-container.json"), "utf8"));

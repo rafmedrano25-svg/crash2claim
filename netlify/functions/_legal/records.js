@@ -12,6 +12,19 @@
  * new Sheet with it). The header row is written automatically when
  * the Sheet is empty. Values are written RAW (never as formulas).
  *
+ * Step events (evaluator_* / story_* page views and steps) are the
+ * high-volume part. When FUNNEL_STEPS_SHEET_ID is also set they are
+ * written to that separate Sheet (same columns), keeping the main
+ * events Sheet small; otherwise they go to FUNNEL_EVENTS_SHEET_ID.
+ * A Google Sheet holds at most 10 million cells: at ~45 columns that
+ * is roughly 220,000 rows, so plan to archive the steps Sheet (or move
+ * it to a database) as paid traffic grows.
+ *
+ * Columns are only ever appended at the end. An existing Sheet's
+ * header row gets the new header cells filled in automatically (only
+ * blank cells; a renamed or moved column is never overwritten, see
+ * _claim/records.js headerPlan()).
+ *
  * Consent records (event legal_consent_captured) carry the timestamp,
  * the disclosure version and verbatim text, the acquisition source
  * and the authorized recipient (the advertiser ID). They authorize a
@@ -21,6 +34,7 @@
 "use strict";
 
 const crypto = require("crypto");
+const claimRecords = require("../_claim/records.js");
 
 const COLUMNS = [
   "received_at", "event", "test", "demo", "host", "page",
@@ -28,7 +42,15 @@ const COLUMNS = [
   "consent_version", "consent_text", "consent_recipient", "consent_at",
   "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
   "subid", "subid2", "gclid", "fbclid", "msclkid", "ttclid", "referrer_host",
+  // Appended 2026-12-21: Meta sub IDs, entry page, join keys, funnel steps.
+  "sub1", "sub2", "sub3", "sub4", "sub5", "landing_page",
+  "session_id", "click_id", "step", "step_id", "result",
 ];
+
+const STEP_EVENT = /^(evaluator|story)_(page_viewed|started|step_completed|completed|submit_result)$/;
+function sheetIdFor(env, event) {
+  return (STEP_EVENT.test(event || "") && env.FUNNEL_STEPS_SHEET_ID) || env.FUNNEL_EVENTS_SHEET_ID;
+}
 
 function enabled(env) {
   return !!(env.FUNNEL_EVENTS_SHEET_ID && env.GOOGLE_SERVICE_ACCOUNT_EMAIL && env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY);
@@ -58,21 +80,19 @@ async function token(email, key) {
 
 async function append(env, rowObj) {
   const t = await token(env.GOOGLE_SERVICE_ACCOUNT_EMAIL, normalizeKey(env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY));
-  const id = env.FUNNEL_EVENTS_SHEET_ID;
+  const id = sheetIdFor(env, rowObj.event);
   const auth = { Authorization: "Bearer " + t };
   const meta = await fetch("https://sheets.googleapis.com/v4/spreadsheets/" + id + "?fields=" + encodeURIComponent("sheets.properties.title"), { headers: auth });
   if (!meta.ok) throw new Error("sheet_meta_failed_" + meta.status);
   const tab = (await meta.json()).sheets[0].properties.title;
   const base = "https://sheets.googleapis.com/v4/spreadsheets/" + id + "/values/";
-  const first = await fetch(base + encodeURIComponent(tab + "!A1:A1"), { headers: auth });
-  if (!first.ok) throw new Error("sheet_read_failed_" + first.status);
-  if (!((await first.json()).values || []).length) {
-    const put = await fetch(base + encodeURIComponent(tab + "!A1") + "?valueInputOption=RAW", { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, auth), body: JSON.stringify({ values: [COLUMNS] }) });
-    if (!put.ok) throw new Error("sheet_header_failed_" + put.status);
-  }
+  // Writes the header on an empty Sheet and fills in header cells for
+  // columns appended later; never blocks the append (returns a status).
+  const header = await claimRecords.ensureHeader(t, id, tab, COLUMNS);
+  if (header !== "ok" && header !== "header_written") console.log("[funnel-event] sheet header: " + header);
   const row = COLUMNS.map((c) => (rowObj[c] == null ? "" : String(rowObj[c])));
   const res = await fetch(base + encodeURIComponent(tab + "!A1") + ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, auth), body: JSON.stringify({ values: [row] }) });
   if (!res.ok) throw new Error("sheet_append_failed_" + res.status);
 }
 
-module.exports = { COLUMNS, enabled, append };
+module.exports = { COLUMNS, enabled, append, sheetIdFor };
