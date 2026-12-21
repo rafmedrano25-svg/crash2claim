@@ -144,6 +144,7 @@
     // undefined, so GTM never reuses a value from an earlier event.
     var msg = { event: event };
     Object.keys(PARAMS).forEach(function (k) { msg[k] = undefined; });
+    try { setPage(); } catch (e) {}
     try { dl.push(Object.assign(msg, data)); } catch (e) { /* tracking must never break the page */ }
     if (DEBUG && window.console) console.log("[c2c track]", event, data);
   }
@@ -154,13 +155,25 @@
   // ---------------------------------------------------------------
   var KEEP_QUERY = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid"];
   var QUERY_VALUE = /^[a-z0-9 _.+|-]{1,100}$/i;
+  // Meta's {{campaign.id}}, {{adset.id}} and {{ad.id}} are 16-20 digit
+  // numbers. PII_VALUE (above) rejects long digit runs as possible
+  // phone numbers; a phone number never has more than 15 digits
+  // (E.164), so an all-digit value of 16-20 digits is accepted, and
+  // only in the parameters that carry these IDs. Everything shorter
+  // (any phone number) is still rejected.
+  var META_ID = /^\d{16,20}$/;
+  var META_ID_KEYS = ["utm_campaign", "utm_content", "utm_term", "sub1", "sub2", "sub3"];
+  function queryValueOk(k, v) {
+    if (META_ID_KEYS.indexOf(k) !== -1 && META_ID.test(v)) return true;
+    return QUERY_VALUE.test(v) && !PII_VALUE.test(v);
+  }
   function cleanLocation(href) {
     try {
       var u = new URL(href);
       var q = [];
       KEEP_QUERY.forEach(function (k) {
         var v = u.searchParams.get(k);
-        if (v && QUERY_VALUE.test(v) && !PII_VALUE.test(v)) q.push(k + "=" + encodeURIComponent(v));
+        if (v && queryValueOk(k, v)) q.push(k + "=" + encodeURIComponent(v));
       });
       return u.origin + u.pathname + (q.length ? "?" + q.join("&") : "");
     } catch (e) { return window.location.origin + window.location.pathname; }
@@ -203,10 +216,24 @@
     // custom image tags and JavaScript/DOM variables stay blocked.
     "gtm.allowlist": (CFG.gtmAllowlist || []).slice(),
   });
+  // The GTM Google tag does not apply its own page_location /
+  // page_referrer settings (checked 2026-12-21: hits carried the raw
+  // address, including ?q= search text and fbclid). A "set" command
+  // here is applied by the Google tag to every GA4 hit on the page, so
+  // GA4 only ever receives the cleaned address. Refreshed before each
+  // event in track() if the address changed (e.g. a search updates it).
+  var setLocation = "";
+  function setPage() {
+    var loc = cleanLocation(window.location.href);
+    if (loc === setLocation) return;
+    setLocation = loc;
+    gtag("set", { page_location: loc, page_referrer: cleanReferrer(document.referrer) });
+  }
   gtag("consent", "default", {
     analytics_storage: "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied",
     functionality_storage: "denied", personalization_storage: "denied", security_storage: "granted",
   });
+  setPage();
 
   var gtmLoaded = false;
   function loadGtm() {
@@ -277,7 +304,9 @@
   // only campaign / filter parameters in the query (never ?q= search
   // text), and a same-site referrer that is not an intake page and is
   // just as clean. Otherwise that page view is simply not sent to Meta.
-  var PIXEL_QUERY = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "topic", "sort"];
+  // sub1-sub5: Meta's IDs, placement and site source (the Meta ad URL
+  // template). Same value rules as the utm_* parameters.
+  var PIXEL_QUERY = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "sub1", "sub2", "sub3", "sub4", "sub5", "fbclid", "topic", "sort"];
   function cleanForPixel(href, own) {
     try {
       var u = new URL(href);
@@ -291,7 +320,7 @@
         // GTM Preview / Tag Assistant adds ?gtm_debug=<timestamp>: not
         // sensitive, and without it the Pixel can't be tested in Preview.
         if (k === "gtm_debug") { if (!/^[0-9x]{1,20}$/.test(v)) ok = false; return; }
-        if (PIXEL_QUERY.indexOf(k) === -1 || !QUERY_VALUE.test(v) || PII_VALUE.test(v)) ok = false;
+        if (PIXEL_QUERY.indexOf(k) === -1 || !queryValueOk(k, v)) ok = false;
       });
       return ok;
     } catch (e) { return false; }

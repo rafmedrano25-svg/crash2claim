@@ -74,6 +74,38 @@
     try { a = (typeof getAttribution === "function") ? getAttribution() : JSON.parse(sessionStorage.getItem("c2c_attribution") || "{}"); } catch (e) {}
     return a || {};
   }
+  function sessionId() {
+    try { return typeof getSessionId === "function" ? getSessionId() : ""; } catch (e) { return ""; }
+  }
+  function uuid() {
+    try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+    var b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join("");
+    return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+  }
+
+  // The identifiers a call-tracking platform (Retreaver, not connected
+  // yet) should receive with a call, so its call record can be joined
+  // to the visit, the lead and the ad: IDs and campaign values only,
+  // never questionnaire answers, names or contact details.
+  //   session_id  this visit (attribution.js)
+  //   lead_id     APP-... / C2C-MVA-... when the lead is saved
+  //   click_id    this call-button tap (also on legal_call_initiated)
+  //   funnel      "story" | "claim" | "organic"
+  //   utm_* and sub1-sub5 as captured from the ad click
+  var CALL_TAG_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "sub1", "sub2", "sub3", "sub4", "sub5"];
+  function callTags(opts, clickId) {
+    var a = attribution(), t = {
+      session_id: sessionId(),
+      lead_id: (opts && opts.applicantId) || "",
+      click_id: clickId || "",
+      funnel: !LF ? "" : opts && opts.source === LF.sources.story ? "story" : opts && opts.source === LF.sources.claim ? "claim" : "organic",
+    };
+    CALL_TAG_KEYS.forEach(function (k) { t[k] = a[k] || ""; });
+    return t;
+  }
 
   function sendEvent(opts, name, extra) {
     if (!LF || typeof fetch !== "function") return;
@@ -83,6 +115,7 @@
       page: opts.page || "",
       source: opts.source,
       applicant_id: opts.applicantId || "",
+      session_id: sessionId(),
       attribution: attribution(),
     };
     Object.keys(extra || {}).forEach(function (k) { body[k] = extra[k]; });
@@ -134,8 +167,10 @@
   }
 
   // Future Retreaver number pools plug in here (phone.provider
-  // "retreaver"); until then the static tracking number is used.
-  function resolveNumber(campaign) {
+  // "retreaver"): the pool number for this call would be requested with
+  // callTags(opts, clickId) attached. Until then the campaign's static
+  // number is always used (tags are accepted and ignored).
+  function resolveNumber(campaign, tags) { // eslint-disable-line no-unused-vars
     return { tel: campaign.phone.tel, display: campaign.phone.display };
   }
 
@@ -239,7 +274,7 @@
         consentBox.focus();
         return;
       }
-      sendEvent(opts, "legal_call_initiated", { campaign_id: c.id, demo: !!c.demo });
+      sendEvent(opts, "legal_call_initiated", { campaign_id: c.id, demo: !!c.demo, click_id: uuid() });
       if (c.demo) {
         // Never dial from a preview.
         e.preventDefault();
@@ -329,5 +364,5 @@
   // event / number: used by the Claim Calculator results page, which
   // renders its own form and call button but keeps the same routing,
   // first-party events and tracking-number logic.
-  window.C2C_LEGAL_CALL = { mount: mount, offer: offer, route: route, previewTag: previewTag, event: sendEvent, number: resolveNumber, firstPartyDisclosure: firstPartyDisclosure, ackAtSelection: ackAtSelection };
+  window.C2C_LEGAL_CALL = { mount: mount, offer: offer, route: route, previewTag: previewTag, event: sendEvent, number: resolveNumber, callTags: callTags, uuid: uuid, firstPartyDisclosure: firstPartyDisclosure, ackAtSelection: ackAtSelection };
 })();

@@ -113,7 +113,7 @@ test("browser codes and Sheet labels classify the same way", () => {
 test("server: new columns appended at the end, existing columns unchanged", () => {
   const C = story.COLUMNS;
   assert.strictEqual(C.indexOf("full_us_verification_passed"), 58);
-  assert.deepStrictEqual(C.slice(59), ["last_name", "accident_type", "accident_circumstance", "accident_details", "injured", "potential_legal_candidate", "qualification_version", "personalization_notice_version", "attorney_status", "attorney_search_intent", "commercial_eligibility"]);
+  assert.deepStrictEqual(C.slice(59), ["last_name", "accident_type", "accident_circumstance", "accident_details", "injured", "potential_legal_candidate", "qualification_version", "personalization_notice_version", "attorney_status", "attorney_search_intent", "commercial_eligibility", "sub1", "sub2", "sub3", "sub4", "sub5", "landing_page", "session_id"]);
   assert.strictEqual(C.indexOf("phone"), 20);
   assert.strictEqual(C.indexOf("email"), 21);
 });

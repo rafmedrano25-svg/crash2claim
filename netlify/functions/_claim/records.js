@@ -43,6 +43,10 @@ const COLUMNS = [
   // hot_lead_approved_state / hot_lead_outside_approved_states /
   // hot_lead_state_config_unavailable / not_hot_lead
   "commercial_eligibility",
+  // Appended 2026-12-21: join keys. session_id = the visit's first-party
+  // UUID (attribution.js), shared with the funnel events and, later,
+  // call-tracking records; landing_page = the path the ad click arrived on.
+  "session_id", "landing_page",
 ]);
 
 const COLS_DEFAULT = COLUMNS;

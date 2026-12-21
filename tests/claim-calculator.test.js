@@ -215,6 +215,21 @@ test("collecting: ONE record holds answers, contact and consent evidence", () =>
   assert.strictEqual(row.utm_source, "test"); assert.strictEqual(row.sub1, "abc"); assert.ok(!("evil" in row));
   assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(row.delete_after));
 }));
+test("collecting: Meta sub IDs, entry page and session ID are stored on the record (join keys)", () => collecting(async () => {
+  rows = [];
+  const sid = "3b241101-e2bb-4255-8caf-4136c566a962";
+  const b = body({ sessionId: sid, attribution: { utm_source: "fb", utm_medium: "paid_social", utm_campaign: "120212345678901234", utm_content: "120212345678905678", utm_term: "120212345678909012",
+    sub1: "120212345678901234", sub2: "120212345678909012", sub3: "120212345678905678", sub4: "Facebook_Mobile_Feed", sub5: "fb", fbclid: "IwAR_x", landing_page: "/stories/rear-ended-at-a-crosswalk" } });
+  assert.strictEqual(parse(await submit.handler(ev(b))).status, "accepted");
+  const row = rows[0];
+  ["utm_campaign", "utm_content", "utm_term", "sub1", "sub2", "sub3", "sub4", "sub5", "fbclid"].forEach((k) => assert.strictEqual(row[k], b.attribution[k], k));
+  assert.strictEqual(row.session_id, sid);
+  assert.strictEqual(row.landing_page, "/stories/rear-ended-at-a-crosswalk");
+  assert.deepStrictEqual(records.COLUMNS.slice(-2), ["session_id", "landing_page"], "appended at the end");
+  rows = [];
+  await submit.handler(ev(body({ sessionId: "not-a-uuid", attribution: { landing_page: "https://evil.example/x?y=1" } })));
+  assert.strictEqual(rows[0].session_id, ""); assert.strictEqual(rows[0].landing_page, "");
+}));
 test("collecting: nothing is distributed (no real campaign; demo campaign never on production)", () => collecting(async () => {
   rows = []; const f0 = fetchCalls;
   await submit.handler(ev(body()));
@@ -343,9 +358,9 @@ test("records: header cells missing at the end (older sheet) are filled, nothing
   const { grid, calls } = await withSheet([old, lead], async (env) => { out = await records.append(env, { lead_id: "N" }); });
   assert.deepStrictEqual(grid[0], records.COLUMNS);
   assert.deepStrictEqual(grid[1], lead, "existing lead row untouched");
-  assert.strictEqual(out.header, "header_filled:AQ-AZ");
+  assert.strictEqual(out.header, "header_filled:AQ-BB");
   const w = JSON.parse(calls.find((c) => c[1].includes(":batchUpdate"))[2]).data;
-  assert.deepStrictEqual(w.map((d) => d.range), ["Inquiries!AQ1:AZ1"], "only the missing cells");
+  assert.deepStrictEqual(w.map((d) => d.range), ["Inquiries!AQ1:BB1"], "only the missing cells");
 });
 test("records: blank header cells in the middle are filled one run at a time", async () => {
   const h = records.COLUMNS.slice(); h[2] = ""; h[3] = " "; h[10] = "";
