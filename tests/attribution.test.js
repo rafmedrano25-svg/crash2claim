@@ -151,12 +151,66 @@ t("funnel-events Sheet: new columns appended at the end only; step events can go
   assert.deepStrictEqual(legalRecords.COLUMNS.slice(0, OLD.length), OLD, "existing columns unchanged");
   const rec = funnel.buildRecord({ event: "legal_call_initiated", click_id: SID, session_id: SID }, H).record;
   assert.deepStrictEqual(Object.keys(rec).filter((k) => !legalRecords.COLUMNS.includes(k)), [], "every field has a column");
-  const env = { FUNNEL_EVENTS_SHEET_ID: "MAIN", FUNNEL_STEPS_SHEET_ID: "STEPS" };
-  assert.strictEqual(legalRecords.sheetIdFor(env, "evaluator_step_completed"), "STEPS");
-  assert.strictEqual(legalRecords.sheetIdFor(env, "story_page_viewed"), "STEPS");
-  assert.strictEqual(legalRecords.sheetIdFor(env, "legal_call_initiated"), "MAIN");
-  assert.strictEqual(legalRecords.sheetIdFor(env, "story_application_completed"), "MAIN");
-  assert.strictEqual(legalRecords.sheetIdFor({ FUNNEL_EVENTS_SHEET_ID: "MAIN" }, "evaluator_started"), "MAIN");
+  const shared = { FUNNEL_EVENTS_SHEET_ID: "MAIN", GOOGLE_SERVICE_ACCOUNT_EMAIL: "leads@x", GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: "k" };
+  const steps = Object.assign({}, shared, { FUNNEL_STEPS_SHEET_ID: "STEPS", FUNNEL_STEPS_SERVICE_ACCOUNT_EMAIL: "steps@x", FUNNEL_STEPS_SERVICE_ACCOUNT_PRIVATE_KEY: "k2" });
+  // Step events: own Sheet AND own service account, never the shared (lead) account's quota.
+  assert.strictEqual(legalRecords.sheetIdFor(steps, "evaluator_step_completed"), "STEPS");
+  assert.strictEqual(legalRecords.target(steps, "story_page_viewed").email, "steps@x");
+  assert.strictEqual(legalRecords.enabled(shared, "evaluator_started"), false, "no steps account: function log only");
+  assert.strictEqual(legalRecords.enabled(Object.assign({}, shared, { FUNNEL_STEPS_SHEET_ID: "STEPS" }), "evaluator_started"), false, "steps Sheet without its own account: log only");
+  // Existing events: unchanged Sheet and account.
+  assert.strictEqual(legalRecords.sheetIdFor(steps, "legal_call_initiated"), "MAIN");
+  assert.strictEqual(legalRecords.target(steps, "story_application_completed").email, "leads@x");
+  assert.strictEqual(legalRecords.enabled({}, "legal_consent_captured"), false);
+});
+
+t("funnel-events Sheet: after the first write, each event costs one Sheets request (the append)", async () => {
+    const realFetch = global.fetch; const calls = [];
+    const crypto = require("crypto");
+    const { privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 1024 });
+    const env = { FUNNEL_EVENTS_SHEET_ID: "MAINX", GOOGLE_SERVICE_ACCOUNT_EMAIL: "leads@x", GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: privateKey.export({ type: "pkcs8", format: "pem" }) };
+    global.fetch = async (url, opts) => {
+      calls.push(String(url));
+      const j = (o) => ({ ok: true, status: 200, json: async () => o });
+      if (/oauth2/.test(url)) return j({ access_token: "T" });
+      if (/fields=/.test(url)) return j({ sheets: [{ properties: { title: "Events" } }] });
+      if (/!1%3A1|!1:1/.test(decodeURIComponent(url)) && !(opts && opts.method)) return j({ values: [legalRecords.COLUMNS] });
+      return j({});
+    };
+    try {
+      legalRecords._sheetCache.clear();
+      await legalRecords.append(env, { event: "legal_call_initiated" });
+      const sheetsCalls = () => calls.filter((u) => /sheets\.googleapis/.test(u)).length;
+      assert.strictEqual(sheetsCalls(), 3, "first write: meta + header + append");
+      await legalRecords.append(env, { event: "legal_offer_displayed" });
+      assert.strictEqual(sheetsCalls(), 4, "second write: append only");
+      calls.length = 0;
+      await legalRecords.append(env, { event: "evaluator_step_completed" });
+      assert.strictEqual(calls.length, 0, "step event without its own account: no Sheets request at all");
+    } finally { global.fetch = realFetch; }
+});
+
+t("first-party measurement follows the visitor's privacy choices (Decline / GPC); leads, consent and calls do not depend on it", () => {
+  const run = (consent, gpc) => {
+    const ls = { getItem: (k) => (k === "c2c_consent" && consent ? JSON.stringify(consent) : null) };
+    const ctx = { window: { location: { search: "", pathname: "/", href: "https://crash2claim.com/" } }, sessionStorage: { getItem: () => null, setItem() {} },
+      localStorage: ls, navigator: { globalPrivacyControl: gpc }, URLSearchParams, crypto: require("crypto").webcrypto };
+    vm.runInNewContext(ATTR_SRC, ctx);
+    return ctx.measurementAllowed();
+  };
+  assert.strictEqual(run(null, false), true, "no choice, no GPC");
+  assert.strictEqual(run(null, true), false, "GPC, no choice");
+  assert.strictEqual(run({ analytics: "denied", marketing: "denied", version: "2" }, false), false, "Decline");
+  assert.strictEqual(run({ analytics: "granted", marketing: "denied", version: "2" }, true), true, "GPC but analytics explicitly allowed (policy: off unless you allow it)");
+  const ev = read("claim/app.js");
+  ["evaluator_page_viewed", "evaluator_started", "evaluator_step_completed", "evaluator_completed", "evaluator_submit_result"].forEach((e) => {
+    assert(!new RegExp('legalEvent\\("' + e + '"').test(ev), e + " goes through the privacy check");
+    assert(new RegExp('stepEvent\\("' + e + '"').test(ev), e);
+  });
+  assert(/legalEvent\("legal_consent_captured"|"legal_consent_captured"/.test(ev + read("legal-call.js")), "consent records unchanged");
+  const ap = read("apply-app.js");
+  assert(/stepEvent\("story_page_viewed"\)/.test(ap) && /stepEvent\("story_step_completed"/.test(ap));
+  assert(/sendEvent\("story_application_started"|sendEvent\("story_application_completed"/.test(ap), "existing story events unchanged");
 });
 
 t("legal-call.js: every first-party event carries the session ID; a call tap carries a click ID; call tags are IDs only", () => {
@@ -172,7 +226,7 @@ t("legal-call.js: every first-party event carries the session ID; a call tap car
   assert(/"legal_offer_selected", \{ campaign_id: cp\.id/.test(ev), "evaluator records the attorney connection selection");
   assert(/sessionId: sessionId\(\)/.test(ev));
   const ap = read("apply-app.js");
-  assert(/"story_step_completed", \{ step: STATE\.step, step_id: done \}/.test(ap) && /sendEvent\("story_page_viewed"\)/.test(ap));
+  assert(/"story_step_completed", \{ step: STATE\.step, step_id: done \}/.test(ap) && /stepEvent\("story_page_viewed"\)/.test(ap));
 });
 
 // ---------------- Share Your Story record ----------------

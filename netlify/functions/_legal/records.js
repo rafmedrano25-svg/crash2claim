@@ -13,9 +13,9 @@
  * the Sheet is empty. Values are written RAW (never as formulas).
  *
  * Step events (evaluator_* / story_* page views and steps) are the
- * high-volume part. When FUNNEL_STEPS_SHEET_ID is also set they are
- * written to that separate Sheet (same columns), keeping the main
- * events Sheet small; otherwise they go to FUNNEL_EVENTS_SHEET_ID.
+ * high-volume part. They are written only to their own Sheet with
+ * their own service account (see target()); otherwise they appear in
+ * the function log only.
  * A Google Sheet holds at most 10 million cells: at ~45 columns that
  * is roughly 220,000 rows, so plan to archive the steps Sheet (or move
  * it to a database) as paid traffic grows.
@@ -48,13 +48,42 @@ const COLUMNS = [
 ];
 
 const STEP_EVENT = /^(evaluator|story)_(page_viewed|started|step_completed|completed|submit_result)$/;
-function sheetIdFor(env, event) {
-  return (STEP_EVENT.test(event || "") && env.FUNNEL_STEPS_SHEET_ID) || env.FUNNEL_EVENTS_SHEET_ID;
+
+// Where an event is written, or null (function log only).
+// Step events are high volume. They are written to a Sheet ONLY when
+// they have their own Sheet AND their own service account
+// (FUNNEL_STEPS_SHEET_ID + FUNNEL_STEPS_SERVICE_ACCOUNT_EMAIL /
+// _PRIVATE_KEY). Google Sheets allows 60 requests per minute per
+// account, and the shared account also stores story applications,
+// evaluator leads and consent records: step traffic must never use
+// its quota. All other events keep the existing Sheet and account.
+function target(env, event) {
+  if (STEP_EVENT.test(event || "")) {
+    if (env.FUNNEL_STEPS_SHEET_ID && env.FUNNEL_STEPS_SERVICE_ACCOUNT_EMAIL && env.FUNNEL_STEPS_SERVICE_ACCOUNT_PRIVATE_KEY) {
+      return { id: env.FUNNEL_STEPS_SHEET_ID, email: env.FUNNEL_STEPS_SERVICE_ACCOUNT_EMAIL, key: env.FUNNEL_STEPS_SERVICE_ACCOUNT_PRIVATE_KEY };
+    }
+    return null;
+  }
+  if (env.FUNNEL_EVENTS_SHEET_ID && env.GOOGLE_SERVICE_ACCOUNT_EMAIL && env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY) {
+    return { id: env.FUNNEL_EVENTS_SHEET_ID, email: env.GOOGLE_SERVICE_ACCOUNT_EMAIL, key: env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY };
+  }
+  return null;
 }
 
-function enabled(env) {
-  return !!(env.FUNNEL_EVENTS_SHEET_ID && env.GOOGLE_SERVICE_ACCOUNT_EMAIL && env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY);
+function sheetIdFor(env, event) {
+  const t = target(env, event);
+  return t ? t.id : "";
 }
+
+function enabled(env, event) {
+  return !!target(env, event);
+}
+
+// Per warm function instance: the first tab's title and a confirmed
+// header, so a typical write costs one Sheets request (the append)
+// instead of three. Re-checked every 10 minutes.
+const sheetCache = new Map();
+const CACHE_MS = 10 * 60 * 1000;
 
 function b64u(s) { return Buffer.from(s).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_"); }
 
@@ -79,20 +108,29 @@ async function token(email, key) {
 }
 
 async function append(env, rowObj) {
-  const t = await token(env.GOOGLE_SERVICE_ACCOUNT_EMAIL, normalizeKey(env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY));
-  const id = sheetIdFor(env, rowObj.event);
+  const dest = target(env, rowObj.event);
+  if (!dest) return;
+  const t = await token(dest.email, normalizeKey(dest.key));
+  const id = dest.id;
   const auth = { Authorization: "Bearer " + t };
-  const meta = await fetch("https://sheets.googleapis.com/v4/spreadsheets/" + id + "?fields=" + encodeURIComponent("sheets.properties.title"), { headers: auth });
-  if (!meta.ok) throw new Error("sheet_meta_failed_" + meta.status);
-  const tab = (await meta.json()).sheets[0].properties.title;
   const base = "https://sheets.googleapis.com/v4/spreadsheets/" + id + "/values/";
-  // Writes the header on an empty Sheet and fills in header cells for
-  // columns appended later; never blocks the append (returns a status).
-  const header = await claimRecords.ensureHeader(t, id, tab, COLUMNS);
-  if (header !== "ok" && header !== "header_written") console.log("[funnel-event] sheet header: " + header);
+  const cached = sheetCache.get(id);
+  let tab;
+  if (cached && Date.now() - cached.at < CACHE_MS) {
+    tab = cached.tab;
+  } else {
+    const meta = await fetch("https://sheets.googleapis.com/v4/spreadsheets/" + id + "?fields=" + encodeURIComponent("sheets.properties.title"), { headers: auth });
+    if (!meta.ok) throw new Error("sheet_meta_failed_" + meta.status);
+    tab = (await meta.json()).sheets[0].properties.title;
+    // Writes the header on an empty Sheet and fills in header cells for
+    // columns appended later; never blocks the append (returns a status).
+    const header = await claimRecords.ensureHeader(t, id, tab, COLUMNS);
+    if (header === "ok" || header === "header_written" || header.indexOf("header_filled") === 0) sheetCache.set(id, { tab, at: Date.now() });
+    else console.log("[funnel-event] sheet header: " + header);
+  }
   const row = COLUMNS.map((c) => (rowObj[c] == null ? "" : String(rowObj[c])));
   const res = await fetch(base + encodeURIComponent(tab + "!A1") + ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, auth), body: JSON.stringify({ values: [row] }) });
-  if (!res.ok) throw new Error("sheet_append_failed_" + res.status);
+  if (!res.ok) { sheetCache.delete(id); throw new Error("sheet_append_failed_" + res.status); }
 }
 
-module.exports = { COLUMNS, enabled, append, sheetIdFor };
+module.exports = { COLUMNS, enabled, append, sheetIdFor, target, _sheetCache: sheetCache };

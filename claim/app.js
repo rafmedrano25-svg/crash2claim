@@ -352,6 +352,12 @@
   function legalEvent(name, extra) {
     if (window.C2C_LEGAL_CALL && window.C2C_LEGAL_CALL.event) window.C2C_LEGAL_CALL.event(legalOpts(), name, extra);
   }
+  // Funnel measurement (page view, start, steps, completion, submit
+  // result): skipped when the visitor declined analytics or sends GPC.
+  function stepEvent(name, extra) {
+    if (typeof measurementAllowed === "function" && !measurementAllowed()) return;
+    legalEvent(name, extra);
+  }
   function bindAck() {
     var box = root.querySelector('input[name="ack"]');
     var cp = campaign();
@@ -417,14 +423,14 @@
   var stepsSent = {};
   function completed(screen, stepId) {
     track("claim_step_completed", { step: stepOf(screen), step_id: stepId });
-    if (!stepsSent[stepId]) { stepsSent[stepId] = true; legalEvent("evaluator_step_completed", { step: stepOf(screen), step_id: stepId }); }
+    if (!stepsSent[stepId]) { stepsSent[stepId] = true; stepEvent("evaluator_step_completed", { step: stepOf(screen), step_id: stepId }); }
   }
 
   function answered(i) {
     completed(CORE[i].id, CORE[i].id);
     if (i + 1 < CORE.length) { go(CORE[i + 1].id, "fwd", { push: true }); return; }
     track("claim_questionnaire_completed", { steps: CORE.length });
-    legalEvent("evaluator_completed", {});
+    stepEvent("evaluator_completed", {});
     if (!S.submissionId) S.submissionId = uuid();
     go("results", "fwd", { push: true });
     // The contact form is on the results page for tiers 1-2 only (no
@@ -544,7 +550,7 @@
         S.result = d;
         if (d.status === "accepted") track("claim_lead_accepted", {});
         else track("claim_lead_rejected", { reason: "duplicate" });
-        legalEvent("evaluator_submit_result", { result: d.status });
+        stepEvent("evaluator_submit_result", { result: d.status });
         // Same page: the form becomes the confirmation. With a live
         // campaign the dialer opens now (contact details and consent
         // are recorded first); the button stays as a fallback.
@@ -555,7 +561,7 @@
       }
       var reason = d.status === "collection_disabled" ? "collection_disabled" : res.http === 429 ? "rate_limited" : d.error ? "validation" : "error";
       track("claim_lead_rejected", { reason: reason });
-      legalEvent("evaluator_submit_result", { result: d.error === "consent_required" ? "consent_required" : reason });
+      stepEvent("evaluator_submit_result", { result: d.error === "consent_required" ? "consent_required" : reason });
       render(null, false);
       setFormError(reason === "collection_disabled"
         ? "We can’t accept requests online just yet. Please check back soon."
@@ -565,7 +571,7 @@
             ? "The consent wording has changed. Please refresh the page and try again."
             : d.error ? "Please check your details and try again." : "Something went wrong. Please try again.");
     }).catch(function () {
-      legalEvent("evaluator_submit_result", { result: "network" });
+      stepEvent("evaluator_submit_result", { result: "network" });
       S.sending = false;
       render(null, false);
       setFormError("We couldn’t send your request. Please check your connection and try again.");
@@ -605,7 +611,7 @@
         S.startedAt = Date.now();
         stepsSent = {};
         track("claim_calculator_start", {});
-        legalEvent("evaluator_started", {});
+        stepEvent("evaluator_started", {});
         go("begin", "fwd", { push: true });
       });
     }
@@ -621,7 +627,7 @@
   startTally();
   // Landing view of the evaluator (no GTM here, so this is the only
   // count of visitors who reached it). Not on preview sample links.
-  if (!new URLSearchParams(window.location.search).get("preview")) legalEvent("evaluator_page_viewed", {});
+  if (!new URLSearchParams(window.location.search).get("preview")) stepEvent("evaluator_page_viewed", {});
 
   // ---------------------------------------------------------------
   // Landing: animated example counter. Counts up through a few EXAMPLE

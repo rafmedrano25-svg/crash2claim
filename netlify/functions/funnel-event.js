@@ -116,7 +116,7 @@ exports.handler = async function (event) {
   if (built.error) return http.json(400, { ok: false, error: built.error });
 
   console.log("[funnel-event] " + JSON.stringify(built.record));
-  if (records.enabled(process.env)) {
+  if (records.enabled(process.env, built.record.event)) {
     try { await records.append(process.env, built.record); } catch (e) { console.error("[funnel-event] sheet append failed: " + (e && e.message)); }
   }
   return http.json(200, { ok: true });

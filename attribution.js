@@ -136,6 +136,24 @@ function getSessionId() {
   return id;
 }
 
+/**
+ * Whether first-party funnel MEASUREMENT events (page views and steps)
+ * may be sent. Follows the visitor's existing privacy choices: an
+ * explicit analytics choice wins ("granted" yes, "denied" no); with no
+ * choice, a Global Privacy Control signal means no. Lead submissions,
+ * consent records and call events are not measurement and do not use
+ * this check.
+ * @returns {boolean}
+ */
+function measurementAllowed() {
+  var c = null;
+  try { c = JSON.parse(localStorage.getItem("c2c_consent") || "null"); } catch (e) { c = null; }
+  if (c && c.analytics === "granted") return true;
+  if (c && c.analytics === "denied") return false;
+  try { if (navigator.globalPrivacyControl === true) return false; } catch (e) {}
+  return true;
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     ATTRIBUTION_KEYS: ATTRIBUTION_KEYS,
@@ -144,6 +162,7 @@ if (typeof module !== "undefined" && module.exports) {
     captureAttribution: captureAttribution,
     getAttribution: getAttribution,
     getSessionId: getSessionId,
+    measurementAllowed: measurementAllowed,
   };
 } else if (typeof window !== "undefined") {
   // Every page: capture this page's parameters and start the session.

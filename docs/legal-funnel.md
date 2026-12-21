@@ -223,7 +223,7 @@ events are only written to the function log. Events: story_application_started/c
 legal_offer_displayed/selected/declined, legal_page_viewed, legal_consent_captured,
 legal_call_initiated, legal_call_declined, plus the step events (story_page_viewed,
 story_step_completed, evaluator_page_viewed/started/step_completed/completed/submit_result).
-Step events go to `FUNNEL_STEPS_SHEET_ID` if set. Columns appended: `sub1–sub5, landing_page,
+Step events are written only to `FUNNEL_STEPS_SHEET_ID` with their own service account (`FUNNEL_STEPS_SERVICE_ACCOUNT_EMAIL` / `_PRIVATE_KEY`), never the shared one, and are skipped under Decline or GPC. Columns appended: `sub1–sub5, landing_page,
 session_id, click_id, step, step_id, result`. See [attribution.md](attribution.md) for join keys
 and metric definitions. `legal_payable_call_confirmed` is reserved for
 advertiser (e.g. Retreaver) call reporting and is refused from the browser.

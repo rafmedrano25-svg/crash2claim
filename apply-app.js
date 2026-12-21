@@ -302,6 +302,12 @@
   // -----------------------------------------------------------------
   // First-party funnel events (never sent to Google or Meta)
   // -----------------------------------------------------------------
+  // Funnel measurement (page view, steps): skipped when the visitor
+  // declined analytics or sends GPC.
+  function stepEvent(name, extra) {
+    if (typeof measurementAllowed === "function" && !measurementAllowed()) return;
+    sendEvent(name, extra);
+  }
   function sendEvent(name, extra) {
     if (!LF || typeof fetch !== "function") return;
     var body = {
@@ -334,7 +340,7 @@
     render();
     openPreviewScreen();
     // Landing view of /apply (no GTM here). Not on preview sample links.
-    if (!params.get("preview")) sendEvent("story_page_viewed");
+    if (!params.get("preview")) stepEvent("story_page_viewed");
   });
 
   // -----------------------------------------------------------------
@@ -431,7 +437,7 @@
   var storyStepsSent = {};
   function goNext() {
     var done = keyAt(STATE.step);
-    if (done && !storyStepsSent[done]) { storyStepsSent[done] = true; sendEvent("story_step_completed", { step: STATE.step, step_id: done }); }
+    if (done && !storyStepsSent[done]) { storyStepsSent[done] = true; stepEvent("story_step_completed", { step: STATE.step, step_id: done }); }
     STATE.step = STATE.step + 1; render();
   }
 

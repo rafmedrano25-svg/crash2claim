@@ -64,14 +64,38 @@ Each step is sent once per run. A refresh starts a new run, so count distinct
 treatment, attorney or contact data is ever recorded in an event. `step_id` is the name of the
 question, never its answer.
 
-Step events go to `FUNNEL_STEPS_SHEET_ID` when it is set, otherwise to `FUNNEL_EVENTS_SHEET_ID`.
-Use a separate Sheet: step events are high volume, and a Sheet holds 10M cells.
+**Privacy choices:** the measurement events (`*_page_viewed`, `evaluator_started`, `*_step_completed`,
+`evaluator_completed`, `evaluator_submit_result`) are not sent when the visitor declined analytics
+in the cookie banner, or sends Global Privacy Control without having allowed analytics. This
+follows the Privacy Policy ("analytics stays off unless you allow it"). Lead submissions, consent
+records, legal offer and call events, and the existing story started/completed events behave as
+before. Attribution and the session ID are still kept with a lead, so a lead and its call can be
+attributed. Counts from step events are therefore a floor: visitors with Decline or GPC are not
+included, and their leads still appear in the lead Sheets.
+
+**Where step events are stored:** in a Google Sheet only when the steps Sheet and its own service
+account are both configured:
+
+| Netlify variable | Value |
+|---|---|
+| `FUNNEL_STEPS_SHEET_ID` | ID of a new, empty Google Sheet |
+| `FUNNEL_STEPS_SERVICE_ACCOUNT_EMAIL` | a service account used for nothing else, ideally in a separate Google Cloud project |
+| `FUNNEL_STEPS_SERVICE_ACCOUNT_PRIVATE_KEY` | its private key |
+
+Share the Sheet with that account (Editor). Otherwise step events go only to the Netlify function
+log, which is kept for a short time. Why a separate account: Google Sheets allows 60 read and 60
+write requests per minute per account (300 per project). The shared account
+(`GOOGLE_SERVICE_ACCOUNT_*`) also stores story applications, evaluator leads and consent records.
+Step traffic must never use up its quota and make a lead submission fail. A Sheet holds 10M
+cells, about 270,000 rows at 37 columns, so archive it monthly once paid traffic grows. Each
+warm function instance caches the tab name and the header check for 10 minutes, so a typical
+event write costs one Sheets request.
 
 ## Metric definitions
 
 | Metric | Definition |
 |---|---|
-| Paid landing page visits | `*_page_viewed` events with `utm_medium=paid_social` |
+| Paid landing page visits | `*_page_viewed` events with `utm_medium=paid_social` (excludes Decline/GPC visitors; compare with Meta's link clicks) |
 | Unique sessions | distinct `session_id` on those events |
 | Questionnaire starts | `story_application_started` / `evaluator_started` (distinct sessions) |
 | Abandonment | starts without `story_application_completed` / `evaluator_completed`; the last `step_id` reached shows where |
