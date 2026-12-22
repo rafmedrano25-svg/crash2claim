@@ -75,9 +75,10 @@ earlier answers. Going Back after submitting starts a fresh calculator.
    Tiers 1–2, in order: "Claim Calculator Results", the card (headline,
    badge, copy), "Connect with an Attorney", Phone number, Email address,
    the unchecked `claim-consent-v3` box, the advertiser's acknowledgment box
-   (only when a campaign that requires one is returned), the coral
-   **Connect with an Attorney** button (phone icon above bold white text),
-   then the availability/advertiser disclosures, "Preliminary screening only.
+   (only when a campaign that requires one is returned), "TAP TO CALL" (only
+   while a call campaign is available), the orange pill **Connect with an
+   Attorney** button (no phone number shown; same block as `/legal-options`),
+   then the call disclaimer, "Preliminary screening only.
    Consultation subject to availability." and Privacy Policy | Terms of Use.
 
    Tapping the button validates phone, email, consent (and the

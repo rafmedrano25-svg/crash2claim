@@ -193,7 +193,6 @@
     search: '<svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" aria-hidden="true"><circle cx="20.5" cy="20.5" r="13"/><path d="M30.5 30.5L42 42"/></svg>',
     phone: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h3.2l1.6 4.3-2.2 1.5a11.5 11.5 0 0 0 7.1 7.1l1.5-2.2 4.3 1.6V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.1 1.5 1.5 0 0 1 5 3.5z"/></svg>',
     book: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.3 5.2 7.8 4.5 4 4.5v13c3.8 0 6.3.7 8 2 1.7-1.3 4.2-2 8-2v-13c-3.8 0-6.3.7-8 2z"/><path d="M12 6.5v13"/></svg>',
-    callSolid: '<svg class="cr-cta-ic" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z"/></svg>',
   };
   var CALL_LABEL = "Connect with an Attorney";
   var NOT_YET = "Attorney phone consultations aren\u2019t available through Crash2Claim yet. You can still submit your request.";
@@ -220,49 +219,33 @@
       "</section>";
   }
 
-  // Advertiser acknowledgment (only when a campaign requires one),
-  // shown on this page above the button. For a campaign whose
+  // Advertiser acknowledgment checkbox (only when a campaign requires
+  // one), shown on this page above the button. For a campaign whose
   // acknowledgment is captured by the affirmative selection itself
   // (the "Connect with an Attorney" button) there is no checkbox: the
-  // acknowledgment text is shown above the button instead (ackTextHtml)
-  // and recorded on submit, see ackAtSelection().
+  // acknowledgment text is the disclaimer directly under the button
+  // and is recorded on submit, see ackAtSelection().
   function ackAtSelection(cp) {
     return !!(window.C2C_LEGAL_CALL && window.C2C_LEGAL_CALL.ackAtSelection && window.C2C_LEGAL_CALL.ackAtSelection(cp));
   }
-  function ackTextHtml(cp) {
-    if (!ackAtSelection(cp) || !cp.firstParty) return "";
-    return '<div class="cr-adv cr-adv--above" id="crAdvDisc">' + window.C2C_LEGAL_CALL.firstPartyDisclosure() + "</div>";
-  }
   function ackHtml(cp) {
-    if (ackAtSelection(cp)) return ackTextHtml(cp);
-    if (!cp || !cp.consent || !cp.consent.required) return "";
-    return '<label class="cc-consent cr-consent cr-ack"><input type="checkbox" name="ack"' + (S.ack ? " checked" : "") + "><span>" + esc(cp.consent.text) + "</span></label>";
+    if (ackAtSelection(cp) || !cp || !cp.consent || !cp.consent.required) return "";
+    return '<label class="ctc-consent"><input type="checkbox" name="ack"' + (S.ack ? " checked" : "") + "><span>" + esc(cp.consent.text) + "</span></label>";
   }
-  // Availability + advertiser disclosure under the button.
+  // The click-to-call block is shared with Share Your Story's call page
+  // (legal-call.js ctaHeading/ctaLabel/ctaDetails/ctaFoot). "TAP TO
+  // CALL" and the call disclaimer show only while a call campaign is
+  // available; otherwise the button only submits the request.
+  var CTC = window.C2C_LEGAL_CALL;
+  function headHtml(cp) { return cp ? CTC.ctaHeading() : ""; }
   function discHtml(cp, after) {
     if (!cp) {
       var note = !callAllowed() ? (after ? NOT_YET_DONE : NOT_YET)
         : !S.route ? "Checking availability&hellip;" : (after ? NOT_YET_DONE : NO_AREA);
       return '<p class="cr-avail">' + (note.indexOf("&") !== -1 ? note : esc(note)) + "</p>";
     }
-    var adv = cp.advertiser || {};
-    var num = window.C2C_LEGAL_CALL.number(cp);
-    return (cp.availableNow ? '<p class="cr-live"><span class="lc-dot" aria-hidden="true"></span>Available to take your call</p>' : "") +
-      '<p class="cr-avail">' + (after ? "Tap to call " : "Calls go to ") + esc(num.display) + (cp.hoursLabel ? " &middot; Hours: " + esc(cp.hoursLabel) : "") + "</p>" +
-      // ackTextHtml() already shows the first-party acknowledgment
-      // above the button.
-      (cp.firstParty && ackTextHtml(cp) ? "<div>"
-        : cp.firstParty
-        ? '<div class="cr-adv" id="crAdvDisc">' + window.C2C_LEGAL_CALL.firstPartyDisclosure()
-        : '<div class="cr-adv" id="crAdvDisc"><p><strong>Advertisement.</strong> Your call will be answered by ' + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
-          ". Crash2Claim may be paid by this advertiser for calls from this page. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>" +
-          "<p>We don&rsquo;t send your evaluator answers or contact details to the advertiser.</p>") +
-      (adv.privacyUrl ? '<p><a href="' + esc(adv.privacyUrl) + '" rel="noopener" target="_blank">' + esc(adv.name) + " privacy policy</a></p>" : "") + "</div>" +
+    return CTC.ctaDetails(cp, "We don\u2019t send your evaluator answers or contact details to the advertiser.") +
       (cp.demo ? '<p class="cc-preview cr-preview" id="crDemo">Preview only: this is a sample campaign. No call will be placed.</p>' : "");
-  }
-
-  function legalLinks() {
-    return '<p class="cc-legal cr-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> | <a href="/terms" target="_blank" rel="noopener">Terms of Use</a></p>';
   }
 
   // Final page: results + (tiers 1-2) contact capture and the call.
@@ -284,29 +267,29 @@
       return html + '<div class="cr-done" id="crDone">' +
         '<h2 class="cr-sub">' + (dup ? "We already have your request." : "Your request has been received.") + "</h2>" +
         (dup ? '<p class="cr-avail">We received a request with this phone number recently, so there&rsquo;s no need to send it again.</p>' : "") +
-        ackTextHtml(cp) +
-        (cp ? '<a class="cr-cta" id="crDial" href="tel:' + esc(window.C2C_LEGAL_CALL.number(cp).tel) + '" aria-describedby="crAdvDisc">' + RICON.callSolid + "<span>" + CALL_LABEL + "</span></a>" : "") +
+        headHtml(cp) +
+        (cp ? '<a class="cr-cta ctc-btn" id="crDial" href="tel:' + esc(CTC.number(cp).tel) + '" aria-describedby="ctcDisc">' + CTC.ctaLabel() + "</a>" : "") +
         discHtml(cp, true) +
+        CTC.ctaFoot(c.footnote) +
         (r.leadId ? '<p class="cr-ref">Reference: <span class="cr-id">' + esc(r.leadId) + "</span></p>" : "") +
         (r.previewSample ? '<p class="cc-preview cr-preview">Preview sample (tier ' + c.tier + "): nothing was submitted.</p>"
           : r.dryRun ? '<p class="cc-preview cr-preview">Preview only: nothing was stored or sent.</p>' : "") +
-        "</div>" +
-        '<p class="cr-foot">' + esc(c.footnote) + "</p>" + legalLinks() + "</div>";
+        "</div></div>";
     }
     return html +
       '<h2 class="cr-sub">' + CALL_LABEL + "</h2>" +
       '<form class="cc-form cr-form" novalidate>' +
       field("phone", "Phone number", 'type="tel" inputmode="tel" autocomplete="tel-national" maxlength="14" placeholder="(555) 000-0000"') +
       field("email", "Email address", 'type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="Email address"') +
-      '<label class="cc-consent cr-consent"><input type="checkbox" name="consent"' + (S.consent ? " checked" : "") + "><span>" + esc(CONSENT.text(CONSENT.current)) + "</span></label>" +
+      '<label class="ctc-consent"><input type="checkbox" name="consent"' + (S.consent ? " checked" : "") + "><span>" + esc(CONSENT.text(CONSENT.current)) + "</span></label>" +
       '<div id="crAck">' + ackHtml(cp) + "</div>" +
       '<div class="cc-hp" aria-hidden="true"><label>Company <input type="text" name="company" tabindex="-1" autocomplete="off"></label></div>' +
-      '<p class="cc-formerr" role="alert">' + esc(S.formError) + "</p>" +
-      '<button class="cr-cta" type="submit"' + (cp ? ' aria-describedby="crAdvDisc"' : "") + ">" + RICON.callSolid + "<span>" +
-      (S.sending ? "Sending&hellip;" : CALL_LABEL) + "</span></button>" +
+      '<p class="cc-formerr ctc-err" role="alert">' + esc(S.formError) + "</p>" +
+      '<div id="crHead">' + headHtml(cp) + "</div>" +
+      '<button class="cr-cta ctc-btn" type="submit"' + (cp ? ' aria-describedby="ctcDisc"' : "") + ">" + (S.sending ? "<span>Sending&hellip;</span>" : CTC.ctaLabel()) + "</button>" +
       "</form>" +
       '<div class="cr-disc" id="crDisc">' + discHtml(cp, false) + "</div>" +
-      '<p class="cr-foot">' + esc(c.footnote) + "</p>" + legalLinks() +
+      CTC.ctaFoot(c.footnote) +
       (isProduction ? "" : '<p class="cc-preview cr-preview">Preview only: nothing you enter here is stored or sent.</p>') +
       "</div>";
   }
@@ -340,9 +323,11 @@
       // Update only the parts that depend on the campaign (keeps typing).
       var ack = root.querySelector("#crAck"), disc = root.querySelector("#crDisc");
       if (ack) { ack.innerHTML = ackHtml(cp); bindAck(); }
+      var head = root.querySelector("#crHead");
+      if (head) head.innerHTML = headHtml(cp);
       if (disc) disc.innerHTML = discHtml(cp, false) + (cp ? window.C2C_LEGAL_CALL.previewTag(S.route) : "");
       var btn = root.querySelector("form .cr-cta");
-      if (btn && cp) btn.setAttribute("aria-describedby", "crAdvDisc");
+      if (btn && cp) btn.setAttribute("aria-describedby", "ctcDisc");
     });
   }
   function legalOpts() {

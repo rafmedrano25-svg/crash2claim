@@ -42,9 +42,12 @@ no call until a campaign is live). Tier 3 gets Explore Legal Resources with no r
 3. The card shows the call acknowledgment ("Calls connect you to our attorney connection
    line. ...") with the buttons. "Yes, I'd Like to Speak With an Attorney" records it
    (`legal_consent_captured`, `lc-call-c2c-v2`) and opens `/legal-options` ("Connect With an
-   Attorney"), where the visitor taps CALL NOW to dial: no second checkbox, no "Tap to call"
-   heading. The call page repeats the acknowledgment under the button, plus "Legal assistance
-   is optional and unrelated to interview selection or reward eligibility." for story visitors.
+   Attorney"), where the visitor taps Connect with an Attorney (under "TAP TO CALL") to dial: no
+   second checkbox. The call page repeats the acknowledgment under the button and shows "Legal assistance
+   is optional and unrelated to interview selection or reward eligibility." for story visitors under the intro.
+   The call block (heading, button, disclaimer, screening note, links) is shared with the
+   evaluator: `legal-call.js` `ctaHeading`/`ctaLabel`/`ctaDetails`/`ctaFoot`, `styles-legal.css` `ctc-`.
+   The phone number is only in the `tel:` link, never shown.
 4. "No Thanks" shows a short note; the application, interview and reward eligibility are
    unaffected.
 
@@ -103,8 +106,8 @@ call **(754) 233-0080** (`tel:+17542330080`), Crash2Claim's Google Voice line.
 * **Consent:** since 2026-12-20 the acknowledgment (`lc-call-c2c-v2`,
   `captureAt: "selection"`) is captured at the affirmative selection: the story
   offer card's "Yes" or the evaluator's "Connect with an Attorney" (with
-  `claim-consent-v3` checked), with the text shown there (above the evaluator
-  button) and under the call button, and recorded as `legal_consent_captured` when tapped. No checkbox on
+  `claim-consent-v3` checked), with the text shown there (directly under the evaluator
+  button since 2026-12-22) and under the call button, and recorded as `legal_consent_captured` when tapped. No checkbox on
   the call screen. A visitor who reaches the call screen without that selection
   still gets the checkbox. `lc-call-c2c-v1` (its own checkbox) is retired.
 * **Disclosure:** `firstParty: true` makes the page say the call is answered

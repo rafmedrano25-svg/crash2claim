@@ -15,49 +15,73 @@
 .lc-h { margin: 4px 0 0; font-size: 27px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; color: #fff; outline: none; }
 .lc-hl { color: var(--coral); }
 .lc-copy { margin: 10px auto 0; max-width: 440px; font-size: 16px; line-height: 1.5; color: #d5dfea; }
-.lc > .lc-call { margin-top: 18px; }
+.lc-dot { width: 10px; height: 10px; border-radius: 50%; background: #32d583; box-shadow: 0 0 0 4px rgba(50, 213, 131, 0.2); }
 
-.lc-call {
-  display: flex; align-items: center; justify-content: center; gap: 16px;
-  width: 100%; min-height: 76px; padding: 10px 24px;
-  border-radius: 999px; background: var(--coral); color: #fff; text-decoration: none;
-  box-shadow: 0 8px 22px rgba(255, 90, 54, 0.35);
+/* -----------------------------------------------------------------
+   Click-to-call block (legal-call.js ctaHeading / ctaLabel /
+   ctaDetails / ctaFoot), shared by Share Your Story's call page and
+   the Free Case Evaluator results page. Always on a white background.
+   ----------------------------------------------------------------- */
+/* Same width on both pages: 416px, or the space available. The
+   evaluator's card has deeper side padding on phones, so the block
+   may extend into it (--ctc-bleed). */
+.ctc-consent, .ctc-err, .ctc-h, .ctc-btn, .ctc-disc, .ctc-note, .ctc-foot, .ctc-links {
+  --w: min(100% + 2 * var(--ctc-bleed, 0px), 416px);
+  box-sizing: border-box; width: var(--w); margin: 14px calc((100% - var(--w)) / 2) 0;
+}
+@media (max-width: 639px) {
+  .cr { --ctc-bleed: 12px; }
+  /* .cc-app clips its overflow: move its edge out by the same amount. */
+  body.cc-in-funnel .cc-app { margin: 0 -12px; padding: 0 12px; }
+}
+/* Consent checkbox above the call button: box on top, text centered. */
+label.ctc-consent {
+  display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 18px; padding: 14px 16px;
+  border: 1px solid #d5dde7; border-radius: 12px; background: #fff; text-align: center; cursor: pointer;
+}
+.ctc-consent input {
+  appearance: none; -webkit-appearance: none; flex-shrink: 0; display: inline-grid; place-content: center;
+  width: 22px; height: 22px; margin: 0; border: 1.5px solid #aab4c0; border-radius: 50%; background: #fff; cursor: pointer;
+}
+.ctc-consent input::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--coral); transform: scale(0); transition: transform .12s ease; }
+.ctc-consent input:checked { border-color: var(--coral); }
+.ctc-consent input:checked::before { transform: scale(1); }
+.ctc-consent input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.ctc-consent span { font-size: 13.5px; line-height: 1.55; color: #26364a; }
+.ctc-err { padding: 10px 12px; border-radius: 10px; background: #fef3f2; color: #b42318; font-size: 14px; line-height: 1.5; text-align: center; }
+.ctc-err:empty { display: none; }
+.ctc-h { margin-top: 20px; margin-bottom: 12px; font-size: clamp(22px, 6.6vw, 28px); line-height: 1.25; font-weight: 800; letter-spacing: -0.01em; color: var(--navy); text-align: center; white-space: nowrap; }
+.ctc-btn {
+  display: flex; align-items: center; justify-content: center; gap: clamp(8px, 3.2vw, 16px);
+  min-height: 66px; margin-top: 0; padding: 8px 10px;
+  border: 3px solid #d94600; border-radius: 999px; background: #ff5a00; color: #fff;
+  font-family: var(--font); font-size: clamp(14px, 4.6vw, 21px); line-height: 1.2; font-weight: 800; letter-spacing: 0;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
   transition: background-color .15s ease, transform .1s ease;
 }
-.lc-call:hover { background: var(--coral-dark); color: #fff; }
-.lc-call:active { transform: scale(0.985); }
-.lc-call:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.lc-phone-ic { flex-shrink: 0; width: 30px; height: 30px; }
-.lc-call-txt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; text-align: left; }
-.lc-call-now { font-size: 24px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }
-.lc-call-num { margin-top: 4px; font-size: 19px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ctc-btn:hover { background: #ee5200; color: #fff; }
+.ctc-btn:active { transform: scale(0.985); }
+.ctc-btn:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
+.ctc-ic { flex-shrink: 0; width: clamp(24px, 7.5vw, 32px); height: clamp(24px, 7.5vw, 32px); }
+.ctc-div { flex-shrink: 0; width: 1px; height: 34px; background: rgba(255, 255, 255, 0.85); }
+.ctc-disc, .ctc-note, .ctc-foot, .ctc-links { font-size: 13px; line-height: 1.55; color: #3d4a5c; text-align: center; }
+.ctc-disc p { margin: 0; font-size: inherit; line-height: inherit; color: inherit; }
+.ctc-disc p + p { margin-top: 8px; }
+.ctc-disc strong, .ctc-disc a, .ctc-links a { color: var(--navy); }
+.ctc-live { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700; color: #12805c; }
+.ctc-links { font-size: 14px; color: var(--navy); }
+.ctc-links a { text-decoration: underline; text-underline-offset: 3px; }
 
-.lc-avail { display: inline-flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 15px; font-weight: 600; color: #fff; }
-.lc-dot { width: 10px; height: 10px; border-radius: 50%; background: #32d583; box-shadow: 0 0 0 4px rgba(50, 213, 131, 0.2); }
-.lc-hours { margin: 4px 0 0; font-size: 14px; color: #b6c4d4; }
-
-.lc-consent { display: flex; gap: 12px; align-items: flex-start; margin: 18px 0 0; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.18); border-radius: 12px; background: rgba(255,255,255,0.05); text-align: left; cursor: pointer; }
-.lc-consent input { flex-shrink: 0; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--coral); cursor: pointer; }
-.lc-consent span { font-size: 14px; line-height: 1.5; color: #e4ebf3; }
-.lc-err { margin: 8px 0 0; font-size: 14px; font-weight: 700; color: #ffb4a3; text-align: left; }
-.lc-err:empty { display: none; }
 
 .lc-benefits { list-style: none; margin: 18px 0 0; padding: 16px 0 0; border-top: 1px solid rgba(255,255,255,0.14); display: grid; gap: 12px; text-align: left; }
 .lc-benefits li { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; color: #fff; }
 .lc-benefits svg { flex-shrink: 0; color: #32d583; }
 
-.lc-disclosure { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.14); text-align: center; }
-.lc-disclosure p { margin: 0 0 8px; font-size: 13px; line-height: 1.55; color: #c3cfdc; }
-.lc-disclosure strong { color: #fff; }
-.lc-disclosure a { color: #fff; }
 .lc-demo { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: rgba(255,255,255,0.1); color: #fff; font-size: 13px; }
 .lc-decline { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: 15px; font-weight: 500; color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 
 .lc-sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(16, 33, 58, 0.97); box-shadow: 0 -4px 16px rgba(15, 37, 64, 0.2); }
 .lc-sticky[hidden] { display: none; }
-.lc-call--sticky { min-height: 62px; box-shadow: none; }
-.lc-call--sticky .lc-call-now { font-size: 19px; }
-.lc-call--sticky .lc-call-num { font-size: 16px; }
 @media (min-width: 720px) { .lc-sticky { display: none !important; } }
 
 .lc--state, .lc--fallback { text-align: left; }
@@ -81,10 +105,6 @@
 @media (max-width: 360px) {
   .lc-h { font-size: 24px; }
   .lc { padding: 18px 14px; }
-  .lc-call { gap: 10px; padding: 10px 16px; }
-  .lc-call-now { font-size: 21px; }
-  .lc-call-num { font-size: 17px; }
-  .lc-phone-ic { width: 26px; height: 26px; }
 }
 @media (min-width: 640px) {
   .lc-main { padding: 36px 24px 64px; }
@@ -131,10 +151,24 @@
 .lc-page .lc-img { aspect-ratio: 2 / 1; object-position: 50% 30%; }
 .lc-page .lc-h { font-size: 28px; }
 .lc-page .lc-copy { margin-top: 8px; }
-.lc-page .lc > .lc-call { margin-top: 16px; }
 .lc-page .lc-explain { margin-top: 12px; }
 @media (min-width: 640px) {
   .lc-page .lc { padding: 10px 0 24px; }
   .lc-page .lc-img { aspect-ratio: 16 / 9; }
   .lc-page .lc-h { font-size: 34px; }
 }
+
+/* The call screen itself: white card on the navy page (the state and
+   "not available" cards keep the navy look). Side padding gives the
+   click-to-call block the same width as on the evaluator. */
+.lc-page .lc--call { margin: 0 -8px; padding: 20px 20px 18px; background: #fff; border-radius: 20px; }
+.lc--call .lc-h { color: var(--navy); }
+.lc--call .lc-copy { color: #33435a; }
+.lc-optional { max-width: 440px; margin: 8px auto 0; font-size: 13px; line-height: 1.5; color: #4a596d; }
+.lc--call .lc-cap { color: #5b6b7e; }
+.lc--call .lc-benefits { border-top-color: #e3e8ef; }
+.lc--call .lc-benefits li { color: var(--navy); }
+.lc--call .lc-benefits svg { color: #12805c; }
+.lc--call .lc-demo, .lc--call .lc-ptag { background: #eef4fb; color: #33435a; }
+.lc--call .lc-decline { color: var(--navy); }
+@media (min-width: 640px) { .lc-page .lc--call { margin: 0; padding: 20px 28px 24px; } }
