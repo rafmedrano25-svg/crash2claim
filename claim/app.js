@@ -230,7 +230,7 @@
   }
   function ackHtml(cp) {
     if (ackAtSelection(cp) || !cp || !cp.consent || !cp.consent.required) return "";
-    return '<label class="cc-consent cr-consent cr-ack"><input type="checkbox" name="ack"' + (S.ack ? " checked" : "") + "><span>" + esc(cp.consent.text) + "</span></label>";
+    return '<label class="ctc-consent"><input type="checkbox" name="ack"' + (S.ack ? " checked" : "") + "><span>" + esc(cp.consent.text) + "</span></label>";
   }
   // The click-to-call block is shared with Share Your Story's call page
   // (legal-call.js ctaHeading/ctaLabel/ctaDetails/ctaFoot). "TAP TO
@@ -281,10 +281,10 @@
       '<form class="cc-form cr-form" novalidate>' +
       field("phone", "Phone number", 'type="tel" inputmode="tel" autocomplete="tel-national" maxlength="14" placeholder="(555) 000-0000"') +
       field("email", "Email address", 'type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="Email address"') +
-      '<label class="cc-consent cr-consent"><input type="checkbox" name="consent"' + (S.consent ? " checked" : "") + "><span>" + esc(CONSENT.text(CONSENT.current)) + "</span></label>" +
+      '<label class="ctc-consent"><input type="checkbox" name="consent"' + (S.consent ? " checked" : "") + "><span>" + esc(CONSENT.text(CONSENT.current)) + "</span></label>" +
       '<div id="crAck">' + ackHtml(cp) + "</div>" +
       '<div class="cc-hp" aria-hidden="true"><label>Company <input type="text" name="company" tabindex="-1" autocomplete="off"></label></div>' +
-      '<p class="cc-formerr" role="alert">' + esc(S.formError) + "</p>" +
+      '<p class="cc-formerr ctc-err" role="alert">' + esc(S.formError) + "</p>" +
       '<div id="crHead">' + headHtml(cp) + "</div>" +
       '<button class="cr-cta ctc-btn" type="submit"' + (cp ? ' aria-describedby="ctcDisc"' : "") + ">" + (S.sending ? "<span>Sending&hellip;</span>" : CTC.ctaLabel()) + "</button>" +
       "</form>" +

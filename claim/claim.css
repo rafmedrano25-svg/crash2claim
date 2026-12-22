@@ -222,13 +222,6 @@
 .cr-sub { margin: 24px 0 0; font-size: 19px; line-height: 1.3; font-weight: 800; color: #0f2540; }
 .cr-form { width: 100%; max-width: 440px; margin: 2px auto 0; }
 .q-screen .cr .q-field, .q-screen .cr .q-field * { text-align: left; }
-.q-screen .cr label.cr-consent {
-  flex-direction: column; align-items: center; gap: 10px; width: 100%; margin-top: 18px;
-  padding: 14px 16px; border: 1px solid #d5dde7; border-radius: 12px; background: #fff;
-}
-.cr-consent span { font-size: 13.5px; line-height: 1.55; color: #26364a; }
-.q-screen .cr label.cr-ack { margin-top: 10px; }
-.cr .cc-formerr { text-align: center; }
 .cr .cr-cta .cc-sending { width: 24px; height: 24px; }
 .cr-disc, .cr-done { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 440px; }
 .cr-done .cr-sub { margin-bottom: 4px; }

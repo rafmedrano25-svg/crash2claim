@@ -215,7 +215,7 @@
   // The click-to-call block, shared by /legal-options (Share Your
   // Story) and the Free Case Evaluator results page so both look the
   // same (styles-legal.css "ctc-"). Order on both pages: consent (the
-  // page's own), ctaHeading, the button (class "ctc-btn" around
+  // page's own, class "ctc-consent"), ctaHeading, the button (class "ctc-btn" around
   // ctaLabel), ctaDetails, ctaFoot. The phone number is never shown:
   // it is only in the button's tel: link.
   // ---------------------------------------------------------------
@@ -262,8 +262,8 @@
     // at the selection that led here (opts.selectionMade); otherwise
     // the campaign's checkbox is still required before dialing.
     var consent = c.consent && c.consent.required && !(ackAtSelection(c) && opts.selectionMade && (!opts.ackVersion || opts.ackVersion === c.consent.version))
-      ? '<label class="lc-consent"><input type="checkbox" id="lcConsent"><span>' + esc(c.consent.text) + "</span></label>" +
-        '<p class="lc-err" id="lcConsentErr" role="alert"></p>'
+      ? '<label class="ctc-consent"><input type="checkbox" id="lcConsent"><span>' + esc(c.consent.text) + "</span></label>" +
+        '<p class="ctc-err" id="lcConsentErr" role="alert"></p>'
       : "";
     var tel = 'href="tel:' + esc(num.tel) + '" aria-describedby="ctcDisc"';
     return '<div class="lc lc--call" data-campaign="' + esc(c.id) + '">' +

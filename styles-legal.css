@@ -25,7 +25,7 @@
 /* Same width on both pages: 416px, or the space available. The
    evaluator's card has deeper side padding on phones, so the block
    may extend into it (--ctc-bleed). */
-.ctc-h, .ctc-btn, .ctc-disc, .ctc-note, .ctc-foot, .ctc-links {
+.ctc-consent, .ctc-err, .ctc-h, .ctc-btn, .ctc-disc, .ctc-note, .ctc-foot, .ctc-links {
   --w: min(100% + 2 * var(--ctc-bleed, 0px), 416px);
   box-sizing: border-box; width: var(--w); margin: 14px calc((100% - var(--w)) / 2) 0;
 }
@@ -34,6 +34,22 @@
   /* .cc-app clips its overflow: move its edge out by the same amount. */
   body.cc-in-funnel .cc-app { margin: 0 -12px; padding: 0 12px; }
 }
+/* Consent checkbox above the call button: box on top, text centered. */
+label.ctc-consent {
+  display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 18px; padding: 14px 16px;
+  border: 1px solid #d5dde7; border-radius: 12px; background: #fff; text-align: center; cursor: pointer;
+}
+.ctc-consent input {
+  appearance: none; -webkit-appearance: none; flex-shrink: 0; display: inline-grid; place-content: center;
+  width: 22px; height: 22px; margin: 0; border: 1.5px solid #aab4c0; border-radius: 50%; background: #fff; cursor: pointer;
+}
+.ctc-consent input::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--coral); transform: scale(0); transition: transform .12s ease; }
+.ctc-consent input:checked { border-color: var(--coral); }
+.ctc-consent input:checked::before { transform: scale(1); }
+.ctc-consent input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.ctc-consent span { font-size: 13.5px; line-height: 1.55; color: #26364a; }
+.ctc-err { padding: 10px 12px; border-radius: 10px; background: #fef3f2; color: #b42318; font-size: 14px; line-height: 1.5; text-align: center; }
+.ctc-err:empty { display: none; }
 .ctc-h { margin-top: 20px; margin-bottom: 12px; font-size: clamp(22px, 6.6vw, 28px); line-height: 1.25; font-weight: 800; letter-spacing: -0.01em; color: var(--navy); text-align: center; white-space: nowrap; }
 .ctc-btn {
   display: flex; align-items: center; justify-content: center; gap: clamp(8px, 3.2vw, 16px);
@@ -56,11 +72,6 @@
 .ctc-links { font-size: 14px; color: var(--navy); }
 .ctc-links a { text-decoration: underline; text-underline-offset: 3px; }
 
-.lc-consent { display: flex; gap: 12px; align-items: flex-start; margin: 18px 0 0; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.18); border-radius: 12px; background: rgba(255,255,255,0.05); text-align: left; cursor: pointer; }
-.lc-consent input { flex-shrink: 0; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--coral); cursor: pointer; }
-.lc-consent span { font-size: 14px; line-height: 1.5; color: #e4ebf3; }
-.lc-err { margin: 8px 0 0; font-size: 14px; font-weight: 700; color: #ffb4a3; text-align: left; }
-.lc-err:empty { display: none; }
 
 .lc-benefits { list-style: none; margin: 18px 0 0; padding: 16px 0 0; border-top: 1px solid rgba(255,255,255,0.14); display: grid; gap: 12px; text-align: left; }
 .lc-benefits li { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; color: #fff; }
@@ -155,9 +166,6 @@
 .lc--call .lc-copy { color: #33435a; }
 .lc-optional { max-width: 440px; margin: 8px auto 0; font-size: 13px; line-height: 1.5; color: #4a596d; }
 .lc--call .lc-cap { color: #5b6b7e; }
-.lc--call .lc-consent { border-color: #d5dde7; background: #fff; }
-.lc--call .lc-consent span { color: #26364a; }
-.lc--call .lc-err { color: #b42318; }
 .lc--call .lc-benefits { border-top-color: #e3e8ef; }
 .lc--call .lc-benefits li { color: var(--navy); }
 .lc--call .lc-benefits svg { color: #12805c; }
