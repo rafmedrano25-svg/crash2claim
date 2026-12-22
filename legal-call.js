@@ -211,6 +211,43 @@
     return "<p>" + esc(FIRST_PARTY_DISCLOSURE) + "</p>";
   }
 
+  // ---------------------------------------------------------------
+  // The click-to-call block, shared by /legal-options (Share Your
+  // Story) and the Free Case Evaluator results page so both look the
+  // same (styles-legal.css "ctc-"). Order on both pages: consent (the
+  // page's own), ctaHeading, the button (class "ctc-btn" around
+  // ctaLabel), ctaDetails, ctaFoot. The phone number is never shown:
+  // it is only in the button's tel: link.
+  // ---------------------------------------------------------------
+  var CTA_LABEL = "Connect with an Attorney";
+  var CTA_FOOTNOTE = "Preliminary screening only. Consultation subject to availability.";
+  function ctaHeading() {
+    return '<h2 class="ctc-h"><span aria-hidden="true">\uD83D\uDC47</span> TAP TO CALL <span aria-hidden="true">\uD83D\uDC47</span></h2>';
+  }
+  function ctaLabel() {
+    return PHONE_ICON.replace("lc-phone-ic", "ctc-ic") + '<span class="ctc-div" aria-hidden="true"></span><span class="ctc-txt">' + CTA_LABEL + "</span>";
+  }
+  // Disclaimer directly under the button (id "ctcDisc"), then the
+  // campaign's confirmed availability and hours, if it has any.
+  // advertiserNote: the page's own data statement, advertiser
+  // campaigns only.
+  function ctaDetails(c, advertiserNote) {
+    var adv = c.advertiser || {};
+    return '<div class="ctc-disc" id="ctcDisc">' +
+      (c.firstParty ? firstPartyDisclosure()
+        : "<p><strong>Advertisement.</strong> Your call will be answered by " + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
+          ". Crash2Claim may be paid by this advertiser for calls from this page. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>" +
+          "<p>" + esc(advertiserNote) + "</p>") +
+      (adv.privacyUrl ? '<p><a href="' + esc(adv.privacyUrl) + '" rel="noopener" target="_blank">' + esc(adv.name) + " privacy policy</a></p>" : "") +
+      "</div>" +
+      (c.availableNow ? '<p class="ctc-note ctc-live"><span class="lc-dot" aria-hidden="true"></span>Available to take your call</p>' : "") +
+      (c.hoursLabel ? '<p class="ctc-note">Hours: ' + esc(c.hoursLabel) + "</p>" : "");
+  }
+  function ctaFoot(footnote) {
+    return '<p class="ctc-foot">' + esc(footnote || CTA_FOOTNOTE) + "</p>" +
+      '<p class="ctc-links"><a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> | <a href="/terms" target="_blank" rel="noopener">Terms of Use</a></p>';
+  }
+
   // True when the campaign's acknowledgment is captured at the
   // preceding affirmative selection (the story offer card's "Yes" or
   // the evaluator's "Connect with an Attorney"), not by a checkbox on
@@ -221,7 +258,6 @@
 
   function callHtml(c, opts) {
     var num = resolveNumber(c);
-    var adv = c.advertiser || {};
     // No second checkbox when the acknowledgment was already captured
     // at the selection that led here (opts.selectionMade); otherwise
     // the campaign's checkbox is still required before dialing.
@@ -229,29 +265,22 @@
       ? '<label class="lc-consent"><input type="checkbox" id="lcConsent"><span>' + esc(c.consent.text) + "</span></label>" +
         '<p class="lc-err" id="lcConsentErr" role="alert"></p>'
       : "";
-    return '<div class="lc" data-campaign="' + esc(c.id) + '">' +
+    var tel = 'href="tel:' + esc(num.tel) + '" aria-describedby="ctcDisc"';
+    return '<div class="lc lc--call" data-campaign="' + esc(c.id) + '">' +
       imageHtml(c) +
       '<h1 class="lc-h" tabindex="-1">Connect With an <span class="lc-hl">Attorney</span></h1>' +
       '<p class="lc-copy">Discuss your accident and explore your options with an independent legal professional.</p>' +
-      '<a class="lc-call" id="lcCall" href="tel:' + esc(num.tel) + '" aria-label="Call now: ' + esc(num.display) + '" aria-describedby="lcDisclosure">' + PHONE_ICON +
-      '<span class="lc-call-txt"><span class="lc-call-now">Call Now</span><span class="lc-call-num">' + esc(num.display) + "</span></span></a>" +
-      (c.availableNow ? '<p class="lc-avail"><span class="lc-dot" aria-hidden="true"></span>Available to take your call</p>' : "") +
-      (c.hoursLabel ? '<p class="lc-hours">Hours: ' + esc(c.hoursLabel) + "</p>" : "") +
-      consent +
+      (opts.storyReferral ? '<p class="lc-optional">' + esc(STORY_OPTIONAL) + "</p>" : "") +
       (c.benefits && c.benefits.length ? '<ul class="lc-benefits">' + c.benefits.map(function (b) { return "<li>" + CHECK + "<span>" + esc(b) + "</span></li>"; }).join("") + "</ul>" : "") +
-      '<div class="lc-disclosure" id="lcDisclosure">' +
-      (c.firstParty ? firstPartyDisclosure()
-        : "<p><strong>Advertisement.</strong> Your call will be answered by " + esc(adv.name) + (adv.description ? ", " + esc(adv.description) : "") +
-          ". Crash2Claim may be paid by this advertiser for calls from this page. Crash2Claim is not a law firm, does not provide legal advice and does not endorse or recommend any attorney. Calling does not create an attorney-client relationship.</p>") +
-      (opts.storyReferral ? "<p>" + esc(STORY_OPTIONAL) + "</p>" : "") +
-      (c.firstParty ? ""
-        : "<p>We don&rsquo;t send your application or evaluator answers to the advertiser, and calling does not sign you up for marketing calls or texts.</p>") +
-      '<p><a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms of Use</a>' + (adv.privacyUrl ? ' &middot; <a href="' + esc(adv.privacyUrl) + '" rel="noopener" target="_blank">' + esc(adv.name) + " privacy policy</a>" : "") + "</p>" +
-      "</div>" +
+      consent +
+      ctaHeading() +
+      '<a class="lc-call ctc-btn" id="lcCall" ' + tel + ">" + ctaLabel() + "</a>" +
+      ctaDetails(c, "We don\u2019t send your application or evaluator answers to the advertiser, and calling does not sign you up for marketing calls or texts.") +
+      ctaFoot() +
       (c.demo ? '<p class="lc-demo" id="lcDemo">Preview only: this is a sample campaign. No call will be placed.</p><!--ptag-->' : "") +
       (opts.declineHref || opts.onDecline ? '<a class="lc-decline" id="lcDecline" href="' + esc(opts.declineHref || "#") + '">No thanks, continue</a>' : "") +
       "</div>" +
-      (opts.sticky ? '<div class="lc-sticky" id="lcSticky" hidden><a class="lc-call lc-call--sticky" href="tel:' + esc(num.tel) + '" aria-label="Call now: ' + esc(num.display) + '">' + PHONE_ICON + '<span class="lc-call-txt"><span class="lc-call-now">Call Now</span><span class="lc-call-num">' + esc(num.display) + "</span></span></a></div>" : "");
+      (opts.sticky ? '<div class="lc-sticky" id="lcSticky" hidden><a class="lc-call ctc-btn" ' + tel + ">" + ctaLabel() + "</a></div>" : "");
   }
 
   function bindCall(el, c, opts) {
@@ -364,5 +393,5 @@
   // event / number: used by the Claim Calculator results page, which
   // renders its own form and call button but keeps the same routing,
   // first-party events and tracking-number logic.
-  window.C2C_LEGAL_CALL = { mount: mount, offer: offer, route: route, previewTag: previewTag, event: sendEvent, number: resolveNumber, callTags: callTags, uuid: uuid, firstPartyDisclosure: firstPartyDisclosure, ackAtSelection: ackAtSelection };
+  window.C2C_LEGAL_CALL = { mount: mount, offer: offer, route: route, previewTag: previewTag, event: sendEvent, number: resolveNumber, callTags: callTags, uuid: uuid, ctaHeading: ctaHeading, ctaLabel: ctaLabel, ctaDetails: ctaDetails, ctaFoot: ctaFoot, ackAtSelection: ackAtSelection };
 })();

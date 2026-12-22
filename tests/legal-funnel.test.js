@@ -213,11 +213,23 @@ test("offer card and call page: the approved wording", () => {
   assert.strictEqual(LF.offer.disclosure.story, "This is completely optional and does not affect your interview, publication selection or reward eligibility.");
   const call = read("legal-call.js");
   assert(/Connect With an <span class="lc-hl">Attorney<\/span>/.test(call));
-  assert(!/Tap to call|lc-tap/i.test(call) && /href="tel:/.test(call), "no TAP TO CALL heading; the button dials");
-  assert(/Call Now/.test(call));
+  assert(/href="tel:/.test(call), "the button dials");
   assert(!/location\.href\s*=\s*["']tel:|setTimeout\([^)]*tel:/.test(call), "never dials automatically");
   assert(LF.callImage && /Illustrative/.test(LF.callImage.caption), "stock image is labeled illustrative");
   assert(fs.existsSync(path.join(__dirname, "..", LF.callImage.src)));
+});
+
+// ---------------- shared click-to-call block ----------------
+test("click-to-call block: one shared design for both funnels, no visible number, required order", () => {
+  const call = read("legal-call.js"), ev = read("claim/app.js");
+  const inOrder = (src, parts) => parts.reduce((at, p) => { const i = src.indexOf(p, at); assert(i !== -1, "missing or out of order: " + p); return i + p.length; }, 0);
+  const story = call.slice(call.indexOf("function callHtml"), call.indexOf("function bindCall"));
+  inOrder(story, ["consent +", "ctaHeading()", 'id="lcCall"', "ctaDetails(c", "ctaFoot()", "lcSticky"]);
+  const form = ev.slice(ev.indexOf('<form class="cc-form cr-form"'), ev.indexOf("function under18Screen"));
+  inOrder(form, ["CONSENT.text(CONSENT.current)", "ackHtml(cp)", "headHtml(cp)", 'type="submit"', "CTC.ctaLabel()", "discHtml(cp, false)", "CTC.ctaFoot(c.footnote)"]);
+  assert(/TAP TO CALL/.test(call) && /var CTA_LABEL = "Connect with an Attorney"/.test(call));
+  assert(!/\.display\) \+|Calls go to|Tap to call |Call Now/.test(call + ev), "the phone number is never rendered");
+  assert(call.indexOf('CTA_FOOTNOTE = "Preliminary screening only. Consultation subject to availability."') !== -1);
 });
 
 // ---------------- routing ----------------

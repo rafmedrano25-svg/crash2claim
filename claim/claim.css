@@ -202,19 +202,8 @@
 .cr-next-p { max-width: 300px; margin: 4px auto 0; font-size: 14px; line-height: 1.5; color: #3d4a5c; }
 .cr-cta-wrap { display: flex; flex-direction: column; align-items: center; width: 100%; margin: 18px 0 0; }
 
-/* Primary CTA: the strongest element on the screen. */
-.cr .cr-cta, .cr .lc-call.cr-cta {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%;
-  min-height: 88px; margin: 0; padding: 14px 20px 16px; border: 0; border-radius: 16px;
-  background: var(--coral, #ff5a36); color: #fff; font: inherit; font-size: 21px; font-weight: 800; line-height: 1.2;
-  text-decoration: none; letter-spacing: 0; text-transform: none;
-  box-shadow: 0 10px 22px rgba(255, 90, 54, 0.32); cursor: pointer;
-}
-.cr .cr-cta span { color: #fff; }
-.cr .cr-cta-ic { flex-shrink: 0; width: 26px; height: 26px; color: #fff; }
-.cr .lc-call.cr-cta:hover { background: var(--coral-dark, #e8461f); color: #fff; }
-.cr .cr-cta:focus-visible { outline: 3px solid #0f2540; outline-offset: 3px; }
-.cr .cr-cta[disabled] { opacity: 0.55; box-shadow: none; cursor: not-allowed; }
+/* The call button and everything under it: styles-legal.css "ctc-". */
+#crHead:empty { height: 18px; } /* no call available: no heading, keep the gap */
 .cr-avail { max-width: 340px; margin: 10px auto 0; font-size: 13px; line-height: 1.5; color: #3d4a5c; }
 .cr .cr-res {
   display: flex; align-items: center; justify-content: center; width: 100%; min-height: 64px; margin: 0;
@@ -240,23 +229,14 @@
 .cr-consent span { font-size: 13.5px; line-height: 1.55; color: #26364a; }
 .q-screen .cr label.cr-ack { margin-top: 10px; }
 .cr .cc-formerr { text-align: center; }
-.cr-form .cr-cta { margin-top: 18px; }
 .cr .cr-cta .cc-sending { width: 24px; height: 24px; }
 .cr-disc, .cr-done { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 440px; }
 .cr-done .cr-sub { margin-bottom: 4px; }
-.cr-done .cr-cta { margin-top: 14px; }
-.cr-live { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 0; font-size: 14px; font-weight: 700; color: #12805c; }
-.cr-adv { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid rgba(15, 37, 64, 0.12); }
-.cr-adv p { margin: 0 0 6px; font-size: 12px; line-height: 1.5; color: #4a5a6e; }
-.cr-adv strong, .cr-adv a { color: #0f2540; }
-.cr-adv--above { margin: 10px 0 12px; padding-top: 0; border-top: 0; text-align: center; }
-.cr-legal { margin-top: 10px; }
 .cr .lc-ptag { margin: 8px 0 0; }
 
 @media (min-width: 640px) {
   .cr-card { padding: 30px 28px 24px; }
   .cr-h { font-size: 27px; max-width: 380px; }
-  .cr .cr-cta { min-height: 92px; font-size: 23px; }
 }
 .cr .lc-ptag { color: #5b6b7e; background: transparent; }
 .cr-id { white-space: nowrap; }
