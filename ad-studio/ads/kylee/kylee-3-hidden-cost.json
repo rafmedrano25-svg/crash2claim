@@ -4,7 +4,7 @@
  "participant_file": "shorts.json",
  "id": "kylee-3-hidden-cost",
  "_title": "The Hidden Cost of a Scooter Accident",
- "_deliver_as": "Kylee_Short3_Hidden_Cost_Rev3",
+ "_deliver_as": "Kylee_Short3_Hidden_Cost_Rev4",
  "target_duration": [
   25,
   30
@@ -15,14 +15,14 @@
    "bite": "k3_week",
    "frame": {
     "zoom": [
-     1.11,
-     1.134
+     1.0,
+     1.024
     ]
    },
    "punches": [
     {
      "word": "week",
-     "zoom": 1.2
+     "zoom": 1.084
     }
    ],
    "hold": 0.25
@@ -41,23 +41,37 @@
      "word": "pain",
      "zoom": 1.096
     }
-   ]
+   ],
+   "jump": {
+    "zoom": [
+     1.06,
+     1.079
+    ],
+    "face_x": 0.5
+   }
   },
   {
    "bite": "k3_relied",
    "frame": {
     "zoom": [
-     1.072,
-     1.09
+     1.0,
+     1.018
     ],
     "face_x": 0.46
    },
    "punches": [
     {
      "word": "money",
-     "zoom": 1.12
+     "zoom": 1.046
     }
-   ]
+   ],
+   "jump": {
+    "zoom": [
+     1.06,
+     1.079
+    ],
+    "face_x": 0.46
+   }
   },
   {
    "bite": "k3_speedometer",
@@ -73,21 +87,28 @@
      "word": "banged",
      "zoom": 1.12
     }
-   ]
+   ],
+   "jump": {
+    "zoom": [
+     1.06,
+     1.073
+    ],
+    "face_x": 0.5
+   }
   },
   {
    "bite": "k3_uber",
    "frame": {
     "zoom": [
-     1.084,
-     1.102
+     1.0,
+     1.018
     ],
     "face_x": 0.54
    },
    "punches": [
     {
      "word": "uber",
-     "zoom": 1.12
+     "zoom": 1.035
     }
    ]
   },
@@ -96,14 +117,14 @@
    "in": "zoom",
    "frame": {
     "zoom": [
-     1.12,
-     1.144
+     1.0,
+     1.024
     ]
    },
    "punches": [
     {
      "word": "sucked",
-     "zoom": 1.18
+     "zoom": 1.056
     }
    ],
    "l": 0.3
@@ -121,7 +142,7 @@
  "cover": {
   "t": 0.9
  },
- "_revision": "Rev 3 (2026-12-19): outro A/B/C test from the supplied designs (design_layers). Music, SFX and edits as Rev 2.",
+ "_revision": "Rev 4 (2026-12-26): captions lowered below the chin, framing ~12% wider (zooms /1.12, punches scaled with their shot, pause-cut reframe halved). Everything else as Rev 3.",
  "end_card": {
   "style": "design_layers",
   "duration": 3.5,
@@ -134,5 +155,7 @@
   "style": "impact",
   "crf": 14,
   "sfx_db": -60.0
- }
+ },
+ "caption_y": 1560,
+ "_caption_y": "Rev 4: lowered from 1220 to clear Kylee's mouth/chin (user chose 1560 after a chin-landmark study)."
 }
