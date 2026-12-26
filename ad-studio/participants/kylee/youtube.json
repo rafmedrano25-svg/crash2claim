@@ -1,0 +1,252 @@
+{
+ "_note": "Kylee YouTube long-form (16:9), Ann/Richard production standard. Source: Emma-free edit media/kylee/edit/kylee_edit.mp4 (AVO picture + Kylee's own Zoom audio track, 1:58.6-6:12.2 of GMT20261218-210941; consent, full name, setup and the closing gift-card line are outside it). Removed: two 'um's (5.06-5.72, 7.20-7.74), a repeated 'it was' (39.02-39.70), a false start 'It,' before 'the speedometer' (to 45.0), an 'um' (79.0-81.15), a false start 'Just...' (121.3-124.44); pauses over 0.45 s shortened to ~0.3 s. Story complete and in order. Joins checked by transcription.",
+ "fps": 25,
+ "edit_source": true,
+ "stabilize": false,
+ "tint": false,
+ "title": null,
+ "lower_third": null,
+ "end_card": {
+  "style": "max",
+  "dur": 7.0,
+  "gap": 0.0
+ },
+ "tail": 0.0,
+ "out": "output/kylee/KYLEE_YOUTUBE_LONGFORM.mp4",
+ "video": "media/kylee/edit/kylee_edit_studio.mp4",
+ "audio": "media/kylee/edit/kylee_edit.mp4",
+ "strip": [
+  657,
+  0,
+  606,
+  1080
+ ],
+ "color_match": {
+  "region": [
+   760,
+   200,
+   400,
+   500
+  ],
+  "r_g": 1.4,
+  "b_g": 0.92,
+  "strength": 0.6
+ },
+ "intro": {
+  "dur": 8.0,
+  "dissolve": 0.0,
+  "headline": "Hit in a Crosswalk by an Uninsured Driver",
+  "name": "Kylee",
+  "age": null,
+  "state": null,
+  "_verified": "Headline from her own words: hit in the middle of a crosswalk (on her electric scooter, her right of way); after she submitted the claim she was told the driver 'was not insured at the time of the accident'. Age and state are not stated in the interview: first name only.",
+  "headline_lines": [
+   "Hit in a",
+   "Crosswalk by an",
+   "Uninsured Driver"
+  ],
+  "_timing": "Max split-screen layout held for the whole interview; hard cut to the outro card.",
+  "persist": true
+ },
+ "bg": {
+  "sigma": 140,
+  "brightness": -0.22,
+  "saturation": 0.5,
+  "tint": 0.55,
+  "color": "102F42"
+ },
+ "clips": [
+  {
+   "a": [
+    0.0,
+    5.06
+   ],
+   "gap": 0.0,
+   "say": "I was headed to work. I have an electric scooter and I was"
+  },
+  {
+   "a": [
+    5.72,
+    7.2
+   ],
+   "gap": 0.0,
+   "say": "across"
+  },
+  {
+   "a": [
+    7.74,
+    18.56
+   ],
+   "gap": 0.0,
+   "say": "and it was my right of way. I started going and I got in the middle of the crosswalk and a car comes out of nowhere really fast and hits me."
+  },
+  {
+   "a": [
+    19.38,
+    20.66
+   ],
+   "gap": 0.0,
+   "say": "The pain."
+  },
+  {
+   "a": [
+    20.96,
+    24.42
+   ],
+   "gap": 0.0,
+   "say": "Everything hurt. hurt. I was worried I broke my arm."
+  },
+  {
+   "a": [
+    25.72,
+    27.46
+   ],
+   "gap": 0.0,
+   "say": "I fell off my scooter."
+  },
+  {
+   "a": [
+    27.58,
+    33.66
+   ],
+   "gap": 0.0,
+   "say": "I just remember my entire body falling on the pavement and it just, everything hurt."
+  },
+  {
+   "a": [
+    33.86,
+    39.02
+   ],
+   "gap": 0.0,
+   "say": "And then everybody came and helped me. They called the ambulance."
+  },
+  {
+   "a": [
+    39.7,
+    40.66
+   ],
+   "gap": 0.0,
+   "say": ""
+  },
+  {
+   "a": [
+    45.0,
+    50.02
+   ],
+   "gap": 0.0,
+   "say": "speedometer meter thing broke and it was banged up quite a bit."
+  },
+  {
+   "a": [
+    51.52,
+    56.9
+   ],
+   "gap": 0.0,
+   "say": "I missed a week of work. Thankfully, I did not have anything broken."
+  },
+  {
+   "a": [
+    58.12,
+    60.22
+   ],
+   "gap": 0.0,
+   "say": "I was just in a lot of pain."
+  },
+  {
+   "a": [
+    61.96,
+    67.44
+   ],
+   "gap": 0.0,
+   "say": "Well, it took me forever to find the driver's insurance information, like months."
+  },
+  {
+   "a": [
+    67.76,
+    79.0
+   ],
+   "gap": 0.0,
+   "say": "And then when I did, they got a hold of me after I submitted the claim and they said he was not insured at the time of the accident and there was nothing they could do. It was very frustrating."
+  },
+  {
+   "a": [
+    81.15,
+    84.88
+   ],
+   "gap": 0.0,
+   "say": "made it harder for me to get to work. I had to walk or Uber more."
+  },
+  {
+   "a": [
+    84.98,
+    92.34
+   ],
+   "gap": 0.0,
+   "say": "I relied on my scooter a lot to help me get to work and I spent a lot of money on it and"
+  },
+  {
+   "a": [
+    92.92,
+    94.68
+   ],
+   "gap": 0.0,
+   "say": "it just, it sucked."
+  },
+  {
+   "a": [
+    96.98,
+    99.64
+   ],
+   "gap": 0.0,
+   "say": "Wish I would have worn a helmet."
+  },
+  {
+   "a": [
+    99.98,
+    105.04
+   ],
+   "gap": 0.0,
+   "say": "I'm glad that I wasn't seriously hurt. I could have died."
+  },
+  {
+   "a": [
+    105.56,
+    110.12
+   ],
+   "gap": 0.0,
+   "say": "I know that somebody recently got hit by a scooter and died."
+  },
+  {
+   "a": [
+    110.38,
+    115.14
+   ],
+   "gap": 0.0,
+   "say": "It's scary. Just have to be mindful of people."
+  },
+  {
+   "a": [
+    115.26,
+    119.92
+   ],
+   "gap": 0.0,
+   "say": "People don't pay attention to scooters and bicyclists anymore."
+  },
+  {
+   "a": [
+    124.44,
+    143.5
+   ],
+   "gap": 0.0,
+   "say": "get your hopes up if you think you're gonna get a claim and it's gonna be okay because you could have all the information and you're not always gonna get the money something's gonna happen it just depends and when you get hurt just make sure you get any type of information"
+  },
+  {
+   "a": [
+    144.94,
+    149.7
+   ],
+   "gap": 0.0,
+   "say": "that's my crash to claim what's yours"
+  }
+ ]
+}
