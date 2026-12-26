@@ -66,14 +66,14 @@
       <div class="hp-swipe">
       <div class="ui-chips" id="libFilters" role="group" aria-label="Filter stories by category">
 <!-- build:chips -->
-<button type="button" class="ui-chip" data-topic="" aria-pressed="true">All Stories</button><button type="button" class="ui-chip" data-topic="rear-end" aria-pressed="false">Rear-End</button><button type="button" class="ui-chip" data-topic="weather-related" aria-pressed="false">Weather Related</button><button type="button" class="ui-chip" data-topic="total-loss" aria-pressed="false">Total Loss</button>
+<button type="button" class="ui-chip" data-topic="" aria-pressed="true">All Stories</button><button type="button" class="ui-chip" data-topic="rear-end" aria-pressed="false">Rear-End</button><button type="button" class="ui-chip" data-topic="t-bone" aria-pressed="false">T-Bone</button><button type="button" class="ui-chip" data-topic="sideswipe" aria-pressed="false">Sideswipe</button><button type="button" class="ui-chip" data-topic="weather-related" aria-pressed="false">Weather Related</button><button type="button" class="ui-chip" data-topic="total-loss" aria-pressed="false">Total Loss</button>
 <!-- /build:chips -->
       </div>
       </div>
       <div class="ui-section-head hp-stories-head">
         <h2 class="ui-h2" id="libHead">Latest Accident Stories</h2>
         <div class="hp-stories-tools">
-          <a class="hp-viewall" id="libViewAll" href="/stories" hidden>View All Stories <span aria-hidden="true">&rarr;</span></a>
+          <a class="hp-viewall" id="libViewAll" href="/stories" data-track="view_all_stories_click">View All Stories <span aria-hidden="true">&rarr;</span></a>
           <label class="ui-sort">
             <span class="ui-sr">Sort stories</span>
             <select id="libSort">
@@ -86,13 +86,20 @@
       </div>
       <p class="ui-sr" id="libStatus" role="status" aria-live="polite"></p>
       <div class="hp-swipe hp-swipe--grid">
-      <ul class="ui-grid hp-grid" id="libGrid" data-limit="3">
-<!-- build:cards 3 -->
-<li><a class="ui-card" href="/stories/car-totaled-after-minor-damage" data-track="story_card_click" data-story="car-totaled-after-minor-damage"><div class="ui-thumb"><div class="ui-tn ui-tn--photo" aria-hidden="true"><div class="ui-tn-panel"><span class="ui-tn-logo">Crash<span>2</span>Claim</span><span class="ui-tn-tag">Real Accident Stories</span><span class="ui-tn-bar"></span><span class="ui-tn-title">Car Totaled After Minor Damage</span><span class="ui-tn-name">Auriel</span><span class="ui-tn-state">Illinois</span></div><img class="ui-tn-photo" src="/images/stories/car-totaled-after-minor-damage-photo-320.jpg" srcset="/images/stories/car-totaled-after-minor-damage-photo-320.jpg 320w, /images/stories/car-totaled-after-minor-damage-photo.jpg 576w" sizes="(max-width: 640px) 45vw, (max-width: 1100px) 15vw, 175px" width="576" height="720" alt="" loading="lazy" decoding="async"></div><span class="ui-play" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg></span><span class="ui-duration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg><span class="ui-sr">Video length </span>4:02</span></div><div class="ui-card-body"><p class="ui-card-type">Total loss</p><h3 class="ui-card-title">Car Totaled After Minor Damage</h3><p class="ui-card-meta">Auriel &middot; Illinois</p><p class="ui-card-desc">Auriel, from Illinois, had a car declared a total loss after what looked like minor damage.</p></div></a></li>
+      <ul class="ui-grid hp-grid" id="libGrid" aria-label="Latest accident stories" tabindex="-1">
+<!-- build:cards -->
+<li><a class="ui-card" href="/stories/hit-by-a-pickup-with-four-grandkids-in-the-car" data-track="story_card_click" data-story="hit-by-a-pickup-with-four-grandkids-in-the-car"><div class="ui-thumb"><div class="ui-tn ui-tn--photo" aria-hidden="true"><div class="ui-tn-panel"><span class="ui-tn-logo">Crash<span>2</span>Claim</span><span class="ui-tn-tag">Real Accident Stories</span><span class="ui-tn-bar"></span><span class="ui-tn-title">Hit With 4 Grandkids in the Car</span><span class="ui-tn-name">Ann</span></div><img class="ui-tn-photo" src="/images/stories/hit-by-a-pickup-with-four-grandkids-in-the-car-photo-320.jpg" srcset="/images/stories/hit-by-a-pickup-with-four-grandkids-in-the-car-photo-320.jpg 320w, /images/stories/hit-by-a-pickup-with-four-grandkids-in-the-car-photo.jpg 576w" sizes="(max-width: 640px) 45vw, (max-width: 1100px) 15vw, 175px" width="576" height="720" alt="" loading="lazy" decoding="async"></div><span class="ui-play" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg></span><span class="ui-duration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg><span class="ui-sr">Video length </span>3:39</span></div><div class="ui-card-body"><p class="ui-card-type">T-bone collision</p><h3 class="ui-card-title">Hit by a Pickup With My 4 Grandkids in the Car</h3><p class="ui-card-meta">Ann</p><p class="ui-card-desc">Ann was driving four grandkids home from soccer practice when a pickup truck hit the passenger side of the car.</p></div></a></li>
+        <li><a class="ui-card" href="/stories/sideswiped-into-an-asthma-attack" data-track="story_card_click" data-story="sideswiped-into-an-asthma-attack"><div class="ui-thumb"><div class="ui-tn ui-tn--photo" aria-hidden="true"><div class="ui-tn-panel"><span class="ui-tn-logo">Crash<span>2</span>Claim</span><span class="ui-tn-tag">Real Accident Stories</span><span class="ui-tn-bar"></span><span class="ui-tn-title">The Crash Triggered My Asthma</span><span class="ui-tn-name">Richard</span><span class="ui-tn-state">Georgia</span></div><img class="ui-tn-photo" src="/images/stories/sideswiped-into-an-asthma-attack-photo-320.jpg" srcset="/images/stories/sideswiped-into-an-asthma-attack-photo-320.jpg 320w, /images/stories/sideswiped-into-an-asthma-attack-photo.jpg 576w" sizes="(max-width: 640px) 45vw, (max-width: 1100px) 15vw, 175px" width="576" height="720" alt="" loading="lazy" decoding="async"></div><span class="ui-play" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg></span><span class="ui-duration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg><span class="ui-sr">Video length </span>3:43</span></div><div class="ui-card-body"><p class="ui-card-type">Sideswipe collision</p><h3 class="ui-card-title">Sideswiped Into an Asthma Attack</h3><p class="ui-card-meta">Richard &middot; Georgia</p><p class="ui-card-desc">Richard, from Georgia, was a passenger when a side impact on a two-lane bridge triggered an asthma attack.</p></div></a></li>
+        <li><a class="ui-card" href="/stories/car-totaled-after-minor-damage" data-track="story_card_click" data-story="car-totaled-after-minor-damage"><div class="ui-thumb"><div class="ui-tn ui-tn--photo" aria-hidden="true"><div class="ui-tn-panel"><span class="ui-tn-logo">Crash<span>2</span>Claim</span><span class="ui-tn-tag">Real Accident Stories</span><span class="ui-tn-bar"></span><span class="ui-tn-title">Car Totaled After Minor Damage</span><span class="ui-tn-name">Auriel</span><span class="ui-tn-state">Illinois</span></div><img class="ui-tn-photo" src="/images/stories/car-totaled-after-minor-damage-photo-320.jpg" srcset="/images/stories/car-totaled-after-minor-damage-photo-320.jpg 320w, /images/stories/car-totaled-after-minor-damage-photo.jpg 576w" sizes="(max-width: 640px) 45vw, (max-width: 1100px) 15vw, 175px" width="576" height="720" alt="" loading="lazy" decoding="async"></div><span class="ui-play" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg></span><span class="ui-duration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg><span class="ui-sr">Video length </span>4:02</span></div><div class="ui-card-body"><p class="ui-card-type">Total loss</p><h3 class="ui-card-title">Car Totaled After Minor Damage</h3><p class="ui-card-meta">Auriel &middot; Illinois</p><p class="ui-card-desc">Auriel, from Illinois, had a car declared a total loss after what looked like minor damage.</p></div></a></li>
         <li><a class="ui-card" href="/stories/rear-ended-at-a-crosswalk" data-track="story_card_click" data-story="rear-ended-at-a-crosswalk"><div class="ui-thumb"><div class="ui-tn ui-tn--photo" aria-hidden="true"><div class="ui-tn-panel"><span class="ui-tn-logo">Crash<span>2</span>Claim</span><span class="ui-tn-tag">Real Accident Stories</span><span class="ui-tn-bar"></span><span class="ui-tn-title">He Stopped. They Didn’t.</span><span class="ui-tn-name">Max</span><span class="ui-tn-state">Massachusetts</span></div><img class="ui-tn-photo" src="/images/stories/rear-ended-at-a-crosswalk-photo-320.jpg" srcset="/images/stories/rear-ended-at-a-crosswalk-photo-320.jpg 320w, /images/stories/rear-ended-at-a-crosswalk-photo.jpg 576w" sizes="(max-width: 640px) 45vw, (max-width: 1100px) 15vw, 175px" width="576" height="720" alt="" loading="lazy" decoding="async"></div><span class="ui-play" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg></span><span class="ui-duration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg><span class="ui-sr">Video length </span>2:27</span></div><div class="ui-card-body"><p class="ui-card-type">Rear-end collision</p><h3 class="ui-card-title">Rear-Ended at a Crosswalk</h3><p class="ui-card-meta">Max &middot; Massachusetts</p><p class="ui-card-desc">Max, from Massachusetts, was rear-ended at a crosswalk.</p></div></a></li>
         <li><a class="ui-card" href="/stories/hydroplaned-into-a-telephone-pole" data-track="story_card_click" data-story="hydroplaned-into-a-telephone-pole"><div class="ui-thumb"><div class="ui-tn ui-tn--photo" aria-hidden="true"><div class="ui-tn-panel"><span class="ui-tn-logo">Crash<span>2</span>Claim</span><span class="ui-tn-tag">Real Accident Stories</span><span class="ui-tn-bar"></span><span class="ui-tn-title">Hydroplaned on Ice</span><span class="ui-tn-name">Taylor</span><span class="ui-tn-state">Wisconsin</span></div><img class="ui-tn-photo" src="/images/stories/hydroplaned-into-a-telephone-pole-photo-320.jpg" srcset="/images/stories/hydroplaned-into-a-telephone-pole-photo-320.jpg 320w, /images/stories/hydroplaned-into-a-telephone-pole-photo.jpg 576w" sizes="(max-width: 640px) 45vw, (max-width: 1100px) 15vw, 175px" width="576" height="720" alt="" loading="lazy" decoding="async"></div><span class="ui-play" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg></span><span class="ui-duration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.6v10.8a.7.7 0 0 0 1.07.6l8.4-5.4a.7.7 0 0 0 0-1.2l-8.4-5.4A.7.7 0 0 0 9 6.6z"/></svg><span class="ui-sr">Video length </span>4:43</span></div><div class="ui-card-body"><p class="ui-card-type">Weather related</p><h3 class="ui-card-title">I Hydroplaned Into a Telephone Pole</h3><p class="ui-card-meta">Taylor &middot; Wisconsin</p><p class="ui-card-desc">Taylor, from Wisconsin, hydroplaned on ice and crashed into a telephone pole.</p></div></a></li>
 <!-- /build:cards -->
       </ul>
+      </div>
+      <div class="hp-rail-nav" id="libNav" hidden>
+        <button type="button" class="hp-rail-btn" id="libPrev" aria-controls="libGrid" aria-label="Previous story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+        <span class="hp-rail-pos" id="libPos" aria-live="polite"></span>
+        <button type="button" class="hp-rail-btn" id="libNext" aria-controls="libGrid" aria-label="Next story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
       </div>
       <div class="hp-dots" id="libDots" aria-hidden="true"></div>
       <p class="ui-empty" id="libEmpty" hidden>No stories match yet. Try another category.</p>
@@ -234,33 +241,81 @@
 <script src="/site.js?v=20261221-1"></script>
 <!-- /build:scripts -->
 <script>
-/* Mobile swipe cues: fade the edge of a sideways row that has more to
-   scroll, and show one dot per story card. No effect on desktop. */
+/* Latest Accident Stories carousel (no library). The cards are one
+   native scroll row (styles-home.css): swipe/trackpad/keyboard scroll
+   with scroll snapping. Desktop and tablet: previous/next buttons move
+   one card and a "1–3 of 5" position; disabled at either end, hidden
+   when every card fits. Mobile: a fade on the edge with more cards and
+   one dot per card. No autoplay; smooth scrolling only when the
+   visitor hasn't asked for reduced motion. */
 (function () {
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
   function edges(row) {
     var wrap = row.parentNode, max = row.scrollWidth - row.clientWidth, x = row.scrollLeft, more = [];
     if (max > 2 && x > 2) more.push("left");
     if (max > 2 && x < max - 2) more.push("right");
     wrap.setAttribute("data-more", more.join(" "));
   }
+  function step(grid) {
+    var a = grid.children[0], b = grid.children[1];
+    return a && b ? b.getBoundingClientRect().left - a.getBoundingClientRect().left : grid.clientWidth;
+  }
+  // Index of the first card and how many fit, from the scroll position.
+  function position(grid) {
+    var n = grid.children.length, w = step(grid);
+    if (!n || !w) return { first: 0, shown: n, n: n };
+    var shown = Math.max(1, Math.min(n, Math.round((grid.clientWidth + (w - grid.children[0].getBoundingClientRect().width)) / w)));
+    var first = Math.min(n - shown, Math.round(grid.scrollLeft / w));
+    if (grid.scrollLeft >= grid.scrollWidth - grid.clientWidth - 2) first = n - shown;
+    return { first: Math.max(0, first), shown: shown, n: n };
+  }
   function dots(grid, box) {
-    var n = grid.children.length, i = 0;
-    if (n > 1 && grid.scrollWidth > grid.clientWidth + 2) {
-      var w = grid.children[0].getBoundingClientRect().width + 10;
-      i = Math.min(n - 1, Math.round(grid.scrollLeft / w));
-      if (grid.scrollLeft >= grid.scrollWidth - grid.clientWidth - 2) i = n - 1;
-    } else n = 0;
-    var html = "";
-    for (var k = 0; k < n; k++) html += '<span' + (k === i ? ' class="is-on"' : "") + "></span>";
+    var p = position(grid), n = p.n, html = "";
+    if (!(n > 1 && grid.scrollWidth > grid.clientWidth + 2)) n = 0;
+    for (var k = 0; k < n; k++) html += '<span' + (k === p.first ? ' class="is-on"' : "") + "></span>";
     box.innerHTML = html;
+  }
+  function nav(grid, el) {
+    var overflow = grid.scrollWidth > grid.clientWidth + 2, p = position(grid);
+    el.box.hidden = !overflow;
+    if (!overflow) return;
+    el.prev.disabled = grid.scrollLeft <= 2;
+    el.next.disabled = grid.scrollLeft >= grid.scrollWidth - grid.clientWidth - 2;
+    var last = p.first + p.shown;
+    var text = (p.first + 1) + (p.shown > 1 ? "\u2013" + last : "") + " of " + p.n;
+    if (el.pos.textContent !== text) el.pos.textContent = text;
   }
   document.addEventListener("DOMContentLoaded", function () {
     var chips = document.getElementById("libFilters"), grid = document.getElementById("libGrid"), box = document.getElementById("libDots");
     if (!chips || !grid || !box) return;
-    function update() { edges(chips); edges(grid); dots(grid, box); }
+    var el = { box: document.getElementById("libNav"), prev: document.getElementById("libPrev"), next: document.getElementById("libNext"), pos: document.getElementById("libPos") };
+    var hasNav = el.box && el.prev && el.next && el.pos;
+    var frame = 0;
+    function update() {
+      frame = 0;
+      edges(chips); edges(grid); dots(grid, box);
+      if (hasNav) nav(grid, el);
+    }
+    function soon() { if (!frame) frame = window.requestAnimationFrame(update); }
+    function go(dir) {
+      var p = position(grid), w = step(grid);
+      var target = Math.max(0, Math.min(p.n - p.shown, p.first + dir)) * w;
+      grid.scrollTo({ left: target, behavior: reduce && reduce.matches ? "auto" : "smooth" });
+    }
+    if (hasNav) {
+      el.prev.addEventListener("click", function () { go(-1); });
+      el.next.addEventListener("click", function () { go(1); });
+    }
+    // Left/right arrow keys move one card while focus is in the row.
+    grid.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (grid.scrollWidth <= grid.clientWidth + 2) return;
+      e.preventDefault();
+      go(e.key === "ArrowRight" ? 1 : -1);
+    });
     chips.addEventListener("scroll", function () { edges(chips); }, { passive: true });
-    grid.addEventListener("scroll", function () { edges(grid); dots(grid, box); }, { passive: true });
-    window.addEventListener("resize", update);
+    grid.addEventListener("scroll", soon, { passive: true });
+    window.addEventListener("resize", soon);
     new MutationObserver(function () { grid.scrollLeft = 0; update(); }).observe(grid, { childList: true });
     update();
   });

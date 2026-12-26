@@ -112,6 +112,54 @@
 }
 .hp .ui-card:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; }
 
+/* Carousel (tablet and desktop): the same cards as the old three-up
+   grid, at the same width, in one scrolling row. Three cards show at a
+   time (two from 641px to 760px, as the grid did); the rest are reached
+   with the arrow buttons, a swipe or a trackpad. The row is padded and
+   pulled back by the same amount so card shadows and focus outlines
+   aren't clipped by the scroll box. Mobile keeps its own swipe row
+   (see the Mobile section). */
+@media (min-width: 641px) {
+  .hp .hp-grid {
+    --rail-gap: 14px; --rail-shown: 3; --rail-pad: 6px;
+    grid-template-columns: none; grid-auto-flow: column;
+    grid-auto-columns: calc((100% - (var(--rail-shown) - 1) * var(--rail-gap)) / var(--rail-shown));
+    gap: var(--rail-gap);
+    overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scroll-padding-inline: var(--rail-pad);
+    scrollbar-width: none;
+    margin: calc(-1 * var(--rail-pad)); margin-bottom: -18px;
+    padding: var(--rail-pad); padding-bottom: 18px;
+    box-sizing: content-box; width: 100%;
+  }
+  .hp .hp-grid::-webkit-scrollbar { display: none; }
+  .hp .hp-grid > li { scroll-snap-align: start; }
+  .hp .hp-grid:focus { outline: none; }
+}
+@media (min-width: 641px) and (max-width: 760px) { .hp .hp-grid { --rail-shown: 2; } }
+@media (min-width: 1025px) { .hp .hp-grid { --rail-gap: 16px; } }
+
+/* Previous / next buttons with the position between them. */
+.hp-rail-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; }
+.hp-rail-nav[hidden] { display: none; }
+.hp-rail-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; padding: 0;
+  border: 1px solid var(--line); border-radius: 50%;
+  background: var(--white); color: var(--hero-navy); cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.hp-rail-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.hp-rail-btn:hover:not(:disabled) { background: var(--hero-navy); border-color: var(--hero-navy); color: var(--white); }
+.hp-rail-btn:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+.hp-rail-btn:disabled { opacity: 0.35; cursor: default; }
+.hp-rail-pos { min-width: 64px; text-align: center; font-size: 14px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .hp-rail-nav { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .hp .hp-grid { scroll-behavior: auto; }
+  .hp-rail-btn { transition: none; }
+}
+
 /* ---------- Explore by Topic ---------- */
 .hp-topics {
   display: flex;
@@ -356,7 +404,10 @@
   .hp .ui-chip { height: 36px; padding: 0 15px; font-size: 14px; }
   .hp-stories-head { margin: 16px 0 12px; gap: 8px; }
   .hp-stories-head .ui-h2 { font-size: clamp(19px, 5.4vw, 22px); white-space: nowrap; }
-  .hp-stories-tools { gap: 8px; }
+  /* View All Stories and the sort menu share a second line under the
+     heading, so the row never widens the page. */
+  .hp-stories-head { flex-wrap: wrap; row-gap: 4px; }
+  .hp-stories-tools { gap: 8px; flex: 1 0 100%; justify-content: space-between; }
   .hp .ui-sort select { font-size: 14px; padding-left: 4px; padding-right: 22px; background-position: right 2px center; }
   /* Compact sideways-swipe row; the next card peeks in. */
   .hp .hp-grid {

@@ -144,7 +144,7 @@
           '<span class="ui-tn-bar"></span>' +
           '<span class="ui-tn-title">' + esc(s.thumbTitle || s.title) + "</span>" +
           '<span class="ui-tn-name">' + esc(s.name) + "</span>" +
-          '<span class="ui-tn-state">' + esc(s.state) + "</span>" +
+          (s.state ? '<span class="ui-tn-state">' + esc(s.state) + "</span>" : "") +
         "</div>" +
         photo +
       "</div>"
@@ -172,7 +172,7 @@
         '<div class="ui-card-body">' +
           '<p class="ui-card-type">' + esc(s.accidentType) + "</p>" +
           "<" + h + ' class="ui-card-title">' + esc(s.title) + "</" + h + ">" +
-          '<p class="ui-card-meta">' + esc(s.name) + " &middot; " + esc(s.state) + "</p>" +
+          '<p class="ui-card-meta">' + esc(s.name) + (s.state ? " &middot; " + esc(s.state) : "") + "</p>" +
           (s.summary ? '<p class="ui-card-desc">' + esc(firstSentence(s.summary)) + "</p>" : "") +
         "</div>" +
       "</a>"
@@ -198,10 +198,27 @@
       .toLowerCase();
   }
 
-  // "recent": live stories newest first (library order), then upcoming
-  // stories soonest first. "oldest": the reverse. "name": A–Z.
+  // When a live story's video went public: YouTube's real publication
+  // time (story-status.json), else its scheduled publishDate. "" if
+  // neither is known.
+  function publishedAt(s) {
+    var v = view(s);
+    return String(v.uploadDate || s.publishDate || "");
+  }
+
+  // "recent": live stories newest first (by publication date, so a new
+  // story moves to the front by itself; stories with the same or no
+  // known date keep their library order), then upcoming stories
+  // soonest first. "oldest": the reverse. "name": A–Z.
   function sortStories(list, mode) {
-    var live = list.filter(function (s) { return view(s).live; });
+    var order = function (s) { var i = LIB.stories.indexOf(s); return i === -1 ? list.indexOf(s) : i; };
+    var live = list.filter(function (s) { return view(s).live; }).sort(function (a, b) {
+      var da = publishedAt(a).slice(0, 10), db = publishedAt(b).slice(0, 10);
+      if (da !== db) return da && db ? (da < db ? 1 : -1) : (da ? -1 : 1);
+      var ta = publishedAt(a), tb = publishedAt(b);
+      if (ta.length > 10 && tb.length > 10 && ta !== tb) return Date.parse(tb) - Date.parse(ta);
+      return order(a) - order(b);
+    });
     var soon = list.filter(function (s) { return !view(s).live; }).sort(function (a, b) {
       return String(a.publishDate || "9999").localeCompare(String(b.publishDate || "9999"));
     });
@@ -226,12 +243,14 @@
     var defaultHeading = heading ? heading.textContent : "";
     var section = document.getElementById("stories");
     var cats = usedCategories();
-    // Optional data-limit="3" (homepage): show the newest N stories
-    // until a search or category filter is applied. #libViewAll (if
-    // present) is shown only when the library holds more than N.
+    // Optional data-limit="3": show the newest N stories until a search
+    // or category filter is applied; #libViewAll (if present) is then
+    // shown only when the library holds more than N. Without a limit
+    // (homepage carousel) every story is listed and #libViewAll stays
+    // as written in the page.
     var limit = Number(grid.getAttribute("data-limit")) || 0;
     var viewAll = document.getElementById("libViewAll");
-    if (viewAll) viewAll.hidden = !(limit && LIB.stories.length > limit);
+    if (viewAll && limit) viewAll.hidden = !(LIB.stories.length > limit);
 
     var params = new URLSearchParams(window.location.search);
     var state = {
