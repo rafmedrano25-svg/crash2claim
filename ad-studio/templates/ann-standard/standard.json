@@ -24,5 +24,6 @@
     "kinetic_lines": ["EVERY STORY", "DESERVES", "TO BE HEARD."]
   },
   "opening_hook": { "style": "impact", "crf": 14, "sfx_db": 0.0 },
-  "cover": { "t": 0.9 }
+  "cover": { "t": 0.9 },
+  "social_cover": { "template": "templates/social-cover-v1/cover.json", "version": "Social Cover V1" }
 }

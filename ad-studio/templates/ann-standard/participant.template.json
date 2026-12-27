@@ -14,6 +14,10 @@
   "transcript": "participants/PARTICIPANT_ID/transcript_edit.json",
   "frame_bounds": [657, 1263],
   "_frame_bounds": "Only for phone/strip sources prepared with studio.strip_source (it prints the bounds). Delete for full-frame 1920x1080 sources.",
+  "cover_name": "FirstName",
+  "cover_scale": 1.4,
+  "cover_sharpen": 0,
+  "_cover_scale": "Social Cover V1 photo scale for this participant (the camera distance is fixed, so one scale keeps every cover's face the approved size). First cover: set face_width 650 in the still, read the scale it used, and fix it here. Ann 1.4, Richard 1.45. cover_name: the first name printed on the cover (first name only). cover_sharpen: 70 for low-resolution phone/Zoom strips (Ann), else 0.",
   "soundbites": {
     "s1_hook": {
       "in": 0.00, "out": 0.00,

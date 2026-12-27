@@ -1,0 +1,85 @@
+{
+  "_what": "Social Cover V1 list for Richard's finalized Shorts (the 4K social masters; filenames match those videos). Render: python3 -m studio.cover participants/richard/covers.json --grid",
+  "on_screen_name": "Richard",
+  "folder": "Richard",
+  "still_defaults": {
+    "source": "media/richard/edit/richard_edit.mp4",
+    "scale": 1.45
+  },
+  "covers": [
+    {
+      "video": "FINAL _Richard_What_Nobody(NONSENSE)_Tells_You_Social_Final_4K.mp4",
+      "headline": [
+        "WHAT NOBODY",
+        "TELLS YOU"
+      ],
+      "accent": [
+        "TELLS YOU"
+      ],
+      "still": {
+        "t": 261.0
+      }
+    },
+    {
+      "video": "FINAL_RICHARD_Richard_USAA_Social_Final_4K_V2.mp4",
+      "headline": [
+        "BATTLING BACK",
+        "AND FORTH",
+        "WITH INSURANCE"
+      ],
+      "accent": [
+        "WITH INSURANCE"
+      ],
+      "still": {
+        "t": 176.5
+      }
+    },
+    {
+      "video": "FINAL_Richard_Asthma_Social_Final_4K.mp4",
+      "headline": [
+        "SIDESWIPED",
+        "INTO AN",
+        "ASTHMA ATTACK"
+      ],
+      "accent": [
+        "ASTHMA ATTACK"
+      ],
+      "still": {
+        "t": 17.33,
+        "eye": [
+          1050,
+          300
+        ],
+        "scale": 1.45
+      },
+      "_note": "approved sample framing"
+    },
+    {
+      "video": "FINAL_Richard_His_Struggle_Social_Final_4K.mp4",
+      "headline": [
+        "LEAVING WORK",
+        "EARLY FOR",
+        "TREATMENTS"
+      ],
+      "accent": [
+        "TREATMENTS"
+      ],
+      "still": {
+        "t": 208.0
+      }
+    },
+    {
+      "video": "FINAL_Richard_Recovery_Social_Final_4K.mp4",
+      "headline": [
+        "RECOVERY",
+        "WAS HARD"
+      ],
+      "accent": [
+        "WAS HARD"
+      ],
+      "still": {
+        "t": 146.0
+      }
+    }
+  ]
+}

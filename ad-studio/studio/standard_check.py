@@ -23,7 +23,7 @@ from . import common as C
 T = "templates/ann-standard"
 ENGINE = ["audio.py", "common.py", "compose.py", "endcards.py", "hooks.py", "music.py", "overlay.py",
           "plan.py", "render.py", "timeline.py", "video.py", "strip_source.py", "shorts.py", "bites.py",
-          "transcribe.py"]
+          "transcribe.py", "cover.py"]
 LOCKED = ["engine", "fps", "target_duration", "captions", "caption_y", "geo_overlay", "brand", "layout",
           "voice", "grade", "sfx", "end_card", "opening_hook"]
 MUSIC_FREE = {"style", "bpm", "start", "level_db"}          # chosen per story mood, within RANGES
@@ -124,6 +124,20 @@ def lint(ad):
         errs.append(f"{n_tr} transitions (approved: 2-4 per short, first one whip_left on bite 2)")
     if len(seq) > 1 and seq[1].get("in") != "whip_left":
         errs.append("bite 2 must enter with whip_left")
+    sc = raw.get("social_cover")
+    if not reference:
+        if not sc:
+            errs.append("missing social_cover (Social Cover V1: headline, accent, still time t)")
+        else:
+            w = len(" ".join(sc.get("headline", [])).split())
+            if not 3 <= w <= 8:
+                errs.append(f"social_cover headline has {w} words (approved 3-8)")
+            if not 2 <= len(sc.get("headline", [])) <= 3:
+                errs.append("social_cover headline must be 2-3 lines")
+            if any(a not in sc.get("headline", []) for a in sc.get("accent", [])):
+                errs.append("social_cover accent must name whole headline lines")
+            if "t" not in sc:
+                errs.append("social_cover needs the still time t (seconds in the participant source)")
     part = C.load_json(C.path("participants", cfg["participant"], cfg.get("participant_file", "participant.json")))
     for it in seq:
         b = part["soundbites"].get(it["bite"])

@@ -27,6 +27,12 @@ again.
   - `ad-studio/templates/ann-standard/short.template.json` becomes `ads/<p>/<p>-<n>-<slug>.json`.
 - **Pipeline:** `python3 -m studio.shorts ads/<p>/<p>-*.json` renders, adds the impact hook,
   delivers and runs QA. Deliver only when everything passes and you have looked at the contact sheets.
+- **Social covers (Social Cover V1, part of the standard since v1.1):** every short gets a branded
+  1080×1920 PNG cover named like its video, in `ad-studio/output/thumbnails/social/<Name>/`. New
+  shorts: fill `social_cover` in the config (headline 3–8 words, unique, factual; still time `t`).
+  Other shorts: `participants/<p>/covers.json` + `python3 -m studio.cover … --grid`. Design values
+  are locked in `ad-studio/templates/social-cover-v1/cover.json`. Never upload or post covers: the
+  user does that.
 - **Reference examples:** `ad-studio/ads/ann/` holds the four approved Ann shorts. They are
   permanent: never edit them.
 

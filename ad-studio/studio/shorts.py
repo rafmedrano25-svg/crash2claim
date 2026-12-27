@@ -6,12 +6,15 @@
 For each config (must extend templates/ann-standard/standard.json):
   1. studio.render (engine 2)    -> output/<p>/shorts/<id>.mp4, -cover.png, -edl.json, -sheet.jpg
   2. studio.hooks --style impact  -> output/<p>/<P> Shorts/<P>_Short<n>_<Slug>.mp4 (+ cover PNG)
+  2b. Social Cover V1 (studio.cover) -> output/thumbnails/social/<Name>/<P>_Short<n>_<Slug>.png
+      from the config's "social_cover" (headline, accent, still time t in the source)
   3. QA (all must PASS before delivery):
        format   h264 1080x1920 @ cfg fps, AAC
        length   inside target_duration
        loudness integrated -14 +-0.5 LUFS, true peak <= -1.0 dBFS
        edges    no frame with black side edges (crop stayed inside frame_bounds)
        dialogue full transcript of the story part == the bites' approved text, in order
+       cover    Social Cover V1 PNG exists for the short, all text inside the grid safe area
        sheet    1 fps contact sheet written for a visual check (captions in safe zone,
                 framing, end card) - LOOK at it
 Renders run in parallel (-j, default 4; each needs ~2 GB RAM).
@@ -63,7 +66,44 @@ def build(ad):
                         "--sfx-db", str(hk.get("sfx_db", 0.0))], check=True,
                        stdout=lf, stderr=subprocess.STDOUT, cwd=C.path())
     shutil.copy(os.path.join(work, cfg["id"] + "-cover.png"), out[:-4] + "_cover.png")
+    if cfg.get("social_cover"):
+        social_cover(cfg)
     return ad
+
+
+def _part(cfg):
+    return C.load_json(C.path("participants", cfg["participant"], cfg.get("participant_file", "participant.json")))
+
+
+def cover_name(part):
+    """First name for the cover (shorts carry no name on screen, so fall back to the participant id)."""
+    return part.get("cover_name") or part.get("on_screen_name") or part["id"].capitalize()
+
+
+def cover_path(cfg):
+    from . import cover
+    return C.path(cover.OUT, cover_name(_part(cfg)), deliver_name(cfg) + ".png")
+
+
+def social_cover(cfg):
+    """Social Cover V1 for this short: a real frame of the participant's source at social_cover.t."""
+    from . import cover
+    part, sc = _part(cfg), cfg["social_cover"]
+    im = cover.grab(part["source"], sc["t"])
+    fb = part.get("frame_bounds")
+    clip = [fb[0], 0, fb[1], im.height] if fb else None
+    if clip:
+        im = im.crop(tuple(clip))
+    still = {"source": part["source"], "t": sc["t"], "clip": clip}
+    for k in ("eye", "scale", "sharpen"):
+        if k in sc:
+            still[k] = sc[k]
+    if "scale" not in still and "cover_scale" in part:
+        still["scale"] = part["cover_scale"]
+    if "sharpen" not in still and part.get("cover_sharpen"):
+        still["sharpen"] = part["cover_sharpen"]
+    entry = {"headline": sc["headline"], "accent": sc.get("accent", []), "still": still}
+    return cover.render(entry, cover_name(part), cover_path(cfg), im=im)
 
 
 def _probe(f):
@@ -124,6 +164,12 @@ def qa(ad):
     sheet = os.path.join(work, cfg["id"] + "-qa-sheet.jpg")
     subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", out, "-vf", "fps=1,scale=270:480,tile=8x5",
                     "-frames:v", "1", sheet], check=True)
+    cp = cover_path(cfg)
+    if cfg.get("social_cover"):
+        rep = social_cover(cfg)
+        res["cover"] = (rep["safe"] and rep["words_ok"], f"{cp} (headline {rep['words']} words, text ends y={rep['name_bottom']})")
+    else:
+        res["cover"] = (os.path.exists(cp), f"{cp} {'exists' if os.path.exists(cp) else 'MISSING: add social_cover to the config'}")
     res["sheet"] = (True, sheet + "  <- LOOK at it")
     for k, (good, msg) in res.items():
         ok &= good

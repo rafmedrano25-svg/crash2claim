@@ -1,0 +1,79 @@
+{
+  "_what": "Social Cover V1 list for Ann's finalized Shorts. Render: python3 -m studio.cover participants/ann/covers.json --grid",
+  "on_screen_name": "Ann",
+  "folder": "Ann",
+  "still_defaults": {
+    "source": "media/ann/edit/ann_edit_studio.mp4",
+    "clip": [
+      657,
+      0,
+      1263,
+      1080
+    ],
+    "scale": 1.4,
+    "sharpen": 70
+  },
+  "covers": [
+    {
+      "video": "output/ann/Ann Shorts/Ann_Short1_Pickup_Truck.mp4",
+      "headline": [
+        "HIT BY A",
+        "PICKUP TRUCK",
+        "HEADING HOME"
+      ],
+      "accent": [
+        "PICKUP TRUCK"
+      ],
+      "still": {
+        "t": 64.0
+      }
+    },
+    {
+      "video": "output/ann/Ann Shorts/Ann_Short2_Four_Grandkids.mp4",
+      "headline": [
+        "HIT WITH",
+        "4 GRANDKIDS",
+        "IN THE CAR"
+      ],
+      "accent": [
+        "4 GRANDKIDS"
+      ],
+      "still": {
+        "t": 17.8,
+        "eye": [
+          960,
+          440
+        ],
+        "scale": 1.4
+      },
+      "_note": "approved sample framing"
+    },
+    {
+      "video": "output/ann/Ann Shorts/Ann_Short3_Drunk_Driver.mp4",
+      "headline": [
+        "WHY I STAY",
+        "VIGILANT",
+        "ON THE ROAD"
+      ],
+      "accent": [
+        "VIGILANT"
+      ],
+      "still": {
+        "t": 108.8, "eye": [957, 395]
+      }
+    },
+    {
+      "video": "output/ann/Ann Shorts/Ann_Short4_Guilt.mp4",
+      "headline": [
+        "IT'S OKAY",
+        "TO CRY"
+      ],
+      "accent": [
+        "TO CRY"
+      ],
+      "still": {
+        "t": 58.0
+      }
+    }
+  ]
+}

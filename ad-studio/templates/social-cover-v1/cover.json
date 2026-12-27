@@ -1,0 +1,21 @@
+{
+  "_template": "Crash2Claim Social Cover V1 (approved). Branded 1080x1920 cover for every Crash2Claim Short (TikTok / Instagram). Rendered by studio/cover.py. Do not change any value without the user's approval; an approved change becomes Social Cover V2.",
+  "size": [1080, 1920],
+  "colors": { "navy": [15, 46, 67], "orange": [245, 138, 68], "white": [255, 255, 255] },
+  "font": "Inter (variable): studio/common.py font()",
+  "margin_x": 84,
+  "photo": {
+    "bottom": 940, "fade": 130, "eye_y": 470, "face_width": 650, "_scale_note": "face_width sets the first scale for a new participant; then fix that scale in their covers.json", "contrast": 1.04,
+    "side_blur": 40, "side_dim": 0.55, "side_feather": 50,
+    "_note": "Photo fills the top of the cover and fades into navy over the last `fade` px. Faces are scaled to face_width (no zoom past that) with the eyes at eye_y. Narrow phone-portrait sources get a soft, dimmed extension of the same frame at the sides."
+  },
+  "logo": { "size": 62, "weight": 800, "top": 965, "_note": "Crash2Claim wordmark, the 2 in orange; top = ink top in px" },
+  "tagline": { "text": "REAL ACCIDENT STORIES", "size": 22, "weight": 700, "tracking": 0.2, "top": 1049 },
+  "rule": { "top": 1111, "w": 120, "h": 10, "_note": "signature orange accent line" },
+  "headline": { "top": 1161, "max_size": 112, "weight": 850, "line_height": 1.02, "words": [3, 8],
+                "_note": "2-3 short lines in caps, fitted to the text width; lines named in `accent` are orange, the rest white" },
+  "name": { "size": 46, "weight": 700, "gap": 44, "_note": "first name only, under the headline" },
+  "safe_area": { "top": 240, "text_bottom": 1560,
+                 "_note": "Profile grids show the centre 3:4 (y 240-1680); TikTok's view count covers ~y 1560-1680. All text must sit in y 240-1560." },
+  "export": { "format": "PNG", "name": "<video file stem>.png", "folder": "output/thumbnails/social/<First name>/" }
+}

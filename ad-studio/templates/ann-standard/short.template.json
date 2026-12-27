@@ -15,5 +15,7 @@
     { "bite": "CLOSE_BITE",  "in": "whip_right", "frame": { "zoom": [1.12, 1.144] }, "l": 0.3 }
   ],
   "music": { "style": "keys", "bpm": 80 },
-  "cover": { "t": 0.9 }
+  "cover": { "t": 0.9 },
+  "social_cover": { "headline": ["SHORT LINE", "ORANGE LINE", "SHORT LINE"], "accent": ["ORANGE LINE"], "t": 12.0,
+                    "_how": "Social Cover V1 (templates/social-cover-v1). 3-8 words in 2-3 caps lines, specific to this short, never reused; accent = the orange line(s). t = a natural, eyes-open, flattering frame of the participant source. Set cover_scale once in the participant file." }
 }
