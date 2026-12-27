@@ -28,7 +28,6 @@
   border-radius: var(--hp-radius);
   background: var(--hero-navy);
 }
-.hp-panel--repair { background: #dfe9f4; }
 .hp-panel-img {
   position: absolute;
   inset: 0;
@@ -38,9 +37,10 @@
   object-fit: cover;
 }
 .hp-panel--stories .hp-panel-img { object-position: 60% 50%; }
-.hp-panel--repair .hp-panel-img { object-position: 100% 100%; }
+.hp-panel--evaluator .hp-panel-img { object-position: 60% 50%; }
 /* Keeps the white headline readable over the sky on every crop. */
-.hp-panel--stories::before {
+.hp-panel--stories::before,
+.hp-panel--evaluator::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -56,7 +56,17 @@
   color: var(--white);
 }
 .hp-panel-title > span { display: block; white-space: nowrap; }
-.hp-panel--repair .hp-panel-title { color: var(--hero-navy); }
+/* Right panel's supporting line: sits under the headline, same left
+   edge; the headline itself matches the left panel exactly. */
+.hp-panel-sub {
+  margin: clamp(10px, 1.2vw, 16px) 0 0;
+  max-width: 26em;
+  font-size: clamp(15px, 1.35vw, 19px);
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 14px rgba(8, 18, 38, 0.7);
+  text-wrap: pretty;
+}
 .hp-panel-cta {
   margin-top: auto;
   display: inline-flex;
@@ -81,7 +91,9 @@
 .hp-panel-cta--orange { background: var(--coral); color: var(--white); }
 .hp-panel-cta--orange:hover { background: var(--coral-dark); }
 .hp-panel-cta:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
-.hp-panel--repair .hp-panel-cta:focus-visible { outline-color: var(--hero-navy); }
+/* The right button takes the left "Watch Stories" button's exact
+   width, so the pair match without changing the left panel. */
+.hp-panel--evaluator .hp-panel-cta { width: 192.90625px; }
 
 /* ---------- Latest Accident Stories ---------- */
 .hp .ui-library { padding-top: 20px; }
@@ -323,19 +335,7 @@
   /* About 2:1 (as wide panels go), never shorter than 360px. */
   .hp-panel { aspect-ratio: auto; height: clamp(360px, calc(23.75vw - 4px), 440px); }
   .hp-panel--stories .hp-panel-img { object-position: 55% 72%; }
-  /* Repair photo: fitted to the panel's height and anchored right, so
-     the whole car stays beside the headline; only empty sky is
-     cropped. Its left edge fades into a backdrop sampled from the
-     photo's own sky, tree line and wet road. */
-  .hp-panel--repair {
-    background: linear-gradient(180deg, #c2ddfb 0%, #cbe3fc 30%, #c4dcf8 52%, #cde2f9 60%, #c2d5ed 63%, #a6b7cf 65%, #686d7b 67.5%, #7f828c 71%, #a2b2cc 76%, #b4c8e3 84%, #a9bedb 91%, #93a5bf 100%);
-  }
-  .hp-panel--repair .hp-panel-img {
-    top: auto; left: auto; right: 0; bottom: 0; width: auto; height: 100%; max-width: none; aspect-ratio: 1374 / 1145;
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14%);
-    mask-image: linear-gradient(to right, transparent 0, #000 14%);
-  }
-
+  .hp-panel--evaluator .hp-panel-img { object-position: 55% 72%; }
 }
 @media (min-width: 1440px) {
   /* Comfortable line length: the copy column stops growing, the photo
@@ -344,14 +344,6 @@
   .hp-about-copy p { font-size: 18px; }
 }
 
-@media (min-width: 1600px) {
-  /* Wider panels leave room to show the car larger: crop empty sky
-     only (backdrop stops re-mapped to the photo at 130%). */
-  .hp-panel--repair {
-    background: linear-gradient(180deg, #c9e2fc 0%, #cbe3fc 9%, #c4dcf8 37.6%, #cde2f9 48%, #c2d5ed 51.9%, #a6b7cf 54.5%, #686d7b 57.8%, #7f828c 62.3%, #a2b2cc 68.8%, #b4c8e3 79.2%, #a9bedb 88.3%, #93a5bf 100%);
-  }
-  .hp-panel--repair .hp-panel-img { height: 130%; }
-}
 
 /* =================================================================
    Tablet
@@ -392,11 +384,15 @@
   .hp { --hp-gap: 12px; --hp-radius: 16px; }
   .hp-hero { grid-template-columns: 1fr; margin-top: 14px; }
   .hp-panel { aspect-ratio: auto; height: clamp(210px, 60vw, 250px); padding: 20px; }
+  /* Right panel only: grows if its supporting line needs the room on
+     the narrowest phones. */
+  .hp-panel--evaluator { height: auto; min-height: clamp(210px, 60vw, 250px); }
   .hp-panel-title { font-size: clamp(27px, 7.6vw, 33px); }
   .hp-panel--stories .hp-panel-img { object-position: 60% 62%; }
-  /* Larger, right-anchored so the bumper damage clears the button. */
-  .hp-panel--repair .hp-panel-img { width: 128%; left: auto; right: 0; object-position: 100% 88%; }
+  .hp-panel--evaluator .hp-panel-img { object-position: 60% 62%; }
+  .hp-panel-sub { margin: 8px 0 16px; font-size: 15px; line-height: 1.4; }
   .hp-panel-cta { min-height: 44px; padding: 0 18px; font-size: 16px; border-radius: 9px; }
+  .hp-panel--evaluator .hp-panel-cta { width: 171.25px; }
 
   .hp .ui-library { padding-top: 16px; }
   .hp .ui-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none; }

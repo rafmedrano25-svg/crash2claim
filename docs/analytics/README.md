@@ -44,7 +44,7 @@
 | Requirement | Event(s) | Parameters | Status |
 |---|---|---|---|
 | Page views | GA4 `page_view` from the Google tag | `page_location` (cleaned), `page_referrer` (cleaned), `page_type` | ✅ |
-| Homepage hero clicks | `hero_cta_click` | `cta` (`watch_stories`, `repair_calculator`), `placement` | ✅ |
+| Homepage hero clicks | `hero_cta_click` | `cta` (`watch_stories`, `share_story`; the Share Your Story button also sends `share_story_click`), `placement` | ✅ |
 | Navigation clicks | `navigation_click` (**new**) | `nav_item` (e.g. `/tools/repair-estimator`), `placement` (`header`/`footer`) | ✅ |
 | Story views | `story_page_view`, `story_card_click` | `story` (slug), `status`, `placement` | ✅ |
 | Video engagement | `video_start`, `video_progress` (25/50/75), `video_complete` | `story`, `percent` | ✅ |
