@@ -56,8 +56,8 @@
   color: var(--white);
 }
 .hp-panel-title > span { display: block; white-space: nowrap; }
-/* Right panel's supporting line: sits under the headline, same left
-   edge; the headline itself matches the left panel exactly. */
+.hp-panel-title .hp-title-accent { color: var(--coral); }
+/* Supporting line under each hero headline (same style both panels). */
 .hp-panel-sub {
   margin: clamp(10px, 1.2vw, 16px) 0 0;
   max-width: 26em;
@@ -91,8 +91,7 @@
 .hp-panel-cta--orange { background: var(--coral); color: var(--white); }
 .hp-panel-cta--orange:hover { background: var(--coral-dark); }
 .hp-panel-cta:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
-/* The right button takes the left "Watch Stories" button's exact
-   width, so the pair match without changing the left panel. */
+/* Keeps the hero button's production width. */
 .hp-panel--evaluator .hp-panel-cta { width: 192.90625px; }
 
 /* ---------- Latest Accident Stories ---------- */
