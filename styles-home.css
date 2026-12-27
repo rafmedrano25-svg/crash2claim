@@ -74,9 +74,6 @@
   justify-content: center;
   gap: 10px;
   min-height: 50px;
-  /* Both hero buttons share one fixed width, so they match exactly;
-     em keeps it in step with the mobile font size. */
-  min-width: 12.2em;
   padding: 0 22px;
   border-radius: 10px;
   font-size: 18px;
@@ -94,6 +91,9 @@
 .hp-panel-cta--orange { background: var(--coral); color: var(--white); }
 .hp-panel-cta--orange:hover { background: var(--coral-dark); }
 .hp-panel-cta:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
+/* The right button takes the left "Watch Stories" button's exact
+   width, so the pair match without changing the left panel. */
+.hp-panel--evaluator .hp-panel-cta { width: 192.90625px; }
 
 /* ---------- Latest Accident Stories ---------- */
 .hp .ui-library { padding-top: 20px; }
@@ -383,15 +383,16 @@
 @media (max-width: 640px) {
   .hp { --hp-gap: 12px; --hp-radius: 16px; }
   .hp-hero { grid-template-columns: 1fr; margin-top: 14px; }
-  /* min-height: a panel grows only if its copy needs the room (the
-     right panel's supporting line on the narrowest phones). */
-  .hp-panel { aspect-ratio: auto; height: auto; min-height: clamp(210px, 60vw, 250px); padding: 20px; }
+  .hp-panel { aspect-ratio: auto; height: clamp(210px, 60vw, 250px); padding: 20px; }
+  /* Right panel only: grows if its supporting line needs the room on
+     the narrowest phones. */
+  .hp-panel--evaluator { height: auto; min-height: clamp(210px, 60vw, 250px); }
   .hp-panel-title { font-size: clamp(27px, 7.6vw, 33px); }
   .hp-panel--stories .hp-panel-img { object-position: 60% 62%; }
-  /* Larger, right-anchored so the bumper damage clears the button. */
   .hp-panel--evaluator .hp-panel-img { object-position: 60% 62%; }
   .hp-panel-sub { margin: 8px 0 16px; font-size: 15px; line-height: 1.4; }
   .hp-panel-cta { min-height: 44px; padding: 0 18px; font-size: 16px; border-radius: 9px; }
+  .hp-panel--evaluator .hp-panel-cta { width: 171.25px; }
 
   .hp .ui-library { padding-top: 16px; }
   .hp .ui-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none; }
