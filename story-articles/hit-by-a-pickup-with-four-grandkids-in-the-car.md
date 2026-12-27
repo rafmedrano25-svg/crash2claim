@@ -1,78 +1,88 @@
 ---
 seoTitle: Hit by a Pickup With My 4 Grandkids in the Car: Ann's Story | Crash2Claim
-metaDescription: A pickup truck hit Ann's car with her four grandkids inside after soccer practice. She shares the crash, the guilt that followed and what it taught her.
-headline: Hit by a Pickup With My 4 Grandkids in the Car: Ann's Story
-subheadline: A grandmother shares how a side impact on the drive home from soccer practice shook her family, and why the emotional recovery took far longer than the physical one.
+metaDescription: A pickup truck hit Ann's car with her four grandkids inside. She shares the side-impact crash, her totaled car, the insurance claim and the guilt that followed.
+headline: Hit by a Pickup With My 4 Grandkids in the Car
+subheadline: A grandmother shares how a side-impact crash on the drive home from soccer practice totaled her car, shook her family and left her working through guilt and fear long after her injuries healed.
 published: 2026-12-27
 ---
-## The Drive Home From Burger King
+## An Ordinary Afternoon After Soccer Practice
 
-Ann had picked up her grandkids after soccer practice, and they were on their way home from Burger King. The kids were excited because they had gotten the toy they wanted, the way little kids are.
+Ann had picked up four of her grandkids after soccer practice, and they were headed home from Burger King. The kids were in high spirits. They had gotten the toys they wanted with their meals, "you know how little kids are," she says.
+
+It was the kind of drive grandparents make all the time.
+
+## A Green Light and a Sudden Collision
 
 > We came through two green lights perfectly fine, came upon the third on a long stretch of road,
 
-Then, in her words, "it's like the world exploded."
-
-## Hit Dead Center on the Passenger Side
+The light was green for the car ahead of her, and green for Ann. Then, in her words, "it's like the world exploded."
 
 > We got hit by a pickup truck dead center in the side of my car, passenger side of my car.
 
-The car was smashed in. The doors caved in and the glass broke, and the car was later totaled.
+The side-impact collision, a T-bone crash, threw the car into chaos. "It was traumatic, the kids were screaming," Ann says. "It was one of the scariest things I've ever been through in my life."
 
-> It was traumatic, the kids were screaming,
+According to Ann, the driver of the pickup was drunk. "The gentleman who hit us was drunk," she says.
 
-Ann calls it one of the scariest things she has ever been through in her life.
+## Holding Four Grandchildren on the Roadside
 
-## Checking on Four Grandkids
-
-Her first thought was for the kids.
+Ann's first instinct was to check on the kids.
 
 > Immediately, I turned around to look at my grandkids. There was a little bit of blood, some scraping. They ended up with a couple goose eggs on their head. My littlest one did, he's three. Thank God he was in his little car seat.
 
-Someone helped take the grandkids out of the car, and they waited for emergency help and the police.
+Someone helped get the grandkids out of the car. Then they waited for emergency help and the police.
 
 > We sat on the side of the road. I cradled my grandchildren as best I could. I have four of them, so I was holding as many as I could on my lap and had my arms around the rest of them.
 
-If children are in the car during a crash, have a doctor check any child who hit their head, even when the bump looks minor. Symptoms don't always show up right away, and young kids can't always explain how they feel.
+What she felt most was fear that her grandkids would be badly hurt or wouldn't survive. Underneath it was anger, because she knew she had done nothing wrong. "I knew I was in the right," Ann says, "because the car in front of me went through a green light where maybe I would have questioned myself, but I knew it was green for them and I knew it was green for myself."
 
-## Fear, and Knowing She Was in the Right
+When children are in a car accident, a doctor should check any child who hit their head, even if the bump looks minor. Symptoms don't always appear right away, and young children can't always explain how they feel.
 
-What Ann felt in those moments was fear that her grandkids would be injured or wouldn't survive. Alongside it came anger, because she knew she had done nothing wrong.
+## The Injuries and a Totaled Vehicle
 
-> I knew I was in the right because the car in front of me went through a green light where maybe I would have questioned myself,
+The car took the brunt of the crash. "It was completely smashed in, the doors were caved in, the glass was broken," Ann says. Her car was totaled.
 
-"But I knew it was green for them and I knew it was green for myself," she says.
+Her own injuries were minor. "Physical was an easy recovery," she says. She had a couple of abrasions on her chest from the airbag and a bruise from the seat belt. She was a little stiff and sore, but had no broken bones.
 
-According to Ann, the driver who hit them was drunk.
+## The Guilt of Being Their Protector
 
-The minutes after a crash are chaotic, and it's easy to lose track of details. Our [auto insurance guide](/resources/auto-insurance) explains how claims and coverage work after a crash.
-
-## An Easy Physical Recovery, a Hard Emotional One
-
-> Physical was an easy recovery.
-
-Ann had a couple of abrasions on her chest from the airbag and a bruise from the seat belt. She was a little stiff and sore, but had no broken bones.
-
-The emotional recovery was different.
+The emotional recovery was far harder.
 
 > But mentally and emotionally, I struggled. I felt so guilty,
 
+Ann knew the crash wasn't her fault. The guilt came anyway.
+
 > I shouldn't have felt guilty, but as a grandparent, when you have been through something traumatic with your grandkids or even just your kids, you're the protector.
 
-Getting behind the wheel again took work. "I had to overcome the fear to get back in the car," she says, "especially taking the grandkids everywhere."
-
-## It's Okay to Cry
+She also found herself wondering how her own children would feel about her taking the grandkids out again.
 
 > It's okay to cry. I cried for weeks afterwards.
 
-The tears came every time she saw her grandson with the knots on his head. She cried for herself, too.
+The tears came every time she saw her grandson with the knots on his head. She cried for herself and for the kids.
 
-## What the Crash Taught Her
+## Navigating the Insurance Claims Process
+
+After a total loss, the practical side of a car accident can pile up quickly: towing, storage at the wrecker lot, the claim itself. Ann's experience with that side of things was a smooth one.
+
+> They treated us right. They took care of the tow bill, all the storage fees in the wrecker lot.
+
+"It went easily. It went smoothly," she says. "I can't say anything bad." They even called to check in on her.
+
+Towing and storage fees can grow by the day while a totaled car waits at a lot, so it helps to ask early who is responsible for them. Our [auto insurance guide](/resources/auto-insurance) explains how claims and coverage generally work after an accident.
+
+## Learning to Feel Comfortable Behind the Wheel Again
+
+Driving again didn't come easily. "I had to overcome the fear to get back in the car," Ann says, "especially taking the grandkids everywhere."
+
+For many people after a crash, getting comfortable behind the wheel again is gradual, especially when the passengers are the people they love most.
+
+## What Ann Wants Other Drivers to Know
+
+The crash changed how Ann drives.
 
 > It just taught me to be vigilant, to keep my eyes open.
 
-"Just because I'm doing the right thing doesn't mean everybody else is doing the right thing," Ann says.
+Her biggest lesson is one many careful drivers learn the hard way. "Just because I'm doing the right thing doesn't mean everybody else is doing the right thing," she says.
 
 > That taught me a lesson. You can't trust other people. You can be compassionate for them, but you can't always trust that someone else is going to do the right thing.
 
-If you're thinking about whether to speak with an attorney after a crash, our [legal resources guide](/resources/legal) covers what to document and what to ask.
+If you're sorting out what comes next after a crash, our [legal resources guide](/resources/legal) covers what to document and what to ask.

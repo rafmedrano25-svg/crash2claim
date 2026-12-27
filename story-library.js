@@ -101,7 +101,7 @@
       state: "",
       title: "Hit by a Pickup With My 4 Grandkids in the Car",
       accidentType: "T-bone collision",
-      categories: ["t-bone"],
+      categories: ["t-bone", "total-loss"],
       youtubeId: "hjWlhysFlIk",
       publishDate: null,
       duration: "3:39",
