@@ -74,8 +74,8 @@
   justify-content: center;
   gap: 10px;
   min-height: 50px;
-  /* Both hero buttons share one width (the longer label's), so they
-     match exactly; em keeps it in step with the mobile font size. */
+  /* Both hero buttons share one fixed width, so they match exactly;
+     em keeps it in step with the mobile font size. */
   min-width: 12.2em;
   padding: 0 22px;
   border-radius: 10px;
