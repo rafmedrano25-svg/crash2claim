@@ -26,7 +26,9 @@
  *                published; if you ever must, add 301 redirects for the
  *                old page and image addresses in netlify.toml.
  *   name         Participant's first name, as they agreed to be shown.
- *   state        U.S. state.
+ *   state        U.S. state. Optional: leave it "" when the state isn't
+ *                verified or the participant didn't agree to show it;
+ *                cards and pages then show the first name only.
  *   title        Headline (card, page <h1>).
  *   accidentType Short label shown above the headline.
  *   categories   Keys from CATEGORIES (one or more). Only add a category the
@@ -82,6 +84,7 @@
   var CATEGORIES = [
     { key: "rear-end", label: "Rear-End", topic: "Rear-End Collisions", icon: "rear", guide: "legal" },
     { key: "t-bone", label: "T-Bone", topic: "T-Bone Collisions", icon: "car", guide: "legal" },
+    { key: "sideswipe", label: "Sideswipe", topic: "Sideswipe Collisions", icon: "car", guide: "legal" },
     { key: "head-on", label: "Head-On", topic: "Head-On Collisions", icon: "car", guide: "legal" },
     { key: "hit-and-run", label: "Hit & Run", topic: "Hit & Run", icon: "car", guide: "auto-insurance" },
     { key: "weather-related", label: "Weather Related", topic: "Weather & Road Conditions", icon: "weather", guide: "auto-insurance" },
@@ -92,6 +95,32 @@
   ];
 
   var STORIES = [
+    {
+      slug: "hit-by-a-pickup-with-four-grandkids-in-the-car",
+      name: "Ann",
+      state: "",
+      title: "Hit by a Pickup With My 4 Grandkids in the Car",
+      accidentType: "T-bone collision",
+      categories: ["t-bone", "total-loss"],
+      youtubeId: "hjWlhysFlIk",
+      publishDate: null,
+      duration: "3:39",
+      thumbTitle: "Hit With 4 Grandkids in the Car",
+      summary: "Ann was driving four grandkids home from soccer practice when a pickup truck hit the passenger side of the car. In this full-length interview, Ann describes the crash, the moments after it, and the fear, guilt and tears that came later.",
+    },
+    {
+      slug: "sideswiped-into-an-asthma-attack",
+      name: "Richard",
+      state: "Georgia",
+      title: "Sideswiped Into an Asthma Attack",
+      accidentType: "Sideswipe collision",
+      categories: ["sideswipe"],
+      youtubeId: "7qNzADVLMsA",
+      publishDate: null,
+      duration: "3:43",
+      thumbTitle: "The Crash Triggered My Asthma",
+      summary: "Richard, from Georgia, was a passenger when a side impact on a two-lane bridge triggered an asthma attack. In this full-length interview, Richard talks about the crash, about months of chiropractic care and injections, and about a long claims process.",
+    },
     {
       slug: "car-totaled-after-minor-damage",
       name: "Auriel",

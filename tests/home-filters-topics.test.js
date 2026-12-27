@@ -15,7 +15,7 @@ const t = (name, fn) => { fn(); n++; console.log("ok - " + name); };
 
 t("accident types are in the agreed display order", () => {
   assert.deepStrictEqual(LIB.categories.map((c) => c.label), [
-    "Rear-End", "T-Bone", "Head-On", "Hit & Run", "Weather Related",
+    "Rear-End", "T-Bone", "Sideswipe", "Head-On", "Hit & Run", "Weather Related",
     "Total Loss", "Distracted Driving", "Multi-Vehicle", "Motorcycle",
   ]);
 });
@@ -74,6 +74,28 @@ t("homepage shows exactly the active topics, each linking to a real page", () =>
   assert.strictEqual(shown.length, 4, "homepage shows one even row of four topics");
   // Topics waiting for content stay hidden.
   for (const tp of TOPICS.filter((x) => !x.href)) assert.ok(!block.includes(tp.label), tp.label + " should be hidden");
+});
+
+t("stories sort newest first by publication date, whatever their library order", () => {
+  const status = JSON.parse(fs.readFileSync(path.join(ROOT, "story-status.json"), "utf8"));
+  UI.setStatus(status);
+  const order = UI.sortStories(LIB.stories.slice().reverse(), "recent").map((s) => s.name);
+  assert.deepStrictEqual(order, ["Ann", "Richard", "Auriel", "Max", "Taylor"]);
+  const extra = { slug: "test-newest", name: "Zed", state: "Ohio", title: "t", categories: ["rear-end"], publishDate: "2099-01-01" };
+  LIB.stories.push(extra);
+  status.stories[extra.slug] = { live: true, uploadDate: "2099-01-01T12:00:00+00:00" };
+  try { assert.strictEqual(UI.sortStories(LIB.stories, "recent")[0].name, "Zed"); }
+  finally { LIB.stories.pop(); delete status.stories[extra.slug]; }
+});
+
+t("homepage carousel lists every story (no fixed limit) and links to the full collection", () => {
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  assert.ok(!/id="libGrid"[^>]*data-limit/.test(html), "no data-limit on the homepage rail");
+  const block = html.split("<!-- build:cards -->")[1].split("<!-- /build:cards -->")[0];
+  assert.strictEqual((block.match(/<a class="ui-card[" ]/g) || []).length, LIB.stories.length);
+  assert.ok(/<a class="hp-viewall" id="libViewAll" href="\/stories"(?![^>]*hidden)/.test(html));
+  const all = fs.readFileSync(path.join(ROOT, "stories.html"), "utf8").split("<!-- build:cards -->")[1].split("<!-- /build:cards -->")[0];
+  assert.strictEqual((all.match(/<a class="ui-card[" ]/g) || []).length, LIB.stories.length);
 });
 
 console.log(n + " tests passed");

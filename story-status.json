@@ -1,7 +1,31 @@
 {
-  "generatedAt": "2026-12-17T00:58:01.829Z",
-  "today": "2026-12-16",
+  "generatedAt": "2026-12-26T23:34:42.018Z",
+  "today": "2026-12-26",
   "stories": {
+    "hit-by-a-pickup-with-four-grandkids-in-the-car": {
+      "live": true,
+      "videoPublic": true,
+      "videoTitle": "Hit by a Pickup With My 4 Grandkids in the Car | Ann's Story",
+      "uploadDate": "2026-12-26T19:00:06+00:00",
+      "uploadDateSource": "youtube-channel-feed",
+      "duration": null,
+      "thumbnail": "/images/stories/hit-by-a-pickup-with-four-grandkids-in-the-car.jpg",
+      "photo": "/images/stories/hit-by-a-pickup-with-four-grandkids-in-the-car-photo.jpg",
+      "youtubeId": "hjWlhysFlIk",
+      "publishDate": null
+    },
+    "sideswiped-into-an-asthma-attack": {
+      "live": true,
+      "videoPublic": true,
+      "videoTitle": "Sideswiped Into an Asthma Attack | Richard's Story",
+      "uploadDate": "2026-12-19T17:30:23+00:00",
+      "uploadDateSource": "youtube-channel-feed",
+      "duration": null,
+      "thumbnail": "/images/stories/sideswiped-into-an-asthma-attack.jpg",
+      "photo": "/images/stories/sideswiped-into-an-asthma-attack-photo.jpg",
+      "youtubeId": "7qNzADVLMsA",
+      "publishDate": null
+    },
     "car-totaled-after-minor-damage": {
       "live": true,
       "videoPublic": true,
