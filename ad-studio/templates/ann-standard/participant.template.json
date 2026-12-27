@@ -17,7 +17,7 @@
   "cover_name": "FirstName",
   "cover_scale": 1.4,
   "cover_sharpen": 0,
-  "_cover_scale": "Social Cover V1 photo scale for this participant (the camera distance is fixed, so one scale keeps every cover's face the approved size). First cover: set face_width 650 in the still, read the scale it used, and fix it here. Ann 1.4, Richard 1.45. cover_name: the first name printed on the cover (first name only). cover_sharpen: 70 for low-resolution phone/Zoom strips (Ann), else 0.",
+  "_cover_scale": "Social Cover V1 photo scale for this participant (the camera distance is fixed, so one scale keeps every cover's face the approved size). First cover: set face_width 650 in the still, read the scale it used, and fix it here. Ann 1.79 (edge-to-edge phone strip), Richard 1.45. Narrow strips: use the scale that fills 1080 px and stills where the person sits farther back; never blurred sidebars. cover_name: the first name printed on the cover (first name only). cover_sharpen: 70 for low-resolution phone/Zoom strips (Ann), else 0.",
   "soundbites": {
     "s1_hook": {
       "in": 0.00, "out": 0.00,

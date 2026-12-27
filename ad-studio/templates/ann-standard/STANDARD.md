@@ -232,7 +232,7 @@ values are in `templates/social-cover-v1/cover.json`; change none without the us
 
 | Element | Value |
 |---|---|
-| Photo | Top 940 px: a real, unretouched frame of the interview, fading into navy over the last 130 px. Eyes at y 470; one scale per participant (Ann 1.4, Richard 1.45), so faces never get bigger than approved. Narrow phone strips get a soft, dimmed extension of the same frame at the sides |
+| Photo | Top 940 px: a real, unretouched frame of the interview, fading into navy over the last 130 px. Eyes at y 470; one scale per participant (Ann 1.79, Richard 1.45), so faces never get bigger than approved. **Always edge to edge, never blurred sidebars:** for a narrow phone strip, use the scale that fills the 1080 px width (strip centre as eye x) and pick stills where the person sits farther from the camera so the face stays the approved size. If that is impossible without over-zooming, ask the user before using a subtle navy side gradient |
 | Navy panel | `#0F2E43` (15, 46, 67) below the photo |
 | Logo | "Crash2Claim", the 2 in orange `#F58A44` (245, 138, 68), Inter 800 62 px, ink top y 965, x 84 |
 | Tagline | "REAL ACCIDENT STORIES", Inter 700 22 px, tracking 0.2, ink top y 1049 |
@@ -248,7 +248,8 @@ outcomes, no company names on the cover, never reused across clips (`studio.cove
 duplicates in a list).
 
 **Stills:** pick from a contact sheet of the source: eyes open, natural expression, mouth closed or
-mid-word but relaxed, a different frame for every cover of the same person.
+mid-word but relaxed, a different frame for every cover of the same person. For phone strips, scan
+the source for the smallest face widths (OpenCV) first: those frames allow edge-to-edge framing.
 
 **Commands:**
 

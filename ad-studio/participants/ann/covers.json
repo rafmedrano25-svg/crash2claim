@@ -10,7 +10,7 @@
       1263,
       1080
     ],
-    "scale": 1.4,
+    "scale": 1.79,
     "sharpen": 70
   },
   "covers": [
@@ -25,7 +25,11 @@
         "PICKUP TRUCK"
       ],
       "still": {
-        "t": 64.0
+        "t": 15.4,
+        "eye": [
+          960,
+          404
+        ]
       }
     },
     {
@@ -39,14 +43,12 @@
         "4 GRANDKIDS"
       ],
       "still": {
-        "t": 17.8,
+        "t": 34.1,
         "eye": [
           960,
-          440
-        ],
-        "scale": 1.4
-      },
-      "_note": "approved sample framing"
+          422
+        ]
+      }
     },
     {
       "video": "output/ann/Ann Shorts/Ann_Short3_Drunk_Driver.mp4",
@@ -59,7 +61,11 @@
         "VIGILANT"
       ],
       "still": {
-        "t": 108.8, "eye": [957, 395]
+        "t": 62.9,
+        "eye": [
+          960,
+          411
+        ]
       }
     },
     {
@@ -72,8 +78,13 @@
         "TO CRY"
       ],
       "still": {
-        "t": 58.0
+        "t": 5.8,
+        "eye": [
+          960,
+          405
+        ]
       }
     }
-  ]
+  ],
+  "_framing": "Edge-to-edge (approved 2026-12-27): Ann's phone strip is 606 px wide, so scale 1.79 fills the 1080 px cover; eye x = strip centre (960). Stills are moments where she sits farther from the camera, so her face stays the approved size. No side extension."
 }
