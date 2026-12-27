@@ -9,9 +9,14 @@
  * (what each lead is recorded as). No state list lives in the browser.
  *
  * Fail-closed: a missing, empty or invalid value (any entry that is not
- * one of the 50 states or DC) disables commercial routing everywhere.
+ * one of the 50 states, DC or PR) disables commercial routing everywhere.
  * Neither funnel stops accepting submissions: editorial and evaluator
- * submissions are accepted from all 50 states and DC regardless.
+ * submissions are accepted from all 50 states, DC and PR regardless.
+ *
+ * Exception: a campaign with openToAllStates: true (_legal/campaigns.js)
+ * is offered to hot leads from every state. The allowlist then still
+ * decides what a lead is RECORDED as (leadCategory), so the sheets keep
+ * showing which leads came from outside the approved states.
  *
  * Commercial eligibility = existing hot lead rules (questionnaire.js
  * classify().qualified, unchanged) AND accident state in the allowlist.
@@ -29,6 +34,7 @@
 
 const crypto = require("crypto");
 const CLAIM = require("../../../claim/claim.config.js");
+const CAMPAIGNS = require("./campaigns.js");
 
 const VALID = (CLAIM.states || []).map((s) => s[0]);
 const NAME_TO_CODE = {};
@@ -51,6 +57,12 @@ function isApprovedState(state, env) {
   const cfg = allowedStates(env);
   const st = stateCode(state);
   return cfg.ok && !!st && cfg.states.indexOf(st) !== -1;
+}
+
+/** May a hot lead from this state be offered the call? (legal-route.js decides again.) */
+function canOffer(state, env) {
+  const open = (CAMPAIGNS.campaigns || []).some((c) => c.active === true && c.status === "active" && c.openToAllStates === true);
+  return open ? !!stateCode(state) : isApprovedState(state, env);
 }
 
 /**
@@ -100,4 +112,4 @@ function verifyToken(token, source, env, now) {
   return { ok: true, state: p.st, ref: p.ref || "" };
 }
 
-module.exports = { allowedStates, isApprovedState, leadCategory, issueToken, verifyToken, stateCode, VALID };
+module.exports = { allowedStates, isApprovedState, canOffer, leadCategory, issueToken, verifyToken, stateCode, VALID };

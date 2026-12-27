@@ -62,12 +62,18 @@ no call until a campaign is live). Tier 3 gets Explore Legal Resources with no r
    comma separated (initially `AK,AZ,CO,CT,MA,ND,NV,RI,UT,WA`). One setting for both funnels,
    read only on the server (`netlify/functions/_legal/eligibility.js`). Missing, empty or any
    invalid entry = no live call anywhere; both funnels keep accepting submissions from all
-   50 states and DC. Change it in Netlify and redeploy; no code change.
+   50 states, DC and Puerto Rico. Change it in Netlify and redeploy; no code change.
+5. **Temporary, since 2026-12-27:** `_legal/campaigns.js` → `c2c-inbound-line` →
+   `openToAllStates: true` offers our own line to hot leads from every state, DC and Puerto
+   Rico, to measure call volume. It skips setting 4 for that campaign only; advertiser
+   campaigns still follow it. **To restore the state restrictions, set it to `false` and
+   deploy.** While it is on, changing `LEGAL_ALLOWED_STATES` does not stop calls: use
+   `LEGAL_ROUTING_ENABLED`.
 
 ### Commercial call eligibility (server-side)
 
 Hot lead (unchanged rules, `questionnaire.js` `classify().qualified`) **and** accident state in
-`LEGAL_ALLOWED_STATES`. `legal-route` decides; the browser's own values are ignored:
+`LEGAL_ALLOWED_STATES` (any state while `openToAllStates` is on). `legal-route` decides; the browser's own values are ignored:
 - **Share Your Story:** after the row is saved, `submit-story-application` returns a signed
   `legal_token` (6 hours, source + state + reference, no personal data) only for a hot lead in
   an approved state. No token = no offer and no call, so a bare or edited `/legal-options` link,
@@ -80,7 +86,7 @@ Hot lead (unchanged rules, `questionnaire.js` `classify().qualified`) **and** ac
 
 | What | Where |
 |---|---|
-| Hot lead in an approved state / outside approved states / non-hot lead | `commercial_eligibility` column in both sheets: `hot_lead_approved_state`, `hot_lead_outside_approved_states`, `not_hot_lead` (`hot_lead_state_config_unavailable` while the setting is missing or invalid) |
+| Hot lead in an approved state / outside approved states / non-hot lead | `commercial_eligibility` column in both sheets: `hot_lead_approved_state`, `hot_lead_outside_approved_states`, `not_hot_lead` (`hot_lead_state_config_unavailable` while the setting is missing or invalid). Always judged by `LEGAL_ALLOWED_STATES`, also while `openToAllStates` is on |
 | Legal offer presented | funnel event `legal_offer_displayed` (story offer card; evaluator call option shown) |
 | Legal offer accepted | `legal_offer_selected` (story "Yes"); evaluator: `legal_consent_captured` with the submitted request |
 | Legal offer declined | `legal_offer_declined` (story "No thanks") |

@@ -55,6 +55,13 @@
  *   acceptedSources    any of c2c_story_referral, c2c_claim_direct,
  *                      c2c_organic (empty = none accepted)
  *   states, excludeStates  two-letter codes; empty states = any
+ *   openToAllStates    true = this campaign skips the commercial state
+ *                      allowlist (Netlify LEGAL_ALLOWED_STATES): hot
+ *                      leads from every state, DC and Puerto Rico are
+ *                      offered it. Its own states / excludeStates and
+ *                      every other rule still apply. Use only for
+ *                      Crash2Claim's own line, never for an advertiser.
+ *                      false or absent = the allowlist applies again.
  *   requiresCandidate  true = only visitors the story application
  *                      classified as potential_legal_candidate
  *                      (story referrals); other sources are judged
@@ -138,6 +145,10 @@ module.exports = {
       acceptedSources: ["c2c_story_referral", "c2c_claim_direct"],
       states: [],
       excludeStates: [],
+      // TEMPORARY (2026-12-27, site owner): measure inbound call volume
+      // from every state. To restore the state restrictions set this to
+      // false and deploy; LEGAL_ALLOWED_STATES was left as it was.
+      openToAllStates: true,
       requiresCandidate: true,
       candidateForAllSources: true,
       hours: null, // no hours shown and no "available" indicator until staffing hours are confirmed

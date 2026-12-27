@@ -52,7 +52,7 @@ earlier answers. Going Back after submitting starts a fresh calculator.
    figures only. Not an estimate, a past settlement or a guaranteed amount.").
 2. **Questions 1–11**: the shared questionnaire (`questionnaire.js`), identical
    to Share Your Story: accident type, first + last name, date of birth (18+;
-   under 18 ends the flow), state (searchable, 50 states + DC), accident date,
+   under 18 ends the flow), state (searchable, 50 states, DC and Puerto Rico), accident date,
    claim status, what happened, fault, injured, medical treatment, attorney
    representation. Tapping an answer card moves to the next question.
 3. **Results + conversion page** (one screen, straight after the last

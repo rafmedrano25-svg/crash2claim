@@ -74,7 +74,7 @@ test("flow order: the shared questionnaire (same as Share Your Story), name sent
   assert.deepStrictEqual(CLAIM.questions.map((q) => q.id), ["accidentType", "dob", "state", "accidentAge", "claimStatus", "circumstance", "fault", "injured", "treatment", "attorney"]);
   assert.deepStrictEqual(Q.CORE.map((q) => q.id), ["accidentType", "name"].concat(CLAIM.questions.map((q) => q.id).slice(1)));
   assert.strictEqual(CLAIM.question("state").title, "What state did the accident happen in?");
-  assert.strictEqual(CLAIM.optionValues("state").length, 51, "50 states + DC");
+  assert.strictEqual(CLAIM.optionValues("state").length, 52, "50 states, DC and Puerto Rico");
 });
 test("consent: v3 (attorney connection service) is current; no calls/texts wording; older versions keep their disclosures", () => {
   assert.strictEqual(CONSENT.current, "claim-consent-v3");
