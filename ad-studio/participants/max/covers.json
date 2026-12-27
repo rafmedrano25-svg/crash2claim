@@ -1,0 +1,20 @@
+{
+  "_what": "Social Cover V1 list for Max's V2 videos (output/v2/). v2-b-fast is the same edit as Max_Control. Render: python3 -m studio.cover participants/max/covers.json --grid",
+  "on_screen_name": "Max",
+  "folder": "Max",
+  "still_defaults": { "source": "media/max/Max5minRaw_studio.mp4", "scale": 1.45 },
+  "covers": [
+    { "video": "output/v2/v2-a-raw.mp4",
+      "headline": ["SAW IT COMING", "IN THE", "REARVIEW MIRROR"], "accent": ["REARVIEW MIRROR"],
+      "still": { "t": 92.0 } },
+    { "video": "output/v2/v2-b-fast.mp4",
+      "headline": ["HE STOPPED.", "THEY DIDN'T."], "accent": ["THEY DIDN'T."],
+      "still": { "t": 64.9, "eye": [1110, 420] }, "_note": "approved sample framing" },
+    { "video": "output/v2/v2-c-minimal.mp4",
+      "headline": ["MORE TIME", "IN MY CAR", "THAN AT HOME"], "accent": ["IN MY CAR"],
+      "still": { "t": 216.0 } },
+    { "video": "output/v2/v2-d-curiosity.mp4",
+      "headline": ["NO INJURIES.", "THEN BACK PAIN", "DAYS LATER."], "accent": ["DAYS LATER."],
+      "still": { "t": 186.0 } }
+  ]
+}
