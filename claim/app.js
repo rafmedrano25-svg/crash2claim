@@ -210,7 +210,7 @@
   }
 
   function resultCard(c) {
-    return '<p class="cr-kicker">Preliminary Case Evaluation Results</p>' +
+    return '<p class="cr-kicker">Preliminary Claim Check Results</p>' +
       '<section class="cr-card" aria-labelledby="qTitle">' +
       '<div class="cr-ic">' + RICON[c.icon] + "</div>" +
       '<h1 class="cr-h" id="qTitle" tabindex="-1">' + esc(c.headline) + "</h1>" +
@@ -244,7 +244,7 @@
         : !S.route ? "Checking availability&hellip;" : (after ? NOT_YET_DONE : NO_AREA);
       return '<p class="cr-avail">' + (note.indexOf("&") !== -1 ? note : esc(note)) + "</p>";
     }
-    return CTC.ctaDetails(cp, "We don\u2019t send your evaluator answers or contact details to the advertiser.") +
+    return CTC.ctaDetails(cp, "We don\u2019t send your Claim Check answers or contact details to the advertiser.") +
       (cp.demo ? '<p class="cc-preview cr-preview" id="crDemo">Preview only: this is a sample campaign. No call will be placed.</p>' : "");
   }
 
@@ -296,7 +296,7 @@
 
   function under18Screen() {
     return '<div class="q-done"><h1 class="q-title" id="qTitle" tabindex="-1">Thanks for your interest</h1>' +
-      '<p class="q-done-text">The Free Case Evaluator is only available to people 18 or older.</p></div>' +
+      '<p class="q-done-text">Claim Check is only available to people 18 or older.</p></div>' +
       '<div class="cc-links"><a class="cc-dark-btn" href="/resources/legal">Read our legal resources</a></div>';
   }
 
