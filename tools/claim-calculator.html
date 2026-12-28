@@ -21,7 +21,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="preload" href="/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles-site.css?v=20261226-1">
-<link rel="stylesheet" href="/claim/claim.css?v=20261228-v6">
+<link rel="stylesheet" href="/claim/claim.css?v=20261228-v7">
 <link rel="stylesheet" href="/styles-questionnaire.css?v=20261218-1">
 <link rel="stylesheet" href="/styles-legal.css?v=20261222-1">
 </head>
@@ -51,22 +51,18 @@
     <div id="cc" class="cc-app">
       <!-- Landing (static so it loads instantly; claim/app.js takes over). -->
       <div class="cc-screen" data-screen="landing">
-        <!-- Claim Check V6: split hero, Option B -->
+        <!-- Claim Check V7: split hero, icon row under the CTA -->
         <section class="cc-split" aria-labelledby="cc-h1">
           <div class="cc-panel cc-panel--hero">
             <img class="cc-panel-img" src="/images/claim/claim-check-road-960.webp" srcset="/images/claim/claim-check-road-640.webp 640w, /images/claim/claim-check-road-960.webp 960w, /images/claim/claim-check-road.webp 1536w" sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) calc(50vw - 32px), (max-width: 1856px) calc(47.5vw - 8px), 872px" width="1536" height="1024" alt="" fetchpriority="high" decoding="async">
             <h1 class="cc-hero-h" id="cc-h1">Claim Check</h1>
             <p class="cc-hero-sub">Explore your legal options in minutes.</p>
             <button class="cc-cta" type="button" data-action="start" disabled>Check My Claim <span aria-hidden="true">&rarr;</span></button>
-            <!-- Animated example counter (claim/app.js). Example figures only:
-                 not an estimate, a past result or a guaranteed amount. -->
-            <figure class="cc-tally">
-              <div class="cc-tally-main">
-                <p class="cc-tally-num" aria-hidden="true"><span data-tally>$27,500</span></p>
-                <span class="cc-tally-bar" aria-hidden="true"><span data-tally-bar></span></span>
-              </div>
-              <figcaption class="cc-tally-cap">Illustrative figures only. Not an estimate, a past settlement or a guaranteed amount.</figcaption>
-            </figure>
+            <ul class="cc-hero-icons">
+              <li><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 3h6v3H9z"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg>Accident details</li>
+              <li><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M13 3l5 5v2"/><path d="M13 3v5h5"/><circle cx="16" cy="16" r="3.2"/><path d="M18.4 18.4L21 21"/></svg>Claim review</li>
+              <li><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M7 20h10M5 7h14M5 7l-2.5 6a2.6 2.6 0 0 0 5 0zM19 7l-2.5 6a2.6 2.6 0 0 0 5 0z"/></svg>Legal options</li>
+            </ul>
           </div>
           <div class="cc-panel cc-panel--car">
             <img class="cc-panel-img" src="/images/claim/claim-check-car-960.webp" srcset="/images/claim/claim-check-car-640.webp 640w, /images/claim/claim-check-car-960.webp 960w, /images/claim/claim-check-car.webp 1374w" sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) calc(50vw - 32px), (max-width: 1856px) calc(47.5vw - 8px), 872px" width="1374" height="1145" alt="Silver car with front-end collision damage" decoding="async">
