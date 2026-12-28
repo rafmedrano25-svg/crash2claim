@@ -209,12 +209,13 @@ function ctaBlock() {
   </section>`;
 }
 
-// Claim Check promo card (homepage and story pages).
-function evaluatorCta() {
+// Claim Check promo card (homepage and story pages). The homepage
+// passes its own supporting line; story pages keep the default.
+function evaluatorCta(sub) {
   return `<section class="ui-eval" aria-labelledby="evalHead" data-placement="evaluator-cta">
       <p class="ui-eval-eyebrow">Car Accident Claim Check</p>
       <h2 class="ui-eval-title" id="evalHead">Claim Check</h2>
-      <p class="ui-eval-sub">Explore your legal options in minutes.</p>
+      <p class="ui-eval-sub">${sub || "Explore your legal options in minutes."}</p>
       <a class="ui-eval-btn" href="/tools/claim-calculator" data-track="hero_cta_click" data-track-value="case_evaluator">Check My Claim <span aria-hidden="true">&rarr;</span></a>
     </section>`;
 }
@@ -524,7 +525,7 @@ function block(name, arg) {
     case "home-topics": return homeTopics();
     case "guides": return guides();
     case "cta": return ctaBlock();
-    case "evaluator-cta": return evaluatorCta();
+    case "evaluator-cta": return evaluatorCta("Have an open accident case? Use our Claim Check to explore your legal options.");
     case "newsletter": return newsletter(a1, a2);
     case "partner-cta": return partnerCta(a1);
     case "related": return relatedForGuide(a1);
