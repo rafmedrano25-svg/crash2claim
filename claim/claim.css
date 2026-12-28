@@ -358,3 +358,7 @@ body:not(.cc-in-funnel) .cc-about { margin-top: 32px; }
   .cc-panel--hero .cc-tally { flex-wrap: wrap; }
   .cc-panel--hero .cc-tally-cap { padding-left: 0; border-left: 0; text-align: center; }
 }
+/* Reduced motion (V6): static "Illustrative figures" label, no bar. */
+.cc-tally--static .cc-tally-num { font-size: 20px !important; line-height: 1.25; }
+.cc-tally--static .cc-tally-num span { min-width: 0; }
+.cc-tally--static .cc-tally-bar { display: none; }

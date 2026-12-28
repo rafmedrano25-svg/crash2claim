@@ -624,7 +624,10 @@
   function startTally() {
     var el = root.querySelector("[data-tally]");
     var bar = root.querySelector("[data-tally-bar]");
-    if (!el || reduceMotion || !window.requestAnimationFrame) return;
+    if (!el) return;
+    // Reduced motion: a static label in place of any dollar figure.
+    if (reduceMotion) { el.textContent = "Illustrative figures"; el.closest(".cc-tally").classList.add("cc-tally--static"); return; }
+    if (!window.requestAnimationFrame) return;
     // Claim Check V6: an ascending run of illustrative figures with
     // random steps; every few seconds it resets to a new random start.
     // No fixed end value, and nothing depends on the visitor's answers.
