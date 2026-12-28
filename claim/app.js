@@ -244,7 +244,7 @@
         : !S.route ? "Checking availability&hellip;" : (after ? NOT_YET_DONE : NO_AREA);
       return '<p class="cr-avail">' + (note.indexOf("&") !== -1 ? note : esc(note)) + "</p>";
     }
-    return CTC.ctaDetails(cp, "We don\u2019t send your evaluator answers or contact details to the advertiser.") +
+    return CTC.ctaDetails(cp, "We don\u2019t send your Claim Check answers or contact details to the advertiser.") +
       (cp.demo ? '<p class="cc-preview cr-preview" id="crDemo">Preview only: this is a sample campaign. No call will be placed.</p>' : "");
   }
 

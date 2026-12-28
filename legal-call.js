@@ -275,7 +275,7 @@
       consent +
       ctaHeading() +
       '<a class="lc-call ctc-btn" id="lcCall" ' + tel + ">" + ctaLabel() + "</a>" +
-      ctaDetails(c, "We don\u2019t send your application or evaluator answers to the advertiser, and calling does not sign you up for marketing calls or texts.") +
+      ctaDetails(c, "We don\u2019t send your application or Claim Check answers to the advertiser, and calling does not sign you up for marketing calls or texts.") +
       ctaFoot() +
       (c.demo ? '<p class="lc-demo" id="lcDemo">Preview only: this is a sample campaign. No call will be placed.</p><!--ptag-->' : "") +
       (opts.declineHref || opts.onDecline ? '<a class="lc-decline" id="lcDecline" href="' + esc(opts.declineHref || "#") + '">No thanks, continue</a>' : "") +
