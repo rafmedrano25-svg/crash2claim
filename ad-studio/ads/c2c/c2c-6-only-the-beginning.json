@@ -1,0 +1,115 @@
+{
+ "extends": "../../templates/ann-standard/standard.json",
+ "participant": "c2c",
+ "participant_file": "shorts.json",
+ "id": "c2c-6-only-the-beginning",
+ "_title": "The Accident Was Only the Beginning",
+ "_kicker": "THE ACCIDENT WAS ONLY THE BEGINNING",
+ "_deliver_as": "C2C_06_Only_The_Beginning",
+ "_campaign_note": "Crash2Claim campaign (2026-12-28). end_card text set per the user's brief (CTA per video); everything else follows the Ann Standard.",
+ "sequence": [
+  {
+   "bite": "r_hair",
+   "frame": {
+    "zoom": [
+     1.11,
+     1.132
+    ]
+   },
+   "punches": [
+    {
+     "word": "hair",
+     "zoom": 1.2
+    }
+   ],
+   "hold": 0.2
+  },
+  {
+   "bite": "r_work",
+   "in": "whip_left",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.016
+    ]
+   }
+  },
+  {
+   "bite": "a_struggled",
+   "in": "flash",
+   "frame": {
+    "zoom": [
+     1.08,
+     1.102
+    ],
+    "face_x": 0.54
+   },
+   "punches": [
+    {
+     "word": "guilty",
+     "zoom": 1.14
+    }
+   ]
+  },
+  {
+   "bite": "a_overcomeguilt",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.014
+    ]
+   },
+   "punches": [
+    {
+     "word": "overcome",
+     "zoom": 1.12
+    }
+   ]
+  },
+  {
+   "bite": "a_fear",
+   "in": "zoom",
+   "frame": {
+    "zoom": [
+     1.1,
+     1.124
+    ],
+    "face_x": 0.46
+   },
+   "punches": [
+    {
+     "word": "fear",
+     "zoom": 1.14
+    }
+   ],
+   "l": 0.3
+  }
+ ],
+ "music": {
+  "style": "keys",
+  "bpm": 80,
+  "start": 6.0,
+  "level_db": -12
+ },
+ "end_card": {
+  "style": "on_footage",
+  "duration": 4.8,
+  "headline": [
+   "EVERY STORY",
+   "DESERVES TO",
+   "BE HEARD."
+  ],
+  "accent": [
+   "heard."
+  ],
+  "sub": "Real accident stories, in their own words.",
+  "button": "WATCH MORE STORIES",
+  "url": "Crash2Claim.com",
+  "disclaimer": "Crash2Claim is not a law firm and does not provide legal advice. The people shown are sharing their personal experiences."
+ },
+ "cover": {
+  "t": 0.9
+ },
+ "social_cover": null,
+ "_cover_note": "Covers come from participants/c2c/covers.json (two people per short, each cover uses the pictured person's own source and approved scale)."
+}

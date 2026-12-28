@@ -1,0 +1,28 @@
+{
+  "_what": "Social Cover V1 for the seven Crash2Claim campaign shorts (2026-12-28). Each cover shows one real frame of the person who opens or leads that short, from their own approved source at their approved scale; the name is that person's first name. Render: python3 -m studio.cover participants/c2c/covers.json --grid",
+  "on_screen_name": "Crash2Claim",
+  "folder": "Campaign",
+  "covers": [
+    { "video": "C2C_01_Every_Accident_Has_A_Story.mp4", "name": "Richard",
+      "headline": ["EVERY ACCIDENT", "HAS A STORY"], "accent": ["HAS A STORY"],
+      "still": { "source": "media/richard/edit/richard_edit.mp4", "t": 90.0, "scale": 1.45 } },
+    { "video": "C2C_02_Hidden_Costs.mp4", "name": "Richard",
+      "headline": ["THE HIDDEN COSTS", "OF A", "CAR ACCIDENT"], "accent": ["THE HIDDEN COSTS"],
+      "still": { "source": "media/richard/edit/richard_edit.mp4", "t": 200.0, "scale": 1.45 } },
+    { "video": "C2C_03_Other_Drivers_Insurance.mp4", "name": "Richard",
+      "headline": ["THE OTHER DRIVER'S", "INSURANCE", "WON'T COOPERATE"], "accent": ["WON'T COOPERATE"],
+      "still": { "source": "media/richard/edit/richard_edit.mp4", "t": 112.0, "scale": 1.45 } },
+    { "video": "C2C_04_Damage_You_Cant_See.mp4", "name": "Ann",
+      "headline": ["THE DAMAGE", "YOU CAN'T SEE"], "accent": ["YOU CAN'T SEE"],
+      "still": { "source": "media/ann/edit/ann_edit_studio.mp4", "t": 50.0, "clip": [657, 0, 1263, 1080], "eye": [960, 382], "scale": 1.79, "sharpen": 70 } },
+    { "video": "C2C_05_What_I_Wish_I_Knew.mp4", "name": "Ann",
+      "headline": ["WHAT I", "WISH I KNEW"], "accent": ["WISH I KNEW"],
+      "still": { "source": "media/ann/edit/ann_edit_studio.mp4", "t": 31.0, "clip": [657, 0, 1263, 1080], "eye": [960, 443], "scale": 1.79, "sharpen": 70 } },
+    { "video": "C2C_06_Only_The_Beginning.mp4", "name": "Richard",
+      "headline": ["THE ACCIDENT", "WAS ONLY THE", "BEGINNING"], "accent": ["BEGINNING"],
+      "still": { "source": "media/richard/edit/richard_edit.mp4", "t": 235.0, "scale": 1.45 } },
+    { "video": "C2C_07_Real_Stories.mp4", "name": "Ann",
+      "headline": ["REAL PEOPLE.", "REAL ACCIDENTS.", "REAL STORIES."], "accent": ["REAL STORIES."],
+      "still": { "source": "media/ann/edit/ann_edit_studio.mp4", "t": 79.0, "clip": [657, 0, 1263, 1080], "eye": [960, 386], "scale": 1.79, "sharpen": 70 } }
+  ]
+}

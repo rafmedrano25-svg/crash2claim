@@ -1,0 +1,135 @@
+{
+ "extends": "../../templates/ann-standard/standard.json",
+ "participant": "c2c",
+ "participant_file": "shorts.json",
+ "id": "c2c-2-hidden-costs",
+ "_title": "The Hidden Costs of a Car Accident",
+ "_kicker": "THE HIDDEN COSTS OF A CAR ACCIDENT",
+ "_deliver_as": "C2C_02_Hidden_Costs",
+ "_campaign_note": "Crash2Claim campaign (2026-12-28). end_card text set per the user's brief (CTA per video); everything else follows the Ann Standard.",
+ "sequence": [
+  {
+   "bite": "r_80",
+   "frame": {
+    "zoom": [
+     1.11,
+     1.132
+    ]
+   },
+   "punches": [
+    {
+     "word": "capacity",
+     "zoom": 1.2
+    }
+   ],
+   "hold": 0.2
+  },
+  {
+   "bite": "r_downtime",
+   "in": "whip_left",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.016
+    ]
+   }
+  },
+  {
+   "bite": "r_injection",
+   "frame": {
+    "zoom": [
+     1.08,
+     1.102
+    ],
+    "face_x": 0.54
+   },
+   "punches": [
+    {
+     "word": "injection",
+     "zoom": 1.14
+    }
+   ]
+  },
+  {
+   "bite": "r_months",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.014
+    ]
+   },
+   "in": "flash",
+   "punches": [
+    {
+     "word": "months",
+     "zoom": 1.12
+    }
+   ]
+  },
+  {
+   "bite": "a_struggledshort",
+   "in": "zoom",
+   "frame": {
+    "zoom": [
+     1.1,
+     1.124
+    ],
+    "face_x": 0.46
+   },
+   "punches": [
+    {
+     "word": "struggled",
+     "zoom": 1.14
+    }
+   ]
+  },
+  {
+   "bite": "r_suffer",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.014
+    ]
+   },
+   "punches": [
+    {
+     "word": "body",
+     "zoom": 1.12
+    }
+   ],
+   "l": 0.3
+  }
+ ],
+ "music": {
+  "style": "pulse",
+  "bpm": 92,
+  "start": 6.0,
+  "level_db": -13
+ },
+ "end_card": {
+  "style": "kinetic",
+  "duration": 4.8,
+  "kinetic_lines": [
+   "THE COST",
+   "ISN'T JUST",
+   "THE CAR."
+  ],
+  "headline": [
+   "THE COST",
+   "ISN'T JUST",
+   "THE CAR."
+  ],
+  "accent": [
+   "CAR."
+  ],
+  "sub": "Answer a few questions about your accident.",
+  "button": "TRY THE FREE CASE EVALUATOR",
+  "url": "Crash2Claim.com",
+  "disclaimer": "Crash2Claim is not a law firm and does not provide legal advice. Submitting a request does not guarantee representation or compensation. The people shown are sharing their personal experiences."
+ },
+ "cover": {
+  "t": 0.9
+ },
+ "social_cover": null,
+ "_cover_note": "Covers come from participants/c2c/covers.json (two people per short, each cover uses the pictured person's own source and approved scale)."
+}

@@ -1,0 +1,115 @@
+{
+ "extends": "../../templates/ann-standard/standard.json",
+ "participant": "c2c",
+ "participant_file": "shorts.json",
+ "id": "c2c-5-what-i-wish-i-knew",
+ "_title": "What I Wish I Knew After My Accident",
+ "_kicker": "WHAT I WISH I KNEW AFTER MY ACCIDENT",
+ "_deliver_as": "C2C_05_What_I_Wish_I_Knew",
+ "_campaign_note": "Crash2Claim campaign (2026-12-28). end_card text set per the user's brief (CTA per video); everything else follows the Ann Standard.",
+ "sequence": [
+  {
+   "bite": "a_rightthing",
+   "frame": {
+    "zoom": [
+     1.11,
+     1.132
+    ]
+   },
+   "punches": [
+    {
+     "word": "everybody",
+     "zoom": 1.2
+    }
+   ],
+   "hold": 0.2
+  },
+  {
+   "bite": "a_vigilant",
+   "in": "whip_left",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.016
+    ]
+   }
+  },
+  {
+   "bite": "r_knowndiff",
+   "in": "flash",
+   "frame": {
+    "zoom": [
+     1.08,
+     1.102
+    ],
+    "face_x": 0.54
+   },
+   "punches": [
+    {
+     "word": "differently",
+     "zoom": 1.14
+    }
+   ]
+  },
+  {
+   "bite": "r_better",
+   "frame": {
+    "zoom": [
+     1.0,
+     1.014
+    ]
+   },
+   "punches": [
+    {
+     "word": "parameters",
+     "zoom": 1.12
+    }
+   ]
+  },
+  {
+   "bite": "a_cry",
+   "in": "zoom",
+   "frame": {
+    "zoom": [
+     1.1,
+     1.124
+    ],
+    "face_x": 0.46
+   },
+   "punches": [
+    {
+     "word": "cry",
+     "zoom": 1.14
+    }
+   ],
+   "l": 0.3
+  }
+ ],
+ "music": {
+  "style": "pulse",
+  "bpm": 92,
+  "start": 6.0,
+  "level_db": -13
+ },
+ "end_card": {
+  "style": "on_footage",
+  "duration": 4.8,
+  "headline": [
+   "EVERY STORY",
+   "DESERVES TO",
+   "BE HEARD."
+  ],
+  "accent": [
+   "heard."
+  ],
+  "sub": "Real accident stories, in their own words.",
+  "button": "WATCH MORE STORIES",
+  "url": "Crash2Claim.com",
+  "disclaimer": "Crash2Claim is not a law firm and does not provide legal advice. The people shown are sharing their personal experiences."
+ },
+ "cover": {
+  "t": 0.9
+ },
+ "social_cover": null,
+ "_cover_note": "Covers come from participants/c2c/covers.json (two people per short, each cover uses the pictured person's own source and approved scale)."
+}

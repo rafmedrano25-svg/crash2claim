@@ -1,0 +1,480 @@
+{
+ "id": "c2c",
+ "_notes": [
+  "Crash2Claim campaign source: Ann's approved edit (0-223.72 s, padded to 230) + Richard's approved edit (starts at 230.0 s; 606 px face-centred strip placed at x 657, 24->25 fps, +3.8 dB to match Ann).",
+  "Only material that is in the published YouTube cuts is used (Richard YouTube removed: name, earlier accidents, asthma history, paperwork, repair time; Ann removed: injury detail list, a repeated 'I was scared').",
+  "First names never on screen in the shorts. Neutral wording. Attorney-service use unknown for both: never claim either way. No outcome, settlement or gift-card lines. Insurer names cut (Richard's 'USAA').",
+  "Bites prefixed a_ are Ann (verified for the Ann Standard, same times), r_ are Richard (combined-source times)."
+ ],
+ "on_screen_name": null,
+ "pronoun": null,
+ "cover_name": "Crash2Claim",
+ "source": "media/c2c/edit/c2c_campaign_source.mov",
+ "source_original": "media/c2c/edit/c2c_campaign_source.mov",
+ "transcript": "participants/c2c/transcript_edit.json",
+ "frame_bounds": [
+  657,
+  1263
+ ],
+ "soundbites": {
+  "a_exploded": {
+   "in": 29.05,
+   "out": 30.65,
+   "text": "it's like the world exploded.",
+   "emphasis": [
+    "exploded."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_truck": {
+   "in": 30.72,
+   "out": 35.72,
+   "text": "We got hit by a pickup truck dead center in the side of my car, passenger side of my car.",
+   "emphasis": [
+    "pickup",
+    "truck",
+    "passenger"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_scariest": {
+   "in": 5.61,
+   "out": 8.87,
+   "text": "but it was one of the scariest things I've ever been through in my life.",
+   "emphasis": [
+    "scariest"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_screaming": {
+   "in": 0.22,
+   "out": 2.55,
+   "text": "It was traumatic, the kids were screaming,",
+   "emphasis": [
+    "traumatic,",
+    "screaming,"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_burger": {
+   "in": 9.15,
+   "out": 14.15,
+   "text": "We were headed home from Burger King. I picked my grandkids up after soccer practice,",
+   "emphasis": [
+    "grandkids"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_cry": {
+   "in": 200.45,
+   "out": 203.77,
+   "text": "It's okay to cry. I cried for weeks afterwards.",
+   "emphasis": [
+    "cry.",
+    "weeks"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_physical": {
+   "in": 109.05,
+   "out": 110.8,
+   "text": "Physical was an easy recovery.",
+   "emphasis": [
+    "easy"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_fear": {
+   "in": 147.2,
+   "out": 152.97,
+   "text": "I had to overcome the fear to get back in the car, especially taking the grandkids everywhere.",
+   "emphasis": [
+    "fear"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_vigilant": {
+   "in": 178.92,
+   "out": 182.14,
+   "text": "It has taught me to be vigilant, to keep my eyes open.",
+   "emphasis": [
+    "vigilant,"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_rightthing": {
+   "in": 182.55,
+   "out": 186.22,
+   "text": "Just because I'm doing the right thing doesn't mean everybody else is doing the right thing.",
+   "emphasis": [
+    "everybody"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_hit": {
+   "in": 230.0,
+   "out": 234.16,
+   "text": "Remember how hard it hit and how sudden it was out of nowhere out of the blue.",
+   "emphasis": [
+    "hit",
+    "blue."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_forget": {
+   "in": 234.16,
+   "out": 236.44,
+   "text": "It was one of those moments that you can't forget.",
+   "emphasis": [
+    "forget."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_passenger": {
+   "in": 238.23,
+   "out": 241.41,
+   "text": "I was actually the passenger with my best friends.",
+   "emphasis": [
+    "passenger"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_five": {
+   "in": 243.16,
+   "out": 248.97,
+   "text": "It was my best friend in the back with his mother and my godson. So there was five of us in the car.",
+   "emphasis": [
+    "five"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_impact": {
+   "in": 276.54,
+   "out": 281.56,
+   "text": "and it was very hard hit on my side of the car, which really was all the impact.",
+   "emphasis": [
+    "hard",
+    "impact."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_asthma": {
+   "in": 292.83,
+   "out": 300.56,
+   "text": "I call it sideswipe, but it was a side hit impact, which triggered my asthma and had to pull over and have the ambulance come",
+   "emphasis": [
+    "asthma"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_breathing": {
+   "in": 317.98,
+   "out": 321.93,
+   "text": "And I had to have a breathing treatment on site, traumatic.",
+   "emphasis": [
+    "breathing"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_godson": {
+   "in": 321.93,
+   "out": 327.31,
+   "text": "My five-year-old godson, who was right behind me, was very stressed out, probably more than I was,",
+   "emphasis": [
+    "godson,",
+    "stressed"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_damage": {
+   "in": 352.94,
+   "out": 357.69,
+   "text": "So there was, you know, major damage on my side, the door of the car and the frame.",
+   "emphasis": [
+    "major",
+    "damage"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_downtime": {
+   "in": 369.67,
+   "out": 375.74,
+   "text": "So, you know, it was downtime, rental car, you know, the normal process, recovery was hard.",
+   "emphasis": [
+    "downtime,",
+    "hard."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_chiro": {
+   "in": 376.53,
+   "out": 382.93,
+   "text": "I mean, I was hit so hard, I had to go to the chiropractor because it affected this side of my body and upper neck.",
+   "emphasis": [
+    "chiropractor"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_injection": {
+   "in": 382.93,
+   "out": 388.19,
+   "text": "So it was chiropractor, injection in the neck and back.",
+   "emphasis": [
+    "injection"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_months": {
+   "in": 388.19,
+   "out": 391.11,
+   "text": "It was probably three months or so.",
+   "emphasis": [
+    "three",
+    "months"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_longpractice": {
+   "in": 391.11,
+   "out": 395.93,
+   "text": "It was a long ongoing practice for myself, stressful, hard.",
+   "emphasis": [
+    "long",
+    "stressful,"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_battle": {
+   "in": 399.15,
+   "out": 406.01,
+   "text": "and it was just battling back and forth, and you know, they didn't want to work things out",
+   "emphasis": [
+    "battling"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_claim": {
+   "in": 406.01,
+   "out": 413.26,
+   "text": "especially for my friend who was the driver of the car. Her claim took longer than my claim",
+   "emphasis": [
+    "longer"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_frustrating": {
+   "in": 416.57,
+   "out": 418.27,
+   "text": "I mean, really, it was so frustrating",
+   "emphasis": [
+    "frustrating"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_push": {
+   "in": 418.3,
+   "out": 426.81,
+   "text": "But you just got to try to push through it and deal with the pain and circumstance and situation and try to take the best out of it.",
+   "emphasis": [
+    "push",
+    "best"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_80": {
+   "in": 428.61,
+   "out": 432.38,
+   "text": "I think it took 80% away from my capacity.",
+   "emphasis": [
+    "80%",
+    "capacity."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_work": {
+   "in": 432.42,
+   "out": 443.01,
+   "text": "I'm having to leave work early just to go to treatments, to see the doctors, dealing with the pain in the side of my neck and back, hard being able to sleep and going up and down the stairs.",
+   "emphasis": [
+    "work",
+    "sleep"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_hundred": {
+   "in": 451.37,
+   "out": 456.26,
+   "text": "I'm not able to be a hundred percent of yourself where you were before the accident.",
+   "emphasis": [
+    "hundred",
+    "percent"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_hair": {
+   "in": 456.26,
+   "out": 461.11,
+   "text": "Like you want to pull out your hair and just rip it all out and just forget about it all,",
+   "emphasis": [
+    "hair"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_light": {
+   "in": 461.58,
+   "out": 464.55,
+   "text": "But you know there's, there's light at the end of the tunnel",
+   "emphasis": [
+    "light"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_knowndiff": {
+   "in": 470.75,
+   "out": 474.11,
+   "text": "I don't know what I could have known any differently, right?",
+   "emphasis": [
+    "differently,"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_suffer": {
+   "in": 475.8,
+   "out": 481.95,
+   "text": "Like you suffer so much, you know, not only do you have diminishing value of your car, your body, yourself",
+   "emphasis": [
+    "suffer",
+    "body,"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "r_better": {
+   "in": 487.19,
+   "out": 499.19,
+   "text": "really knowing there's a better way, there's a better process, there's a better procedure, or there's, there's certain parameters of a process when you do have an accident, what you can and can't do.",
+   "emphasis": [
+    "better",
+    "can't"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_tagline": {
+   "in": 220.62,
+   "out": 223.7,
+   "text": "That's my crash to claim. What's yours?",
+   "emphasis": [
+    "yours?"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_agent": {
+   "in": 160.38,
+   "out": 165.06,
+   "text": "We do have a relationship built up with our insurance agent.",
+   "emphasis": [
+    "relationship"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_checkin": {
+   "in": 174.22,
+   "out": 178.92,
+   "text": "They even called to check in to see how we were doing afterwards, which I greatly appreciated.",
+   "emphasis": [
+    "check",
+    "appreciated."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_struggledshort": {
+   "in": 123.98,
+   "out": 128.16,
+   "text": "But mentally and emotionally, I struggled.",
+   "emphasis": [
+    "struggled."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_overcomeguilt": {
+   "in": 143.16,
+   "out": 145.67,
+   "text": "So I had to overcome my guilt.",
+   "emphasis": [
+    "overcome"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_turned": {
+   "in": 71.36,
+   "out": 73.61,
+   "text": "Immediately, I turned around to look at my grandkids.",
+   "emphasis": [
+    "grandkids."
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_cradled": {
+   "in": 98.5,
+   "out": 100.69,
+   "text": "I cradled my grandchildren as best I could.",
+   "emphasis": [
+    "cradled"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  },
+  "a_struggled": {
+   "in": 123.97,
+   "out": 130.42,
+   "text": "But mentally and emotionally, I struggled. I felt so guilty,",
+   "emphasis": [
+    "struggled.",
+    "guilty,"
+   ],
+   "exact_in": true,
+   "exact_out": true
+  }
+ }
+}
