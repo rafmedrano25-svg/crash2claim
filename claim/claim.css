@@ -233,3 +233,132 @@
 }
 .cr .lc-ptag { color: #5b6b7e; background: transparent; }
 .cr-id { white-space: nowrap; }
+
+/* =================================================================
+   Landing screen: split photographic hero (matches the homepage hero)
+   -----------------------------------------------------------------
+   Applies only while the landing screen shows (claim/app.js adds
+   body.cc-in-funnel for every questionnaire screen, which keeps the
+   original narrow card). Widths, gap, radius, padding and panel
+   heights mirror styles-home.css.
+   ================================================================= */
+body:not(.cc-in-funnel) .cc-main { padding: 20px 0 48px; }
+body:not(.cc-in-funnel) .cc-card,
+body:not(.cc-in-funnel) .cc-about { max-width: var(--wrap); margin-left: auto; margin-right: auto; padding: 0 24px; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+body:not(.cc-in-funnel) .cc-app { padding: 0; min-height: 0; overflow: visible; }
+
+.cc-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.cc-panel {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  min-height: clamp(300px, 34vw, 400px); padding: clamp(24px, 3.2vw, 40px);
+  border-radius: 18px; background: var(--hero-navy);
+}
+.cc-panel-img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.cc-panel--hero .cc-panel-img { object-position: 72% 60%; }
+.cc-panel--hero .cc-cta + .cc-tally { margin-top: clamp(16px, 1.8vw, 24px); }
+.cc-panel--car .cc-panel-img { object-position: 70% 62%; }
+/* Dark navy gradient behind the copy (strongest at the left). */
+.cc-panel--hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(10, 24, 44, 0.86) 0%, rgba(10, 24, 44, 0.62) 42%, rgba(10, 24, 44, 0.18) 78%, rgba(10, 24, 44, 0.05) 100%);
+}
+.cc-panel--hero .cc-hero-h {
+  margin: 0; font-size: clamp(34px, 5.3vw, 62px); line-height: 1.02; font-weight: 700;
+  letter-spacing: -0.035em; color: var(--white); text-wrap: nowrap;
+}
+.cc-panel--hero .cc-hero-sub {
+  margin: clamp(10px, 1.2vw, 16px) 0 0; max-width: 26em; text-wrap: pretty;
+  font-size: clamp(15px, 1.35vw, 19px); line-height: 1.45; color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 14px rgba(8, 18, 38, 0.7);
+}
+.cc-panel--hero .cc-cta {
+  width: auto; min-height: 50px; margin-top: clamp(18px, 2vw, 26px); padding: 0 26px;
+  border-radius: 10px; font-size: 18px; font-weight: 700;
+  box-shadow: 0 6px 18px rgba(8, 18, 38, 0.28);
+}
+.cc-panel--hero .cc-cta:disabled { background: var(--coral); opacity: .85; }
+
+/* Trust icons and disclosures under the hero, centred across the page. */
+body:not(.cc-in-funnel) .cc-features { margin-top: 28px; }
+body:not(.cc-in-funnel) .cc-features li { font-size: 15px; font-weight: 600; }
+body:not(.cc-in-funnel) .cc-disclaimer { max-width: 62em; margin: 18px auto 0; text-align: center; font-size: 14px; }
+body:not(.cc-in-funnel) .cc-about { margin-top: 32px; }
+
+@media (min-width: 1025px) {
+  /* Same frame as the homepage: about 95% of the window, capped. */
+  body[data-page="tool-claim-calculator"] .ui-wrap,
+  body:not(.cc-in-funnel) .cc-card,
+  body:not(.cc-in-funnel) .cc-about { width: 95%; max-width: 1760px; padding-left: 0; padding-right: 0; }
+}
+@media (min-width: 1280px) {
+  .cc-panel { min-height: clamp(400px, 26vw, 470px); }
+}
+@media (max-width: 640px) {
+  body:not(.cc-in-funnel) .cc-main { padding: 14px 0 36px; }
+  body:not(.cc-in-funnel) .cc-card,
+  body:not(.cc-in-funnel) .cc-about { padding: 0 16px; }
+  .cc-split { grid-template-columns: 1fr; gap: 12px; }
+  .cc-panel { aspect-ratio: auto; border-radius: 16px; padding: 24px 20px; }
+  /* Hero first, centred; sized by its copy so the button stays near the top. */
+  .cc-panel--hero { align-items: center; text-align: center; }
+  .cc-panel--hero::before { background: linear-gradient(180deg, rgba(10, 24, 44, 0.78) 0%, rgba(10, 24, 44, 0.62) 100%); }
+  .cc-panel--hero .cc-panel-img { object-position: 70% 62%; }
+  .cc-panel--hero .cc-hero-h { font-size: clamp(30px, 8.4vw, 36px); }
+  .cc-panel--hero .cc-hero-sub { margin: 8px 0 0; font-size: 16px; line-height: 1.4; }
+  .cc-panel--hero .cc-cta { min-height: 46px; margin-top: 16px; padding: 0 22px; font-size: 16px; border-radius: 9px; }
+  /* Damaged-car photo: a shorter strip on phones. */
+  .cc-panel--car { min-height: 0; padding: 24px 20px; align-items: center; text-align: center; }
+  .cc-panel--car .cc-panel-img { object-position: 78% 66%; }
+  .cc-panel--car::before { background: linear-gradient(180deg, rgba(10, 24, 44, 0.8) 0%, rgba(10, 24, 44, 0.55) 100%); }
+  body:not(.cc-in-funnel) .cc-features { margin-top: 20px; }
+  body:not(.cc-in-funnel) .cc-features li { font-size: 13px; }
+  body:not(.cc-in-funnel) .cc-disclaimer { font-size: 13px; }
+}
+
+/* ---------- Claim Check V6 (Option B) ----------
+   Left: example tally in a translucent navy box under the button.
+   Right: "What to Expect" steps over the damaged-car photo. */
+.cc-panel--hero .cc-tally {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; max-width: 30em;
+  margin: 0; padding: 12px 18px; text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 12px;
+  background: rgba(10, 24, 44, 0.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.cc-panel--hero .cc-tally-main { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.cc-panel--hero .cc-tally-num { font-size: clamp(26px, 2.6vw, 34px); line-height: 1.1; }
+.cc-panel--hero .cc-tally-bar { width: 72px; height: 3px; margin: 0; }
+.cc-panel--hero .cc-tally-cap {
+  flex: 1 1 13em; margin: 0; padding-left: 18px; border-left: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 13px; line-height: 1.45; color: #dbe3ec;
+}
+.cc-panel--car { justify-content: flex-start; }
+.cc-panel--car::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(160deg, rgba(10, 24, 44, 0.82) 0%, rgba(10, 24, 44, 0.5) 38%, rgba(10, 24, 44, 0) 66%);
+}
+.cc-expect-h { margin: 0; font-size: clamp(26px, 2.9vw, 40px); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; color: var(--white); }
+.cc-expect { list-style: none; margin: clamp(14px, 1.6vw, 22px) 0 0; padding: 0; display: grid; gap: 12px; font-size: clamp(15px, 1.4vw, 19px); font-weight: 500; color: var(--white); text-shadow: 0 1px 10px rgba(8, 18, 38, 0.6); }
+.cc-expect li { display: flex; align-items: center; gap: 12px; text-align: left; }
+.cc-expect-n { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--coral); color: var(--white); font-size: 15px; font-weight: 700; text-shadow: none; }
+@media (max-width: 640px) {
+  .cc-panel--hero .cc-tally { justify-content: center; flex-wrap: nowrap; gap: 14px; padding: 12px 14px; margin-left: auto; margin-right: auto; }
+  .cc-panel--hero .cc-tally-main { align-items: center; }
+  .cc-panel--hero .cc-tally-num { font-size: 26px; }
+  .cc-panel--hero .cc-tally-num span { min-width: 5.6ch; }
+  .cc-panel--hero .cc-tally-bar { width: 60px; }
+  .cc-panel--hero .cc-tally-cap { flex: 1 1 auto; padding-left: 14px; font-size: 12.5px; }
+  .cc-panel--car { min-height: 300px; justify-content: flex-start; }
+  .cc-panel--car .cc-panel-img { object-position: 88% 100%; }
+  .cc-panel--car::before { background: linear-gradient(180deg, rgba(10, 24, 44, 0.86) 0%, rgba(10, 24, 44, 0.7) 45%, rgba(10, 24, 44, 0.1) 80%); }
+  .cc-expect-h { font-size: 26px; }
+  .cc-expect { margin-left: auto; margin-right: auto; font-size: 16px; }
+}
+@media (max-width: 340px) {
+  .cc-panel--hero .cc-tally { flex-wrap: wrap; }
+  .cc-panel--hero .cc-tally-cap { padding-left: 0; border-left: 0; text-align: center; }
+}
+/* Reduced motion (V6): static "Illustrative figures" label, no bar. */
+.cc-tally--static .cc-tally-num { font-size: 20px !important; line-height: 1.25; }
+.cc-tally--static .cc-tally-num span { min-width: 0; }
+.cc-tally--static .cc-tally-bar { display: none; }

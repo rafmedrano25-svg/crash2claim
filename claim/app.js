@@ -624,20 +624,23 @@
   function startTally() {
     var el = root.querySelector("[data-tally]");
     var bar = root.querySelector("[data-tally-bar]");
-    if (!el || reduceMotion || !window.requestAnimationFrame) return;
-    var EXAMPLES = [8500, 27500, 64000];
-    var COUNT_MS = 1400, HOLD_MS = 2600;
-    var fmt = function (n) { return "$" + Math.round(n).toLocaleString("en-US"); };
-    var idx = 0, phaseStart = 0, visible = true, raf = 0;
+    if (!el) return;
+    // Reduced motion: a static label in place of any dollar figure.
+    if (reduceMotion) { el.textContent = "Illustrative figures"; el.closest(".cc-tally").classList.add("cc-tally--static"); return; }
+    if (!window.requestAnimationFrame) return;
+    // Claim Check V6: an ascending run of illustrative figures with
+    // random steps; every few seconds it resets to a new random start.
+    // No fixed end value, and nothing depends on the visitor's answers.
+    var RUN_MS = 6500, STEP_MS = 120;
+    var fmt = function (n) { return "$" + (Math.round(n / 10) * 10).toLocaleString("en-US"); };
+    var value = 0, runStart = 0, lastStep = 0, visible = true, raf = 0;
+    function newRun(t) { value = 1500 + Math.random() * 3500; runStart = t; lastStep = t; el.textContent = fmt(value); }
     function frame(t) {
       if (!el.isConnected) return; // landing replaced by the questionnaire
-      if (!visible || document.hidden) { phaseStart = 0; raf = 0; return; }
-      if (!phaseStart) phaseStart = t;
-      var target = EXAMPLES[idx], dt = t - phaseStart;
-      var p = Math.min(1, dt / COUNT_MS), eased = 1 - Math.pow(1 - p, 3);
-      el.textContent = fmt(target * eased);
-      if (bar) bar.style.transform = "scaleX(" + eased.toFixed(3) + ")";
-      if (dt >= COUNT_MS + HOLD_MS) { idx = (idx + 1) % EXAMPLES.length; phaseStart = t; }
+      if (!visible || document.hidden) { runStart = 0; raf = 0; return; }
+      if (!runStart || t - runStart >= RUN_MS) newRun(t);
+      if (t - lastStep >= STEP_MS) { value += 120 + Math.random() * 760; lastStep = t; el.textContent = fmt(value); }
+      if (bar) bar.style.transform = "scaleX(" + Math.min(1, (t - runStart) / RUN_MS).toFixed(3) + ")";
       raf = requestAnimationFrame(frame);
     }
     function resume() { if (!raf && visible && !document.hidden && el.isConnected) raf = requestAnimationFrame(frame); }
