@@ -251,11 +251,12 @@ body:not(.cc-in-funnel) .cc-app { padding: 0; min-height: 0; overflow: visible; 
 .cc-panel {
   position: relative; isolation: isolate; overflow: hidden;
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
-  aspect-ratio: 1.2 / 1; padding: clamp(24px, 3.2vw, 36px);
+  min-height: clamp(300px, 34vw, 400px); padding: clamp(24px, 3.2vw, 40px);
   border-radius: 18px; background: var(--hero-navy);
 }
 .cc-panel-img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; max-width: none; object-fit: cover; }
 .cc-panel--hero .cc-panel-img { object-position: 72% 60%; }
+.cc-panel--hero .cc-cta + .cc-tally { margin-top: clamp(16px, 1.8vw, 24px); }
 .cc-panel--car .cc-panel-img { object-position: 70% 62%; }
 /* Dark navy gradient behind the copy (strongest at the left). */
 .cc-panel--hero::before {
@@ -291,7 +292,7 @@ body:not(.cc-in-funnel) .cc-about { margin-top: 32px; }
   body:not(.cc-in-funnel) .cc-about { width: 95%; max-width: 1760px; padding-left: 0; padding-right: 0; }
 }
 @media (min-width: 1280px) {
-  .cc-panel { aspect-ratio: auto; height: clamp(360px, calc(23.75vw - 4px), 440px); }
+  .cc-panel { min-height: clamp(400px, 26vw, 470px); }
 }
 @media (max-width: 640px) {
   body:not(.cc-in-funnel) .cc-main { padding: 14px 0 36px; }
@@ -307,9 +308,53 @@ body:not(.cc-in-funnel) .cc-about { margin-top: 32px; }
   .cc-panel--hero .cc-hero-sub { margin: 8px 0 0; font-size: 16px; line-height: 1.4; }
   .cc-panel--hero .cc-cta { min-height: 46px; margin-top: 16px; padding: 0 22px; font-size: 16px; border-radius: 9px; }
   /* Damaged-car photo: a shorter strip on phones. */
-  .cc-panel--car { height: clamp(140px, 42vw, 180px); padding: 0; }
+  .cc-panel--car { min-height: 0; padding: 24px 20px; align-items: center; text-align: center; }
   .cc-panel--car .cc-panel-img { object-position: 78% 66%; }
+  .cc-panel--car::before { background: linear-gradient(180deg, rgba(10, 24, 44, 0.8) 0%, rgba(10, 24, 44, 0.55) 100%); }
   body:not(.cc-in-funnel) .cc-features { margin-top: 20px; }
   body:not(.cc-in-funnel) .cc-features li { font-size: 13px; }
   body:not(.cc-in-funnel) .cc-disclaimer { font-size: 13px; }
+}
+
+/* ---------- Claim Check V6 (Option B) ----------
+   Left: example tally in a translucent navy box under the button.
+   Right: "What to Expect" steps over the damaged-car photo. */
+.cc-panel--hero .cc-tally {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; max-width: 30em;
+  margin: 0; padding: 12px 18px; text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 12px;
+  background: rgba(10, 24, 44, 0.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.cc-panel--hero .cc-tally-main { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.cc-panel--hero .cc-tally-num { font-size: clamp(26px, 2.6vw, 34px); line-height: 1.1; }
+.cc-panel--hero .cc-tally-bar { width: 72px; height: 3px; margin: 0; }
+.cc-panel--hero .cc-tally-cap {
+  flex: 1 1 13em; margin: 0; padding-left: 18px; border-left: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 13px; line-height: 1.45; color: #dbe3ec;
+}
+.cc-panel--car { justify-content: flex-start; }
+.cc-panel--car::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(160deg, rgba(10, 24, 44, 0.82) 0%, rgba(10, 24, 44, 0.5) 38%, rgba(10, 24, 44, 0) 66%);
+}
+.cc-expect-h { margin: 0; font-size: clamp(26px, 2.9vw, 40px); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; color: var(--white); }
+.cc-expect { list-style: none; margin: clamp(14px, 1.6vw, 22px) 0 0; padding: 0; display: grid; gap: 12px; font-size: clamp(15px, 1.4vw, 19px); font-weight: 500; color: var(--white); text-shadow: 0 1px 10px rgba(8, 18, 38, 0.6); }
+.cc-expect li { display: flex; align-items: center; gap: 12px; text-align: left; }
+.cc-expect-n { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--coral); color: var(--white); font-size: 15px; font-weight: 700; text-shadow: none; }
+@media (max-width: 640px) {
+  .cc-panel--hero .cc-tally { justify-content: center; flex-wrap: nowrap; gap: 14px; padding: 12px 14px; margin-left: auto; margin-right: auto; }
+  .cc-panel--hero .cc-tally-main { align-items: center; }
+  .cc-panel--hero .cc-tally-num { font-size: 26px; }
+  .cc-panel--hero .cc-tally-num span { min-width: 5.6ch; }
+  .cc-panel--hero .cc-tally-bar { width: 60px; }
+  .cc-panel--hero .cc-tally-cap { flex: 1 1 auto; padding-left: 14px; font-size: 12.5px; }
+  .cc-panel--car { min-height: 300px; justify-content: flex-start; }
+  .cc-panel--car .cc-panel-img { object-position: 88% 100%; }
+  .cc-panel--car::before { background: linear-gradient(180deg, rgba(10, 24, 44, 0.86) 0%, rgba(10, 24, 44, 0.7) 45%, rgba(10, 24, 44, 0.1) 80%); }
+  .cc-expect-h { font-size: 26px; }
+  .cc-expect { margin-left: auto; margin-right: auto; font-size: 16px; }
+}
+@media (max-width: 340px) {
+  .cc-panel--hero .cc-tally { flex-wrap: wrap; }
+  .cc-panel--hero .cc-tally-cap { padding-left: 0; border-left: 0; text-align: center; }
 }
