@@ -89,7 +89,7 @@ function socialLinks() {
 }
 
 function header() {
-  const links = '<a href="/#stories">Stories</a><a href="/tools/repair-estimator">Repair Calculator</a><a href="/tools/claim-calculator">Free Case Evaluator</a><a href="/#resources">Resources</a><a href="/#about">About</a>';
+  const links = '<a href="/#stories">Stories</a><a href="/tools/repair-estimator">Repair Calculator</a><a href="/tools/claim-calculator">Claim Check</a><a href="/#resources">Resources</a><a href="/#about">About</a>';
   return `<header class="ui-nav">
   <div class="ui-wrap ui-nav-inner">
     ${wordmark()}
@@ -176,7 +176,7 @@ function footer() {
         <div>
           <h2>Resources</h2>
           <a href="/tools/repair-estimator">Repair Cost Calculator</a>
-          <a href="/tools/claim-calculator">Free Case Evaluator</a>
+          <a href="/tools/claim-calculator">Claim Check</a>
           <a href="/resources/legal">Legal Resources</a>
           <a href="/resources/auto-insurance">Auto Insurance</a>
           <a href="/privacy">Privacy Policy</a>
@@ -209,14 +209,13 @@ function ctaBlock() {
   </section>`;
 }
 
-// Free Case Evaluator promo card (homepage and story pages). Matches the
-// "Free Case Evaluator" offer in the organic social creatives.
+// Claim Check promo card (homepage and story pages).
 function evaluatorCta() {
   return `<section class="ui-eval" aria-labelledby="evalHead" data-placement="evaluator-cta">
-      <p class="ui-eval-eyebrow">Free Case Evaluator</p>
-      <h2 class="ui-eval-title" id="evalHead">Could You Be Entitled to Compensation?</h2>
-      <p class="ui-eval-sub">See if you qualify for legal assistance in minutes.</p>
-      <a class="ui-eval-btn" href="/tools/claim-calculator" data-track="hero_cta_click" data-track-value="case_evaluator">Start My Case Evaluator <span aria-hidden="true">&rarr;</span></a>
+      <p class="ui-eval-eyebrow">Car Accident Claim Check</p>
+      <h2 class="ui-eval-title" id="evalHead">Check Yo Claim</h2>
+      <p class="ui-eval-sub">Answer a few questions to explore legal options.</p>
+      <a class="ui-eval-btn" href="/tools/claim-calculator" data-track="hero_cta_click" data-track-value="case_evaluator">Check My Claim <span aria-hidden="true">&rarr;</span></a>
     </section>`;
 }
 
