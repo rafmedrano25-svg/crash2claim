@@ -64,7 +64,10 @@ function rejectReason(c, ctx) {
   // Commercial state allowlist (LEGAL_ALLOWED_STATES, read by
   // legal-route.js via _legal/eligibility.js). legal-route always
   // passes it: null = missing or invalid configuration = no live call.
-  if (!c.demo && Object.prototype.hasOwnProperty.call(ctx, "allowedStates")) {
+  // A campaign with openToAllStates skips it (a known state is still needed).
+  if (c.openToAllStates === true) {
+    if (!st) return "state_needed";
+  } else if (!c.demo && Object.prototype.hasOwnProperty.call(ctx, "allowedStates")) {
     if (!Array.isArray(ctx.allowedStates)) return "state_config";
     if (!st) return "state_needed";
     if (ctx.allowedStates.indexOf(st) === -1) return "state";

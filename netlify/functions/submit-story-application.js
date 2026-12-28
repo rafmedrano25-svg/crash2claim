@@ -574,13 +574,16 @@ async function verifyUsIp(ip, applicantIdForLogging) {
     // conclusive: a country was actually determined. Every other path
     // in this function returns without it (inconclusive), and the gate
     // lets inconclusive lookups through (see runUsVerification()).
-    return { passed: countryCode === "US", countryCode: countryCode, conclusive: true };
+    return { passed: isUsCountry(countryCode), countryCode: countryCode, conclusive: true };
   } catch (err) {
     var reason = err && err.name === "TimeoutError" ? "timed_out_after_" + IPINFO_REQUEST_TIMEOUT_MS + "ms" : (err && err.message) || "unknown_error";
     console.error("[submit-story-application] US verification: IPinfo request threw or returned an unparseable response. applicant_id=" + applicantIdForLogging + " reason=" + reason);
     return { passed: false, countryCode: "" };
   }
 }
+
+// IP lookups give Puerto Rico its own country code; it is a U.S. location.
+function isUsCountry(code) { return code === "US" || code === "PR"; }
 
 // Known non-dialable / placeholder patterns — rejected even when they
 // would otherwise pass the structural NANP checks in
@@ -806,7 +809,7 @@ async function runUsVerification(applicant, event, normalizedPhone, applicantIdF
 
   var ip = getClientIp(event);
   var ipResult = await verifyUsIp(ip, applicantIdForLogging);
-  if (ipResult.conclusive === true && ipResult.countryCode !== "US") {
+  if (ipResult.conclusive === true && !isUsCountry(ipResult.countryCode)) {
     console.log(
       "[submit-story-application] US verification FAILED: IP confirmed outside the U.S. — application not submitted downstream (no Sheets write, no HOT LEAD, no TrustedForm Retain). applicant_id=" + applicantIdForLogging +
       " ip_country=" + ipResult.countryCode
@@ -815,7 +818,7 @@ async function runUsVerification(applicant, event, normalizedPhone, applicantIdF
   }
 
   var privacyResult = await verifyNoPrivacyDetection(ip, applicantIdForLogging);
-  var usIpConfirmed = ipResult.conclusive === true && ipResult.countryCode === "US";
+  var usIpConfirmed = ipResult.conclusive === true && isUsCountry(ipResult.countryCode);
   if (!usIpConfirmed || !privacyResult.passed) {
     console.log(
       "[submit-story-application] US verification inconclusive — allowed, flagged for review. applicant_id=" + applicantIdForLogging +
@@ -1136,12 +1139,13 @@ function legalAnswers(applicant) {
   };
 }
 // Signed proof, for legal-route.js, that THIS saved application is a
-// hot lead in an advertiser-approved state ("" otherwise). Issued only
+// hot lead in a state that may be offered the call ("" otherwise;
+// _legal/eligibility.js canOffer). Issued only
 // after the row is written (or on a preview dry run, where nothing is
 // written anywhere). Carries no personal data: source, state code,
 // the applicant reference and an expiry.
 function legalTokenFor(applicant) {
-  if (elig.leadCategory(computeLegalCandidate(applicant), applicant.state) !== "hot_lead_approved_state") return "";
+  if (!computeLegalCandidate(applicant) || !elig.canOffer(applicant.state)) return "";
   return elig.issueToken({ source: "c2c_story_referral", state: applicant.state, ref: applicant.applicant_id });
 }
 
