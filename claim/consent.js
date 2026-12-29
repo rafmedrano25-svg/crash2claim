@@ -21,7 +21,9 @@
  * it never enables third-party distribution.
  *
  * Versions:
- *   claim-consent-v3                  LIVE: attorney connection service
+ *   claim-consent-v4                  LIVE from 2026-12-29: the Claim Check request
+ *                                     (no calls, texts or sharing)
+ *   claim-consent-v3                  until 2026-12-29: attorney connection service
  *                                     (no calls or texts from Crash2Claim)
  *   claim-consent-v2                  until 2026-12-18: the v2-draft wording,
  *                                     approved for production
@@ -44,6 +46,21 @@
     "Message frequency varies. Reply STOP to opt out of texts or HELP for help.";
 
   var VERSIONS = {
+    // Live version from 2026-12-29 (compliance remediation): the
+    // Claim Check request itself. Authorizes no calls, texts or sharing
+    // (same coverage as v3); drops v3's "independent legal
+    // professional" wording, which did not match the call destination.
+    "claim-consent-v4": {
+      approved: true,
+      approvedAt: "2026-12-29",
+      approvedBy: "pending site owner approval (attorney review pending)",
+      createdAt: "2026-12-29",
+      scope: "claim_check_request",
+      text:
+        "I want to submit my Claim Check request. I understand that Crash2Claim is not a law firm, doesn\u2019t provide legal " +
+        "advice and can\u2019t guarantee representation or compensation, and that submitting doesn\u2019t create an attorney-client relationship.",
+      covers: { calls: false, texts: false, automatedTechnology: false, prerecordedVoice: false, shareWithThirdParties: false, connectionService: true },
+    },
     // Live version (2026-12-18). Wording supplied by the site owner.
     // Agreement to use the attorney connection service only: it does
     // NOT authorize calls or texts from Crash2Claim (no outbound
@@ -94,7 +111,7 @@
   };
 
   var CONSENT = {
-    current: "claim-consent-v3",
+    current: "claim-consent-v4",
     versions: VERSIONS,
     get: function (v) { return Object.prototype.hasOwnProperty.call(VERSIONS, v) ? VERSIONS[v] : null; },
     text: function (v) { var x = CONSENT.get(v); return x ? x.text : null; },

@@ -117,6 +117,8 @@ const INBOUND_LINE = { tel: "+17542330080", display: "(754) 233-0080" };
 
 module.exports = {
   inboundLine: INBOUND_LINE,
+
+
   routingEnabled: true, // approved 2026-12-19 (site owner); needs LEGAL_ROUTING_ENABLED=true in Netlify too
   defaultFallback: "resources",
 
@@ -171,11 +173,16 @@ module.exports = {
       // law firm and does not provide legal advice, and calling does not
       // create an attorney-client relationship. I am not agreeing to
       // receive marketing calls or texts."
+      // lc-call-c2c-v2 (until 2026-12-29): "Calls connect you to our
+      // attorney connection line. Crash2Claim is not a law firm and does
+      // not provide legal advice. Calling does not establish an
+      // attorney-client relationship. Calling does not opt you into
+      // marketing calls or texts."
       consent: {
         required: true,
         captureAt: "selection",
-        version: "lc-call-c2c-v2",
-        text: "Calls connect you to our attorney connection line. Crash2Claim is not a law firm and does not provide legal advice. Calling does not establish an attorney-client relationship. Calling does not opt you into marketing calls or texts.",
+        version: "lc-call-c2c-v3",
+        text: "You\u2019ll be calling Crash2Claim\u2019s own phone line, answered by Crash2Claim staff. They are not attorneys and can\u2019t give legal advice. Crash2Claim is not a law firm and can\u2019t guarantee representation or compensation. Calling doesn\u2019t create an attorney-client relationship or sign you up for calls or texts.",
       },
       fallback: "resources",
       approvals: { advertiserApprovedTrafficModel: true, complianceReviewed: true },

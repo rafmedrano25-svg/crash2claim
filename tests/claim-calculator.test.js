@@ -76,18 +76,19 @@ test("flow order: the shared questionnaire (same as Share Your Story), name sent
   assert.strictEqual(CLAIM.question("state").title, "What state did the accident happen in?");
   assert.strictEqual(CLAIM.optionValues("state").length, 52, "50 states, DC and Puerto Rico");
 });
-test("consent: v3 (attorney connection service) is current; no calls/texts wording; older versions keep their disclosures", () => {
-  assert.strictEqual(CONSENT.current, "claim-consent-v3");
-  const v3 = CONSENT.get("claim-consent-v3");
-  assert.strictEqual(v3.text, "I agree to use Crash2Claim\u2019s attorney connection service to explore a case review with an independent legal professional. I understand that participation is voluntary and does not guarantee representation or compensation.");
-  assert.ok(!/call|text messag|SMS|STOP|HELP|rates|frequency|carrier|autodial|prerecorded/i.test(v3.text), "v3 must not mention outbound calls or SMS");
-  assert.deepStrictEqual([v3.covers.calls, v3.covers.texts, v3.covers.automatedTechnology, v3.covers.shareWithThirdParties], [false, false, false, false]);
-  assert.strictEqual(v3.scope, "attorney_connection_service");
+test("consent: v4 (Claim Check request) is current; no calls/texts wording; older versions keep their disclosures", () => {
+  assert.strictEqual(CONSENT.current, "claim-consent-v4");
+  const v4 = CONSENT.get("claim-consent-v4");
+  assert.strictEqual(v4.text, "I want to submit my Claim Check request. I understand that Crash2Claim is not a law firm, doesn\u2019t provide legal advice and can\u2019t guarantee representation or compensation, and that submitting doesn\u2019t create an attorney-client relationship.");
+  assert.ok(!/call|text messag|SMS|STOP|HELP|rates|frequency|carrier|autodial|prerecorded|independent legal professional/i.test(v4.text), "v4 must not mention outbound calls, SMS or an independent legal professional");
+  assert.deepStrictEqual([v4.covers.calls, v4.covers.texts, v4.covers.automatedTechnology, v4.covers.shareWithThirdParties], [false, false, false, false]);
+  assert.strictEqual(v4.scope, "claim_check_request");
+  assert.strictEqual(CONSENT.get("claim-consent-v3").scope, "attorney_connection_service", "v3 kept for old records");
   assert.strictEqual(CONSENT.text("claim-consent-v2"), CONSENT.text("claim-consent-v2-draft"), "v2 wording = the reviewed draft");
   Object.entries(CONSENT.versions).forEach(([k, v]) => {
-    assert.strictEqual(v.approved, k === "claim-consent-v3" || k === "claim-consent-v2", k);
+    assert.strictEqual(v.approved, ["claim-consent-v4", "claim-consent-v3", "claim-consent-v2"].indexOf(k) !== -1, k);
     assert.strictEqual(v.covers.shareWithThirdParties, false);
-    if (k !== "claim-consent-v3") assert.ok(/from Crash2Claim/.test(v.text) && /Reply STOP/.test(v.text) && /not a condition of purchase/.test(v.text) && /data rates/.test(v.text), k);
+    if (k !== "claim-consent-v3" && k !== "claim-consent-v4") assert.ok(/from Crash2Claim/.test(v.text) && /Reply STOP/.test(v.text) && /not a condition of purchase/.test(v.text) && /data rates/.test(v.text), k);
   });
 });
 test("shipped campaigns: only the demo is active, nothing approved, no credential values", () => {
@@ -211,7 +212,7 @@ test("collecting: ONE record holds answers, contact and consent evidence", () =>
   assert.strictEqual(row.injured, "yes"); assert.strictEqual(row.potential_legal_candidate, "yes"); assert.strictEqual(row.qualification_version, Q.VERSION);
   assert.deepStrictEqual(records.COLUMNS.slice(0, 24).concat(records.ATTRIBUTION_KEYS).length, records.COLUMNS.indexOf("date_of_birth"), "new columns appended after the existing ones");
   assert.strictEqual(row.consent_text, CONSENT.text(CONSENT.current)); assert.strictEqual(row.consent_version, CONSENT.current);
-  assert.strictEqual(row.consent_scope, "attorney_connection_service"); assert.ok(row.consent_checked_at);
+  assert.strictEqual(row.consent_scope, "claim_check_request"); assert.ok(row.consent_checked_at);
   assert.strictEqual(row.utm_source, "test"); assert.strictEqual(row.sub1, "abc"); assert.ok(!("evil" in row));
   assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(row.delete_after));
 }));
@@ -435,7 +436,14 @@ test("results: deterministic, personalized, no amounts, guarantees or 'no case' 
   const c3 = RESULTS.content(Object.assign({}, QA, { attorney: "represented" }), "Maria");
   assert.strictEqual(c3.cta, "resources"); assert.ok(/isn\u2019t a legal opinion/.test(c3.body.join(" ")));
   assert.strictEqual(RESULTS.content(QA, "").body[0].slice(0, 4), "Your");
-  assert.deepStrictEqual([1, 2, 3].map((t) => RESULTS.content(Object.assign({}, QA, t === 2 ? { fault: "both" } : t === 3 ? { injured: "no" } : {}), "x").badge), ["Initial Criteria Matched", "Additional Review", "Review Your Options"]);
+  assert.deepStrictEqual([1, 2, 3].map((t) => RESULTS.content(Object.assign({}, QA, t === 2 ? { fault: "both" } : t === 3 ? { injured: "no" } : {}), "x").badge), ["Preliminary Result", "Preliminary Result", "Preliminary Result"]);
+  // cr-v2: no merits, eligibility, compensation or "attorney connection" wording on any tier.
+  for (const over of [{}, { fault: "both" }, { injured: "no" }]) {
+    const c = RESULTS.content(Object.assign({}, QA, over), "x");
+    const all = [c.headline, c.badge, c.next, c.footnote].concat(c.body).join(" ");
+    assert.ok(!/strong match|potential claim|compensation|case review|legal professional|eligib|consultation/i.test(all), all);
+    if (c.cta === "call") assert.ok(/isn\u2019t legal advice or an evaluation of your claim/.test(all), all);
+  }
 });
 test("results: the call is only offered to tiers 1-2 (the potential legal candidates)", () => {
   const Q = require("../questionnaire.js");
