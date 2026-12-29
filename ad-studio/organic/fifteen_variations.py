@@ -350,16 +350,18 @@ if __name__ == "__main__":
 
 # ================================================================ Max | Claim Check Q&A (narrator questions)
 NARR_VOICE = "/tmp/claude-0/s/127242339395/scratchpad/piper/en_US-ljspeech-high.onnx"   # LJSpeech: public domain
+MALE_VOICE = "/tmp/claude-0/s/127242339395/scratchpad/piper/en_US-joe-medium.onnx"   # Joe: CC0
 QUESTIONS = ["Did you have any injuries?", "How severe were your injuries?", "What should you have done?"]
 
 
-def narrator_lines(ls=0.92):
+def narrator_lines(ls=0.92, voice=None, n=3):
     """Synthesize the three questions with Piper, trim silence, return 48 kHz mono arrays."""
     import subprocess
     out = []
-    for k, q in enumerate(QUESTIONS):
-        raw, wav = f"{F.WORK}/narr_q{k}_raw.wav", f"{F.WORK}/narr_q{k}.wav"
-        subprocess.run(["python3", "-m", "piper", "-m", NARR_VOICE, "-f", raw, "--length-scale", str(ls)],
+    tag = "" if voice is None else "_" + os.path.basename(voice).split("-")[1]
+    for k, q in enumerate(QUESTIONS[:n]):
+        raw, wav = f"{F.WORK}/narr{tag}_q{k}_raw.wav", f"{F.WORK}/narr{tag}_q{k}.wav"
+        subprocess.run(["python3", "-m", "piper", "-m", voice or NARR_VOICE, "-f", raw, "--length-scale", str(ls)],
                        input=q.encode(), check=True, capture_output=True)
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", raw, "-af",
                         "silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
@@ -373,16 +375,17 @@ def narrator_lines(ls=0.92):
     return out
 
 
-def max_qa_spec(tag="B", fast=False):
+def max_qa_spec(tag="B", fast=False, one_q=False):
     style, seed = MAX_TRACKS[tag]
-    qs = narrator_lines(0.86 if fast else 0.92)
+    qs = narrator_lines(0.86 if fast else 0.92, MALE_VOICE if one_q else None, 1 if one_q else 3)
     qd = [len(y) / SR for y in qs]
     beat = 60 / (124 if style == "drive" else 102)
     grid = beat / 4
     q = (lambda x: float(x)) if fast else (lambda x: float(np.ceil(x / grid - 1e-6) * grid))
     A = F.MAX["clips"]
     listen = [165.00, 166.30, 167.10]        # Max silently listening (pause in his interview, 164.8-168.8 s)
-    plan = [("L", 0), ("A", 0), ("L", 1), ("A", 1), ("A", 2), ("L", 2), ("A", 3)]
+    plan = ([("L", 0), ("A", 0), ("A", 1), ("A", 2), ("A", 3)] if one_q else
+            [("L", 0), ("A", 0), ("L", 1), ("A", 1), ("A", 2), ("L", 2), ("A", 3)])
     clips, narr, sections, t = [], [], [], 0.0
     for kind, k in plan:
         s0 = 0.0 if not clips else q(t + (0.0 if fast else 0.02))
@@ -396,12 +399,14 @@ def max_qa_spec(tag="B", fast=False):
             clips.append((s0, who, src, a, b, text, z, pw, pz))
             d = b - a
         t = s0 + d
+    if one_q:   # headline sections follow the answers: "Days later..." on the back line, the new line on the PT line
+        sections = [0.0, clips[2][0], clips[4][0]]
     end = round(t + 0.05, 2) if fast else float(np.ceil((t + 0.05) / beat) * beat)
     dur = round(end + (2.6 if fast else 2.9), 2)
     bed, _ = track(style, dur, seed)
     return dict(F.MAX, clips=clips, endcard=end, beat=beat, bed=bed, dur=dur, narr=narr, qs=qs,
                 sections=sections, first_answer=clips[1][0], fast=fast,
-                name=f"C2C_Max_Claim_Check_QA_{'Drive' if tag == 'A' else 'Bounce'}" + ("_v2" if fast else ""))
+                name=f"C2C_Max_Claim_Check_QA_{'Drive' if tag == 'A' else 'Bounce'}" + ("_v3_OneQuestion" if one_q else "_v2" if fast else ""))
 
 
 def max_qa_frame(sp, t):
@@ -469,6 +474,6 @@ def max_qa_audio(spec, clips, path):
 
 
 if __name__ == "__main__" and "maxqa" in sys.argv:
-    sp_ = max_qa_spec("B", fast="--fast" in sys.argv)
+    sp_ = max_qa_spec("B", fast="--fast" in sys.argv or "--oneq" in sys.argv, one_q="--oneq" in sys.argv)
     print("dur", sp_["dur"], "sections", [round(x, 2) for x in sp_["sections"]], "endcard", round(sp_["endcard"], 2))
     render(sp_, max_qa_frame, max_qa_audio, "--sheet" in sys.argv)
