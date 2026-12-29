@@ -33,8 +33,8 @@ PEOPLE = {
     "auriel": {"label": ("Auriel", "Slid on ice"), "cx": 962, "fy": 385,
                "vf": "hqdn3d=2:2:4:4,eq=contrast=1.08:saturation=1.04:brightness=0.02,unsharp=5:5:0.6"},
     "kylee": {"label": ("Kylee", "Hit on her scooter"), "cx": 1440, "fy": 420, "vf": "unsharp=5:5:0.4"},
-    "ann": {"label": ("Ann", "T-bone"), "cx": 640, "fy": 300, "vf": "unsharp=5:5:0.5"},
-    "richard": {"label": ("Richard", "Sideswiped"), "cx": 708, "fy": 300, "vf": "unsharp=5:5:0.5"},
+    "ann": {"label": ("Ann", "T-bone"), "cx": 960, "fy": 430, "vf": "unsharp=5:5:0.6"},
+    "richard": {"label": ("Richard", "Sideswiped"), "cx": 1061, "fy": 430, "vf": "unsharp=5:5:0.6"},
 }
 
 
