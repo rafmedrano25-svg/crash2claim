@@ -133,8 +133,12 @@ exports.handler = async function (event) {
   if (p.error) return p.error;
   const input = p.body;
 
-  // Bots: answer like a success; nothing is stored or sent.
-  if (input.company || !(Number(input.elapsedMs) >= MIN_FILL_MS)) return http.json(200, { status: "accepted", leadId: "" });
+  // Bots: answer like a success; nothing is stored or sent. Logged (the
+  // reason only), so a real lead dropped by mistake can be noticed.
+  if (input.company || !(Number(input.elapsedMs) >= MIN_FILL_MS)) {
+    log({ event: "inquiry", mode: "bot_not_stored", reason: input.company ? "hidden_field" : "too_fast", at: new Date().toISOString() });
+    return http.json(200, { status: "accepted", leadId: "" });
+  }
 
   const ip = http.clientIp(headers);
   if (limited(ip)) return http.json(429, { error: "rate_limited" });
