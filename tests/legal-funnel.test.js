@@ -218,16 +218,35 @@ test("application agreement: one short checkbox label with Terms and Privacy lin
 
 // ---------------- offer card + call page copy ----------------
 test("offer card and call page: the approved wording", () => {
-  assert.strictEqual(LF.offer.headline, "Would you like to explore legal resources?");
-  assert.strictEqual(LF.offer.body, "If you\u2019d like information about legal resources for your accident, you can call Crash2Claim\u2019s phone line. Our staff aren\u2019t attorneys and don\u2019t give legal advice.");
-  assert.strictEqual(LF.offer.primary, "Yes, Show Me How to Call");
+  assert.strictEqual(LF.offer.headline, "Would you like to speak with an attorney?");
+  assert.strictEqual(LF.offer.primary, "Yes, I\u2019d like to speak with an attorney");
   assert.strictEqual(LF.offer.secondary, "No Thanks");
-  assert.strictEqual(LF.offer.disclosure.story, "This is completely optional and separate from your application. Your interview, publication and any reward don\u2019t depend on whether you call, talk with or hire an attorney.");
+  assert.strictEqual(LF.offer.disclosure.story, "Legal assistance is optional and unrelated to interview selection, publication or rewards.");
   const call = read("legal-call.js");
   assert(/Talk With <span class="lc-hl">Crash2Claim<\/span>/.test(call));
-  // Never implies the caller reaches an attorney.
-  const consumer = call + read("claim/app.js") + read("claim/results.js") + JSON.stringify(LF.offer) + read("legal-options.html") + read("tools/claim-calculator.html");
-  assert(!/Connect with an Attorney|Speak With an Attorney|independent legal professional|attorney connection line|participating attorneys|Strong Match|Potential Claim/i.test(consumer.replace(/^\s*(\/\/|\*).*$/gm, "")), "no attorney-connection wording in consumer copy");
+  // Final call screen, shared by both funnels (site owner, 2026-12-29):
+  // the attorney wording is used there only, on Crash2Claim's own line
+  // only, always with who answers stated directly under the button.
+  const story = call.slice(call.indexOf("function callButton"), call.indexOf("function storyHtml"));
+  assert(story.includes('Connect With an <span class="lc-hl">Attorney</span>') && story.includes("Discuss your accident and explore your options with an independent legal professional."));
+  assert(/imageHtml\(c\) \+[\s\S]*ctaHeading\(\) \+\s*callButton\(c, [^\n]*\) \+\s*'<div class="ctc-disc" id="ctcDisc"><p>' \+ esc\(OWN_LINE\)/.test(story), "photo, TAP TO CALL, button, then who answers");
+  assert(call.includes('OWN_LINE = "Calls initially connect to Crash2Claim staff, not an attorney. Crash2Claim is not a law firm and does not provide legal advice. Calling does not establish an attorney-client relationship. Calling does not opt you into marketing calls or texts."'));
+  assert(call.includes('STORY_OPTIONAL = "Legal assistance is optional and unrelated to interview selection or reward eligibility."'));
+  assert(!/attorney connection line/i.test(call), "calls are answered by our staff");
+  assert(call.includes('\\uD83D\\uDC47</span> TAP TO CALL <span aria-hidden="true">\\uD83D\\uDC47'), "both pointing fingers");
+  assert(call.includes("if (opts.storyReferral && c.firstParty) return storyHtml("), "never for an advertiser campaign");
+  const claim = read("claim/app.js");
+  assert(claim.includes("if (cp && cp.firstParty) {") && claim.includes('CTC.callCard(cp, { id: "crDial", h: "h2", declineHref: "/" })'), "Claim Check: same card, no story line");
+  assert(!/interview|publication|reward/i.test(claim.replace(/^\s*(\/\/|\*).*$/gm, "")), "no story language on Claim Check");
+  // Claim Check form: the owner's two short disclosures, plus the exact
+  // acknowledgment that is recorded on submit.
+  assert(claim.includes("'We use your information to process your request. Injury and treatment answers are health information. ' +\n    'We do not sell your information, share it with law firms or use it for marketing calls or texts. ' +"));
+  assert(claim.includes('AFTER_SUBMIT = "After submitting, you can choose to call Crash2Claim for legal resources. Calls are answered by Crash2Claim staff, not attorneys. Nothing dials automatically."'));
+  // The words recorded for "Yes" are the words shown on the card.
+  assert(/id="loAck">' \+ esc\(ack\.text\)/.test(call));
+  // Everywhere else: never implies the caller reaches an attorney.
+  const consumer = call.replace(story, "") + read("claim/app.js") + read("claim/results.js") + JSON.stringify(LF.offer) + read("legal-options.html") + read("tools/claim-calculator.html");
+  assert(!/Connect with an Attorney|independent legal professional|attorney connection line|participating attorneys|Strong Match|Potential Claim/i.test(consumer.replace(/^\s*(\/\/|\*).*$/gm, "")), "no attorney-connection wording in consumer copy");
   assert(/href="tel:/.test(call), "the button dials");
   assert(!/location\.href\s*=\s*["']tel:|setTimeout\([^)]*tel:/.test(call), "never dials automatically");
   assert(LF.callImage && /Illustrative/.test(LF.callImage.caption), "stock image is labeled illustrative");
@@ -243,7 +262,7 @@ test("click-to-call block: one shared design for both funnels, no visible number
   const form = ev.slice(ev.indexOf('<form class="cc-form cr-form"'), ev.indexOf("function under18Screen"));
   inOrder(form, ["NOTICE", "CONSENT.text(CONSENT.current)", "ackHtml(cp)", "discHtml(cp, false)", 'type="submit"', "submitLabel()", "CTC.ctaFoot(c.footnote)"]);
   // Confirmation: destination disclosure, then TAP TO CALL, then the button.
-  const done = ev.slice(ev.indexOf("Your request has been received."), ev.indexOf('<form class="cc-form cr-form"'));
+  const done = ev.slice(ev.lastIndexOf("Your request has been received."), ev.indexOf('<form class="cc-form cr-form"'));
   inOrder(done, ["discHtml(cp, true)", "headHtml(cp)", 'id="crDial"', "CTC.ctaLabel(cp)"]);
   assert(/TAP TO CALL/.test(call) && /c && c\.firstParty \? "Call Crash2Claim" : "Call Now"/.test(call));
   assert(!/\.display\) \+|Calls go to|Tap to call /.test(call + ev), "the phone number is never rendered");
@@ -489,6 +508,12 @@ test("browser: preview hosts and the simulated campaign (never on crash2claim.co
   assert.strictEqual(c.demo, true, "demo: the call button never dials");
   assert.strictEqual(c.simulated, true);
   assert(/^\+1555555010\d$/.test(c.phone.tel), "fictional 555-01xx number");
+  // Mirrors the live line: no sample advertiser, hours or availability.
+  const line = CAMPAIGNS.campaigns.find((x) => x.id === "c2c-inbound-line");
+  assert(c.firstParty === true && !c.hoursLabel && !c.availableNow && !c.benefits.length && !/sample|law firm \(/i.test(JSON.stringify(c)));
+  assert.strictEqual(c.consent.text, line.consent.text);
+  assert.strictEqual(c.consent.version, line.consent.version);
+  assert(/!sample\) \{ result\.via = "server"/.test(read("legal-call.js")), "the server's sample advertiser is never shown");
   const lc = read("legal-call.js");
   assert(/var preview = LF\.isPreviewHost\(window\.location\.hostname\)/.test(lc));
   assert(/if \(preview && candidateOk && LF\.previewCampaign\)/.test(lc), "simulation only on preview hosts");
@@ -499,7 +524,7 @@ test("browser: preview hosts and the simulated campaign (never on crash2claim.co
 });
 test("offer card: phone icon on the Yes button; no dollar amounts", () => {
   const lc = read("legal-call.js");
-  assert(/class="lo-yes" id="loYes">' \+ PHONE_ICON/.test(lc));
+  assert(/class="lo-yes" id="loYes">' \+ PHONE_LINE/.test(lc));
   assert(!/\$\d/.test(JSON.stringify(LF.offer)));
 });
 

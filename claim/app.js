@@ -199,14 +199,14 @@
   // form only submits the request.
   function callLabel(cp) { return cp ? (cp.firstParty ? "Talk With Crash2Claim" : "Call About Legal Options") : "Submit Your Request"; }
   // Submitting never dials; the call button appears after submission.
-  function submitLabel() { return '<span class="ctc-txt">Submit My Request</span>'; }
+  function submitLabel() { return '<span>Submit My Request</span>'; }
   var NOT_YET = "Our phone line isn\u2019t available right now. You can still submit your request and read our legal resources.";
   var NOT_YET_DONE = "Our phone line isn\u2019t available right now. You can read our <a href=\"/resources/legal\">legal resources</a> anytime.";
   var NO_AREA = "Our phone line isn\u2019t available for your area right now. You can still submit your request and read our legal resources.";
   // Notice at collection (above the consent checkbox).
-  var NOTICE = 'We use your answers and contact details to show this result, keep a record of your request and prevent duplicates. ' +
-    'We don\u2019t sell your information or share it with law firms, and we don\u2019t use it for marketing calls or texts. Your injury and treatment answers are health information. ' +
-    '<a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> | <a href="/consumer-health-data" target="_blank" rel="noopener">Consumer Health Data Policy</a>';
+  var NOTICE = 'We use your information to process your request. Injury and treatment answers are health information. ' +
+    'We do not sell your information, share it with law firms or use it for marketing calls or texts. ' +
+    '<span class="cr-links"><a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> | <a href="/consumer-health-data" target="_blank" rel="noopener">Consumer Health Data Policy</a></span>';
   function tierContent() { return window.C2C_CLAIM_RESULTS.content(S.answers, S.answers.firstName); }
   function callAllowed() {
     var LF = window.C2C_LEGAL_FUNNEL;
@@ -247,14 +247,18 @@
   // available; otherwise the button only submits the request.
   var CTC = window.C2C_LEGAL_CALL;
   function headHtml(cp) { return cp ? CTC.ctaHeading() : ""; }
+  var AFTER_SUBMIT = "After submitting, you can choose to call Crash2Claim for legal resources. Calls are answered by Crash2Claim staff, not attorneys. Nothing dials automatically.";
   function discHtml(cp, after) {
     if (!cp) {
       var note = !callAllowed() ? (after ? NOT_YET_DONE : NOT_YET)
         : !S.route ? "Checking availability&hellip;" : (after ? NOT_YET_DONE : NO_AREA);
       return '<p class="cr-avail">' + (/[&<]/.test(note) ? note : esc(note)) + "</p>";
     }
-    return (after ? "" : '<p class="ctc-note">After you submit, you&rsquo;ll see a button to call Crash2Claim. Nothing dials automatically.</p>') + CTC.ctaDetails(cp, "We don\u2019t send your Claim Check answers or contact details to the advertiser.") +
-      (cp.demo ? '<p class="cc-preview cr-preview" id="crDemo">Preview only: this is a sample campaign. No call will be placed.</p>' : "");
+    return (after ? "" : '<p class="ctc-note">' + (cp.firstParty ? AFTER_SUBMIT : "Nothing dials automatically.") + "</p>") +
+      // On our own line this is, word for word, the call acknowledgment
+      // recorded on submit: don't shorten it here without a new consent version.
+      CTC.ctaDetails(cp, "We don\u2019t send your Claim Check answers or contact details to the advertiser.") +
+      (cp.demo ? '<p class="cc-preview cr-preview" id="crDemo">Preview only. No call will be placed.</p>' : "");
   }
 
   // Final page: results + (tiers 1-2) contact capture and the call.
@@ -273,16 +277,27 @@
     if (S.result) {
       // Submitted: confirmation on the same page (no new page).
       var r = S.result;
+      var previewNote = r.previewSample ? '<p class="cc-preview cr-preview">Preview sample (tier ' + c.tier + "): nothing was submitted.</p>"
+        : r.dryRun ? '<p class="cc-preview cr-preview">Preview only: nothing was stored or sent.</p>' : "";
+      var ref = r.leadId ? '<p class="cr-ref">Reference: <span class="cr-id">' + esc(r.leadId) + "</span></p>" : "";
+      if (cp && cp.firstParty) {
+        // Same call card as Share Your Story (legal-call.js callCard), on
+        // the same navy page (body.cc-call). The confirmation sits above
+        // it; the results card was on the screen just before this one.
+        return '<div class="cc-sent" id="crDone" data-tier="' + c.tier + '">' +
+          '<h1 class="cc-sent-h" id="qTitle" tabindex="-1">' + RICON.check + "<span>Your request has been received.</span></h1>" +
+          ref + "</div>" +
+          CTC.callCard(cp, { id: "crDial", h: "h2", declineHref: "/" }) +
+          (cp.demo ? '<p class="lc-ptag" id="crDemo">Preview only. No call will be placed.</p>'
+            : r.dryRun ? '<p class="lc-ptag">Preview only: nothing was stored or sent. This number really dials.</p>' : "");
+      }
       return html + '<div class="cr-done" id="crDone">' +
         '<h2 class="cr-sub">Your request has been received.</h2>' +
         discHtml(cp, true) +
         headHtml(cp) +
         (cp ? '<a class="cr-cta ctc-btn" id="crDial" href="tel:' + esc(CTC.number(cp).tel) + '" aria-describedby="ctcDisc">' + CTC.ctaLabel(cp) + "</a>" : "") +
         CTC.ctaFoot(c.footnote) +
-        (r.leadId ? '<p class="cr-ref">Reference: <span class="cr-id">' + esc(r.leadId) + "</span></p>" : "") +
-        (r.previewSample ? '<p class="cc-preview cr-preview">Preview sample (tier ' + c.tier + "): nothing was submitted.</p>"
-          : r.dryRun ? '<p class="cc-preview cr-preview">Preview only: nothing was stored or sent.</p>' : "") +
-        "</div></div>";
+        ref + previewNote + "</div></div>";
     }
     return html +
       '<h2 class="cr-sub" id="crSubH">' + callLabel(cp) + "</h2>" +
@@ -296,7 +311,7 @@
       '<p class="cc-formerr ctc-err" role="alert">' + esc(S.formError) + "</p>" +
       // Who the call goes to is shown ABOVE the button.
       '<div class="cr-disc" id="crDisc">' + discHtml(cp, false) + "</div>" +
-      '<button class="cr-cta ctc-btn" type="submit">' + (S.sending ? "<span>Sending&hellip;</span>" : submitLabel()) + "</button>" +
+      '<button class="cr-cta lcs-btn" type="submit">' + (S.sending ? "<span>Sending&hellip;</span>" : submitLabel()) + "</button>" +
       "</form>" +
       CTC.ctaFoot(c.footnote) +
       (isProduction ? "" : '<p class="cc-preview cr-preview">Preview only: nothing you enter here is stored or sent.</p>') +
@@ -329,6 +344,7 @@
       var cp = campaign();
       if (cp) legalEvent("legal_offer_displayed", { campaign_id: cp.id, demo: !!cp.demo });
       if (S.screen !== "results") return;
+      if (S.result && S.result.previewSample) { render(null, false); return; } // ?preview=results&submitted=1
       // Update only the parts that depend on the campaign (keeps typing).
       var ack = root.querySelector("#crAck"), disc = root.querySelector("#crDisc");
       if (ack) { ack.innerHTML = ackHtml(cp); bindAck(); }
@@ -391,6 +407,10 @@
     else html = under18Screen();
     // The About text is for the landing page only: minimal copy in the funnel.
     document.body.classList.toggle("cc-in-funnel", s !== "landing");
+    // The final call screen uses /legal-options' page styles (lc-page).
+    var cp = campaign(), callScreen = s === "results" && !!S.result && !!cp && !!cp.firstParty && tierContent().cta === "call";
+    document.body.classList.toggle("cc-call", callScreen);
+    document.body.classList.toggle("lc-page", callScreen);
     if (s === "landing") { root.innerHTML = html; startTally(); }
     else root.innerHTML = '<div class="cc-screen q-screen' + (s === "begin" ? " q-begin" : "") + '" data-screen="' + s + '">' + html + "</div>";
     var screen = root.firstElementChild;
@@ -549,7 +569,7 @@
         stepEvent("evaluator_submit_result", { result: d.status });
         // Same page: the form becomes the confirmation. The dialer
         // never opens by itself: with a live campaign the confirmation
-        // shows the "Call Crash2Claim" button, and only a tap on it dials.
+        // shows the call button, and only a tap on it dials.
         render(null, true);
         return;
       }

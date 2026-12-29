@@ -744,14 +744,14 @@
         '<p class="q-done-text">We&rsquo;re sorry, but Crash2Claim applications are currently available only to U.S.-based participants with a valid U.S. phone number.</p></div>');
     }
     return card(
-      '<div class="q-done"><div class="q-done-ic" aria-hidden="true">' + CHECK + "</div>" +
+      '<div class="q-done q-done--sent"><div class="q-done-ic" aria-hidden="true">' + CHECK + "</div>" +
       '<h1 class="q-title" id="qTitle" tabindex="-1">Application Submitted!</h1>' +
-      '<p class="q-done-text">Thank you for sharing your story with Crash2Claim. We&rsquo;ll be in touch with the next steps.</p>' +
-      '<p class="q-ref">Reference ID: ' + Q.esc(STATE.applicantId || "") + "</p>" +
+      '<p class="q-done-text">Thank you for sharing your story with Crash2Claim. We&rsquo;ll be in touch with the next steps.</p></div>' +
+      '<div id="legalOffer" hidden></div>' +
+      '<div class="q-done-after"><p class="q-ref">Reference ID: ' + Q.esc(STATE.applicantId || "") + "</p>" +
       (STATE.previewSample ? '<p class="q-notice">Preview sample: no application was submitted. Sample answers qualify for the optional legal resources card.</p>'
         : STATE.dryRun ? '<p class="q-notice">Preview only: this application was not saved, and no email or interview was started.</p>' : "") +
-      "</div>" +
-      '<div id="legalOffer" hidden></div>'
+      "</div>"
     );
   }
 

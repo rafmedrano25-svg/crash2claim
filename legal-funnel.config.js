@@ -36,12 +36,11 @@
     // application / estimate is complete. The disclosure varies by
     // funnel; everything else is identical.
     offer: {
-      headline: "Would you like to explore legal resources?",
-      body: "If you\u2019d like information about legal resources for your accident, you can call Crash2Claim\u2019s phone line. Our staff aren\u2019t attorneys and don\u2019t give legal advice.",
-      primary: "Yes, Show Me How to Call",
+      headline: "Would you like to speak with an attorney?",
+      primary: "Yes, I\u2019d like to speak with an attorney",
       secondary: "No Thanks",
       disclosure: {
-        story: "This is completely optional and separate from your application. Your interview, publication and any reward don\u2019t depend on whether you call, talk with or hire an attorney.",
+        story: "Legal assistance is optional and unrelated to interview selection, publication or rewards.",
         claim: "This is completely optional and does not change your estimate.",
       },
       declined: {
@@ -84,28 +83,32 @@
     return !CFG.isProductionHost(host) && /--crash2claim\.netlify\.app$|^localhost$|^127\.0\.0\.1$/i.test(host);
   };
 
-  // Preview-only simulated campaign. Used ONLY on a preview address,
-  // when the server does not return its own sample campaign, so the
-  // whole consumer experience can be reviewed. It is marked demo: the
-  // call button never dials, no lead or event goes to any advertiser,
-  // and nothing about it exists on crash2claim.com. The fictional
-  // 555-01xx number cannot connect to anyone.
+  // Preview-only campaign. Used ONLY on a preview address, when the
+  // server does not return the live line for the visitor (the direct
+  // ?preview= links have no application behind them), so the screens can
+  // be reviewed as they look on crash2claim.com. It mirrors Crash2Claim's
+  // own line (netlify/functions/_legal/campaigns.js, c2c-inbound-line):
+  // no advertiser, hours or availability. It is marked demo: the call
+  // button never dials. The fictional 555-01xx number cannot connect to
+  // anyone.
   CFG.previewCampaign = {
     id: "preview-simulated-campaign",
     type: "call",
     demo: true,
     simulated: true,
-    advertiser: { id: "preview-simulated", name: "Sample Participating Law Firm (Preview)", description: "a sample attorney advertiser used only on preview builds", privacyUrl: "" },
+    firstParty: true,
+    advertiser: { id: "crash2claim", name: "Crash2Claim", description: "", privacyUrl: "" },
     phone: { provider: "static", tel: "+15555550100", display: "(555) 555-0100", retreaverKey: "" },
-    hoursLabel: "Every day, 24 hours (sample preview hours)",
+    hoursLabel: "",
     image: null,
-    availableNow: true,
-    benefits: ["Free initial case review", "No obligation", "Speak directly with a legal professional"],
+    availableNow: false,
+    benefits: [],
     clickoutUrl: "",
     consent: {
       required: true,
-      version: "lc-call-v1",
-      text: "I understand that this call connects me with Sample Participating Law Firm (Preview), an independent advertiser that is not Crash2Claim, and that Crash2Claim may be paid for this call. Calling does not create an attorney-client relationship, and I am not agreeing to receive marketing calls or texts.",
+      captureAt: "selection",
+      version: "lc-call-c2c-v3",
+      text: "You\u2019ll be calling Crash2Claim\u2019s own phone line, answered by Crash2Claim staff. They are not attorneys and can\u2019t give legal advice. Crash2Claim is not a law firm and can\u2019t guarantee representation or compensation. Calling doesn\u2019t create an attorney-client relationship or sign you up for calls or texts.",
     },
   };
 
