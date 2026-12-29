@@ -10,8 +10,9 @@
  *   pageUrl, referrer, attribution: {...}, trustedformCertUrl,
  *   test, elapsedMs, company (honeypot)
  * }
- * Response: { status: "accepted" | "duplicate", leadId, dryRun }
- *           ("duplicate": same phone within 30 days; not stored again)
+ * Response: { status: "accepted", leadId, dryRun }
+ *           (every valid request is stored, repeat applicants included;
+ *           re-sending the same submissionId stores nothing new)
  *           503 { status: "collection_disabled" } on crash2claim.com
  *           while collection is off
  *
@@ -51,7 +52,6 @@ const http = require("./_claim/http.js");
 const Q = require("../../questionnaire.js");
 
 const MIN_FILL_MS = 5000; // elapsedMs counts from "Check My Claim"
-const DUPLICATE_DAYS = 30;
 const limited = http.limiter(5, 10 * 60 * 1000);
 const NAME_RE = /^[\p{L}][\p{L}' .-]{0,49}$/u;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -115,10 +115,6 @@ function leadIdFor(submissionId) {
   return "C2C-MVA-" + h.slice(0, 8).toUpperCase() + "-" + h.slice(8, 16).toUpperCase();
 }
 
-function fingerprint(phone) {
-  return crypto.createHash("sha256").update("inquiry:" + phone).digest("hex");
-}
-
 async function countsFor(store, campaigns) {
   const out = {};
   for (const c of campaigns) out[c.id] = await store.counts(c.id);
@@ -178,25 +174,17 @@ exports.handler = async function (event) {
     return http.json(200, res);
   }
 
-  // Duplicates: the same submission (retry or double click reaching
-  // another server instance) or the same phone within DUPLICATE_DAYS
-  // is not stored again. The sheet is checked so this holds across
-  // instances; if it can't be read, the in-memory check still applies.
-  let found = { leadId: false, recentPhone: false };
-  try { found = await (lookupImpl || records.lookup)(e, leadId, contact.phone, DUPLICATE_DAYS); }
+  // The same submission again (a retry or double tap that reached
+  // another server instance): the same answer, nothing new stored. A
+  // person who applied before has a new submissionId and is stored.
+  let saved = false;
+  try { saved = await (lookupImpl || records.lookup)(e, leadId); }
   catch (err) { log({ event: "lookup_failed", leadId, error: err && err.message }); }
-  if (found.leadId) {
+  if (saved) {
     const res = { status: "accepted", leadId, dryRun: false };
     await store.saveResult(submissionId, res);
     return http.json(200, res);
   }
-  if (found.recentPhone || await store.seenWithin(fingerprint(contact.phone), DUPLICATE_DAYS)) {
-    log({ event: "inquiry", leadId, mode: "duplicate_not_stored", test, at: now.toISOString() });
-    const res = { status: "duplicate", leadId, dryRun: false };
-    await store.saveResult(submissionId, res);
-    return http.json(200, res);
-  }
-  const duplicate = false;
   const attribution = cleanAttribution(input.attribution);
   const pageUrl = http.str(input.pageUrl, 500);
   const checkedAt = http.str(consent.checkedAt, 40);
@@ -228,7 +216,7 @@ exports.handler = async function (event) {
 
   const days = records.retentionDays(e);
   const row = {
-    received_at: now.toISOString(), lead_id: leadId, status: duplicate ? "duplicate" : "new", test_lead: test ? "TEST" : "LIVE",
+    received_at: now.toISOString(), lead_id: leadId, status: "new", test_lead: test ? "TEST" : "LIVE",
     first_name: contact.firstName, last_name: contact.lastName, phone: contact.phone, email: contact.email,
     accident_state: answers.state, accident_age: answers.accidentAge, fault: answers.fault, treatment: answers.treatment,
     represented: Q.representation(answers.attorney), accident_type: answers.accidentType,
@@ -258,10 +246,9 @@ exports.handler = async function (event) {
     log({ event: "record_failed", leadId, error: err && err.message });
     return http.json(502, { status: "error", leadId });
   }
-  await store.markSeen(fingerprint(contact.phone));
   log({ event: "inquiry", leadId, mode: "stored", status: row.status, eligible: row.eligible_campaign, distribution, test, at: now.toISOString() });
 
-  const res = { status: duplicate ? "duplicate" : "accepted", leadId, dryRun: false };
+  const res = { status: "accepted", leadId, dryRun: false };
   await store.saveResult(submissionId, res);
   return http.json(200, res);
 };

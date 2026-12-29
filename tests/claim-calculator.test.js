@@ -47,8 +47,8 @@ let fetchCalls = 0;
 submit._test.setFetch(async () => { fetchCalls++; throw new Error("network must not be used"); });
 let rows = [];
 submit._test.setAppend(async (env, row) => { rows.push(row); });
-// The sheet duplicate lookup reads the same fake rows.
-submit._test.setLookup(async (env, leadId, phone, days) => records.findIn(rows.map((r) => records.COLUMNS.map((c) => r[c])), leadId, phone, days));
+// The repeat-send lookup reads the same fake rows.
+submit._test.setLookup(async (env, leadId) => rows.some((r) => r.lead_id === leadId));
 
 // What production collection needs: the switch, the sheet and the
 // service account (the shipped consent version is approved), on
@@ -244,17 +244,18 @@ test("collecting: no IP address or browser data stored (privacy policy section 4
   assert.ok(!records.COLUMNS.some((c) => /ip$|user_agent/.test(c)));
   assert.ok(!JSON.stringify(rows[0]).includes("198.51.100."));
 }));
-test("collecting: idempotent (same submissionId = same answer, one record) and duplicates flagged", () => collecting(async () => {
+test("collecting: idempotent (same submissionId = same answer, one record); the same phone again is a new record", () => collecting(async () => {
   rows = [];
   const b = body();
   const a = parse(await submit.handler(ev(b)));
   assert.deepStrictEqual(parse(await submit.handler(ev(b))), a);
   assert.strictEqual(rows.length, 1);
   const b2 = body(); b2.contact.phone = b.contact.phone;
-  assert.strictEqual(parse(await submit.handler(ev(b2))).status, "duplicate");
-  assert.strictEqual(rows.length, 1, "a duplicate is not stored again");
+  const a2 = parse(await submit.handler(ev(b2)));
+  assert.strictEqual(a2.status, "accepted"); assert.notStrictEqual(a2.leadId, a.leadId);
+  assert.strictEqual(rows.length, 2, "a repeat applicant is stored again");
 }));
-test("collecting: duplicates are caught across server instances (sheet lookup)", () => collecting(async () => {
+test("collecting: a repeat send is recognised across server instances (sheet lookup); a repeat applicant is stored", () => collecting(async () => {
   rows = [];
   const storeMod = require("../netlify/functions/_claim/store.js");
   const b = body();
@@ -263,10 +264,9 @@ test("collecting: duplicates are caught across server instances (sheet lookup)",
   assert.deepStrictEqual(parse(await submit.handler(ev(b))), a, "same submission: same answer");
   storeMod.setStore(storeMod.memoryStore());
   const b2 = body(); b2.contact.phone = b.contact.phone;
-  assert.strictEqual(parse(await submit.handler(ev(b2))).status, "duplicate");
   assert.strictEqual(rows.length, 1);
-  const old = records.findIn([["2026-01-01T00:00:00Z", "X", "", "", "", "", b.contact.phone.replace(/\D/g, "")]], "Y", b.contact.phone.replace(/\D/g, ""), 30, Date.parse("2026-03-01"));
-  assert.strictEqual(old.recentPhone, false, "older than 30 days is not a duplicate");
+  assert.strictEqual(parse(await submit.handler(ev(b2))).status, "accepted");
+  assert.strictEqual(rows.length, 2);
 }));
 test("collecting: every state is accepted; commercial eligibility recorded per LEGAL_ALLOWED_STATES", () => collecting(async () => {
   const keep = process.env.LEGAL_ALLOWED_STATES;
@@ -278,8 +278,8 @@ test("collecting: every state is accepted; commercial eligibility recorded per L
         rows = [];
         const b = body({ answers: Object.assign({}, ANSWERS, { state: st, attorney: hot ? "looking" : "represented" }) });
         const d = parse(await submit.handler(ev(b)));
-        assert(d.status === "accepted" || d.status === "duplicate", st);
-        if (rows.length) {
+        assert.strictEqual(d.status, "accepted", st);
+        {
           const want = !hot ? "not_hot_lead" : ["AK","AZ","CO","CT","MA","ND","NV","RI","UT","WA"].includes(st) ? "hot_lead_approved_state" : "hot_lead_outside_approved_states";
           assert.strictEqual(rows[0].commercial_eligibility, want, st + " " + hot);
         }

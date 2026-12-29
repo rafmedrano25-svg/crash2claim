@@ -27,7 +27,7 @@ Crash2Claim** about their inquiry and available attorney connection options.
 | `netlify/functions/_claim/campaigns.js` | server | **Advertiser campaigns: the file to edit** |
 | `netlify/functions/_claim/engine.js` | server | Qualification engine (pure functions) |
 | `netlify/functions/_claim/delivery.js` | server | Delivery gates, field mapping, HTTP POST / webhook adapters |
-| `netlify/functions/_claim/store.js` | server | Idempotency, duplicates, caps, delivery log |
+| `netlify/functions/_claim/store.js` | server | Idempotency, caps, delivery log |
 | `netlify/functions/_claim/records.js` | server | First-party inquiry records in a private Google Sheet |
 | `tests/claim-calculator.test.js` | CI | 23 tests (run by `.github/workflows/tests.yml`) |
 
@@ -84,7 +84,7 @@ earlier answers. Going Back after submitting starts a fresh calculator.
    Tapping the button validates phone, email, consent (and the
    acknowledgment), submits to `claim-submit` (server-side validation, rate
    limit, honeypot, consent record), then replaces the form on the same page
-   with "Your request has been received." (or the duplicate notice) and the
+   with "Your request has been received." and the
    reference ID. Only after the inquiry and consent are recorded, and only if
    `legal-route` returned an active, approved campaign, does it fire
    `legal_call_initiated` and open the dialer (`tel:`), leaving a Connect
@@ -270,8 +270,8 @@ The browser sends `claim-submit` this (also synthetic):
 Responses:
 * `{ "status": "accepted", "leadId": "C2C-MVA-…", "dryRun": false }` when stored
   on crash2claim.com; `"dryRun": true` on deploy previews (nothing stored).
-* `"duplicate"` when the same phone was received within 30 days (not stored
-  again). Re-sending the same form (double click, retry) returns the first
+* Repeat applicants (same phone or email) are accepted and stored as new
+  rows. Re-sending the same form (double click, retry) returns the first
   answer and stores nothing new.
 * `503 { "status": "collection_disabled" }` on crash2claim.com while collection is
   off. The page says requests can't be accepted yet, so nobody is told a
@@ -372,24 +372,23 @@ That's a new screen element, to be designed when an advertiser is signed.
 * Idempotency: the page makes one `submissionId` per questionnaire. The lead ID
   is derived from it, so retries and double taps return the same answer and
   write one record.
-* Duplicates: before writing, the server reads the sheet's first columns. A
-  submission whose lead ID is already there gets the same answer again, and
-  the same phone within 30 days is **not stored again** (the person is told
-  it was already received). This works across server instances. If the sheet
-  can't be read, the in-memory check (a SHA-256 fingerprint, not the number)
-  still applies.
+* Repeat sends: before writing, the server reads the sheet's `lead_id`
+  column. A submission whose lead ID is already there gets the same answer
+  again. This works across server instances. Phone numbers and emails are
+  never compared: a person can apply as often as they like, and each
+  application is a new row with its own lead ID.
 * Logs (`[claim-submit] {...}`) hold lead ID, campaign, mode, status and gate
   reasons only, never names, phone numbers, emails or answers. This is enforced
   by a test.
 * Nothing personal is stored until the collection gates pass. Memory state
-  expires: results after 24h, fingerprints after 180 days.
+  expires: results after 24h.
 * Retention: each lead row gets `delete_after` (`CLAIM_RETENTION_DAYS`, default
   730, **pending legal sign-off**).
 * No AI APIs, no new dependencies, no new paid services. Netlify Functions and
   the existing Google service account only.
 
-**Campaign caps and the in-memory checks are per function instance**; duplicate
-prevention for stored inquiries also uses the sheet (above). Distribution gate 5
+**Campaign caps and the in-memory checks are per function instance**; the
+repeat-send check for stored inquiries also uses the sheet (above). Distribution gate 5
 requires a persistent store. The
 recommended store is Netlify Blobs, included with Netlify (needs approval and
 the `@netlify/blobs` package). Implement the interface at the top of `store.js`
@@ -407,7 +406,7 @@ Events (`window.C2C_TRACK` → `window.dataLayer`):
 | `claim_contact_form_view` | – |
 | `claim_lead_submitted` | – |
 | `claim_lead_accepted` | – |
-| `claim_lead_rejected` | `reason`: `duplicate`, `collection_disabled`, `validation`, `rate_limited`, `error` |
+| `claim_lead_rejected` | `reason`: `collection_disabled`, `validation`, `rate_limited`, `error` |
 
 No names (the first name in the headline included), phone numbers, emails,
 state, fault, treatment or other answers are ever sent (checked in the browser walkthrough).
@@ -521,7 +520,7 @@ questionnaire) `date_of_birth`, `claim_status`, `accident_circumstance`,
 * collection gates, contact and consent validation, honeypot and timing, origin
   checks and rate limits
 * with collection switched on in-test: one record holding answers, contact and
-  consent evidence; nothing distributed; idempotency, duplicates (also
+  consent evidence; nothing distributed; repeat sends (also
   across server instances via the sheet) and retry after a storage failure
 * no personal data in logs, every distribution gate, field mapping, the
   adapters and webhook HMAC

@@ -237,14 +237,10 @@ function isPreviewDryRun(event, applicant) {
   return !production && !!(applicant && applicant.preview_dry_run === true);
 }
 
-// Duplicate detection: the same normalized phone number received within
-// DUPLICATE_DAYS (the same rule as Claim Check, claim-submit.js).
-// Nothing else (email, name, date of birth, IP address, browser) makes
-// an application a duplicate. Columns are resolved by COLUMNS index
-// rather than hard-coded letters, so if a column is ever
-// inserted/removed above, the check keeps reading the right ones.
-const DUPLICATE_DAYS = 30;
-const DUPLICATE_CHECK_COLUMNS = ["phone", "applicant_id", "server_received_at", "application_date"];
+// Read back to recognise a repeat send of the SAME submission (see
+// wasAlreadySaved). Resolved by COLUMNS index rather than hard-coded
+// letters, so inserting or removing a column can't misalign them.
+const SAVED_CHECK_COLUMNS = ["phone", "applicant_id"];
 
 exports.handler = async function (event) {
   if (event.httpMethod !== "POST") {
@@ -289,7 +285,7 @@ exports.handler = async function (event) {
 
   if (isPreviewDryRun(event, applicant)) {
     console.log("[submit-story-application] Preview dry run: nothing verified or written. applicant_id=" + applicantIdForLogging);
-    return jsonResponse(200, { ok: true, duplicate: false, dryRun: true, applicant_id: applicantIdForLogging, legal_token: legalTokenFor(applicant) });
+    return jsonResponse(200, { ok: true, dryRun: true, applicant_id: applicantIdForLogging, legal_token: legalTokenFor(applicant) });
   }
 
   // -----------------------------------------------------------------
@@ -334,7 +330,6 @@ exports.handler = async function (event) {
   if (!verification.passed) {
     return jsonResponse(200, {
       ok: true,
-      duplicate: false,
       usVerificationFailed: true,
       applicant_id: applicantIdForLogging,
     });
@@ -387,30 +382,21 @@ exports.handler = async function (event) {
     var accessToken = await getGoogleAccessToken(email, privateKey);
     var sheetTabName = await getFirstSheetTitle(sheetId, accessToken);
 
-    // Duplicate check: same phone as a row received within
-    // DUPLICATE_DAYS. Fails OPEN — if the check itself errors
-    // (permissions, transient API issue, etc.) we log it and fall
-    // through to a normal append rather than blocking a legitimate
-    // applicant. An error is never reported as a duplicate.
-    var isDuplicate = false;
+    // Every application is saved, whether or not the person applied
+    // before. The one exception is a repeat send of a submission that
+    // WAS saved (double tap, or its response was lost, so the page
+    // sent the same applicant_id again): nothing new is written and the
+    // page gets the answer it would have had the first time. If this
+    // check itself fails, the application is saved anyway.
+    var alreadySaved = false;
     try {
-      isDuplicate = await checkForDuplicate(sheetId, sheetTabName, accessToken, normalizedPhone, applicant.applicant_id);
-    } catch (dupErr) {
-      console.error("[submit-story-application] Duplicate check failed, proceeding as non-duplicate. applicant_id=" + applicantIdForLogging + " reason=" + (dupErr && dupErr.message));
+      alreadySaved = await wasAlreadySaved(sheetId, sheetTabName, accessToken, normalizedPhone, applicant.applicant_id);
+    } catch (checkErr) {
+      console.error("[submit-story-application] Saved-submission check failed, saving as new. applicant_id=" + applicantIdForLogging + " reason=" + (checkErr && checkErr.message));
     }
-
-    // A retry of a submission that WAS saved (its response was lost, so
-    // the page kept the same applicant_id and asked again): it is the
-    // same application, not a second one. Nothing new is written; the
-    // page gets the same success it would have had the first time.
-    if (isDuplicate === "same_submission") {
+    if (alreadySaved) {
       console.log("[submit-story-application] Retry of an already-saved submission, no row written. applicant_id=" + applicantIdForLogging);
-      return jsonResponse(200, { ok: true, duplicate: false, alreadySaved: true, applicant_id: applicantIdForLogging, legal_token: legalTokenFor(applicant) });
-    }
-
-    if (isDuplicate) {
-      console.log("[submit-story-application] Duplicate detected, no row written. matched_field=phone window_days=" + DUPLICATE_DAYS + " applicant_id=" + applicantIdForLogging);
-      return jsonResponse(200, { ok: true, duplicate: true, applicant_id: applicantIdForLogging });
+      return jsonResponse(200, { ok: true, alreadySaved: true, applicant_id: applicantIdForLogging, legal_token: legalTokenFor(applicant) });
     }
 
     // Header row: fill in ONLY blank header cells (columns added at the
@@ -441,7 +427,7 @@ exports.handler = async function (event) {
       await retainTrustedFormCertificate(applicant.trustedform_cert_url, applicant, applicantIdForLogging);
     }
 
-    return jsonResponse(200, { ok: true, duplicate: false, applicant_id: applicantIdForLogging, legal_token: legalTokenFor(applicant) });
+    return jsonResponse(200, { ok: true, applicant_id: applicantIdForLogging, legal_token: legalTokenFor(applicant) });
   } catch (err) {
     console.error("[submit-story-application] Delivery failed. applicant_id=" + applicantIdForLogging + " reason=" + (err && err.message));
     return jsonResponse(502, { ok: false, error: "sheet_write_failed", applicant_id: applicantIdForLogging });
@@ -849,75 +835,32 @@ function columnIndexToLetter(index) {
   return letter;
 }
 
-// Reads the phone, applicant ID and received-date columns (row 2
-// onward, skipping the header) in one batchGet and looks for the
-// incoming normalized phone. Returns
-//   "same_submission"  a row has this phone AND this request's own
-//                      applicant_id: a retry of a saved submission
-//   true               another application has this phone and was
-//                      received within DUPLICATE_DAYS
-//   false              no match, or only older ones
-// A matching row with no readable date is not counted as a duplicate:
-// an extra row can be cleaned up, a lost applicant can't.
-async function checkForDuplicate(sheetId, sheetTabName, accessToken, normalizedPhone, applicantId, now) {
-  if (!normalizedPhone) return false;
+// Whether a row already holds this exact submission: the same
+// applicant_id (made once per application by the page) with the same
+// phone. A new application has a new applicant_id, so a person who
+// applied before is never matched.
+async function wasAlreadySaved(sheetId, sheetTabName, accessToken, normalizedPhone, applicantId) {
+  if (!applicantId) return false;
 
-  // Raw values: a date cell arrives as its serial number whatever the
-  // column's display format is.
   var url =
     "https://sheets.googleapis.com/v4/spreadsheets/" +
     sheetId +
-    "/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER" +
-    DUPLICATE_CHECK_COLUMNS.map(function (key) {
+    "/values:batchGet?valueRenderOption=UNFORMATTED_VALUE" +
+    SAVED_CHECK_COLUMNS.map(function (key) {
       var letter = columnIndexToLetter(COLUMNS.indexOf(key));
       return "&ranges=" + encodeURIComponent(sheetTabName + "!" + letter + "2:" + letter);
     }).join("");
 
   var res = await fetch(url, { headers: { Authorization: "Bearer " + accessToken } });
   if (!res.ok) {
-    throw new Error("duplicate_check_read_failed_" + res.status);
+    throw new Error("saved_check_read_failed_" + res.status);
   }
   var data = await res.json();
   var valueRanges = (data && data.valueRanges) || [];
   var phones = flattenColumn(valueRanges[0]);
-  var ids = flattenColumn(valueRanges[1]);
-  var received = flattenColumn(valueRanges[2]);
-  var applied = flattenColumn(valueRanges[3]);
-
-  var since = (now || Date.now()) - DUPLICATE_DAYS * 86400000;
-  var recent = false;
-  for (var i = 0; i < phones.length; i++) {
-    if (normalizePhone(phones[i]) !== normalizedPhone) continue;
-    if (applicantId && String(ids[i] || "") === String(applicantId)) return "same_submission";
-    // server_received_at is the server's own clock; application_date
-    // (the browser's) is only for old rows without it.
-    var at = sheetTimeMs(received[i]);
-    if (isNaN(at)) at = sheetTimeMs(applied[i]);
-    if (at >= since) recent = true;
-  }
-  return recent;
-}
-
-// A date cell as epoch milliseconds, or NaN. Handles the serial number
-// Sheets stores for "MM/DD/YYYY h:mm AM/PM" (formatEasternTimestamp),
-// the same text if the cell was kept as text, and ISO 8601.
-function sheetTimeMs(value) {
-  if (typeof value === "number") return value > 0 ? easternWallToMs((value - 25569) * 86400000) : NaN;
-  var text = String(value || "").trim();
-  var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4}),? (\d{1,2}):(\d{2})(?::\d{2})? ?([AP])M$/i.exec(text);
-  if (m) return easternWallToMs(Date.UTC(+m[3], +m[1] - 1, +m[2], (+m[4] % 12) + (/p/i.test(m[6]) ? 12 : 0), +m[5]));
-  return /^\d{4}-\d{2}-\d{2}T/.test(text) ? Date.parse(text) : NaN;
-}
-
-// Eastern wall-clock time (given as if it were UTC) to epoch ms.
-function easternWallToMs(wall) {
-  var p = {};
-  new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York", hourCycle: "h23",
-    year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric",
-  }).formatToParts(new Date(wall)).forEach(function (x) { p[x.type] = +x.value; });
-  var shown = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
-  return wall + (Math.floor(wall / 1000) * 1000 - shown);
+  return flattenColumn(valueRanges[1]).some(function (id, i) {
+    return String(id) === String(applicantId) && normalizePhone(phones[i]) === normalizedPhone;
+  });
 }
 
 function flattenColumn(valueRange) {
@@ -1350,12 +1293,10 @@ function jsonResponse(statusCode, bodyObj) {
 // Test-only export surface (mirrors the pattern used in config-apply.js
 // and apply-payload.js). Netlify only ever calls exports.handler at
 // runtime — these extra exports just let the pure normalization /
-// duplicate-matching logic be unit-tested directly.
+// row-building logic be unit-tested directly.
 if (typeof module !== "undefined" && module.exports) {
   module.exports.normalizePhone = normalizePhone;
   module.exports.columnIndexToLetter = columnIndexToLetter;
-  module.exports.checkForDuplicate = checkForDuplicate;
-  module.exports.sheetTimeMs = sheetTimeMs;
   module.exports.sheetText = sheetText;
   module.exports.runUsVerification = runUsVerification;
   module.exports.validateUsPhoneStructure = validateUsPhoneStructure;

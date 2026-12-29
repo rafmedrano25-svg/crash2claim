@@ -1,5 +1,5 @@
 /* An in-memory stand-in for the Google Sheets API (and the token, IPinfo
- * and proxycheck services), used by the duplicate-detection tests. No
+ * and proxycheck services), used by the repeat-applications tests. No
  * network. It copies the two Sheets behaviours that matter here: with
  * USER_ENTERED, dates become serial numbers, long digit runs become
  * numbers with 15 significant digits, and a leading apostrophe means

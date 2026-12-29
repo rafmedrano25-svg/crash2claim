@@ -83,7 +83,7 @@ Older, unused code:
 | Requirement | Event | Status |
 |---|---|---|
 | Application starts | `application_start` (first click on **Start Your Application**) | ⏸ dataLayer only (GTM is off on `/apply`) |
-| Successful submissions | `application_submit_success`: only when the server accepted a **new** application. Not counted for a duplicate, a failed U.S. verification, test mode (`?test=1`), or a failed send | ⏸ dataLayer only |
+| Successful submissions | `application_submit_success`: only when the server accepted the application. Not counted for a failed U.S. verification, test mode (`?test=1`), or a failed send | ⏸ dataLayer only |
 | Interest from other pages | `share_story_click` (every link to `/apply`, with `placement`) | ✅ |
 
 No answer, name, contact detail, reference ID or step content is ever attached to these events.

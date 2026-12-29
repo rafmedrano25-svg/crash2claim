@@ -1,5 +1,5 @@
 /**
- * Claim Calculator: lead state (idempotency, duplicates, caps, logs)
+ * Claim Calculator: lead state (idempotency, caps, logs)
  * -----------------------------------------------------------------
  * The default store keeps everything in the function's memory: fine
  * for deploy previews and tests, but NOT persistent (Netlify can run
@@ -13,15 +13,12 @@
  *   persistent                     boolean
  *   getResult(submissionId)        cached final response or null
  *   saveResult(submissionId, res)
- *   seenWithin(fingerprint, days)  true if seen within `days`
- *   markSeen(fingerprint)
  *   counts(campaignId)             { day, month } accepted leads
  *   countAccepted(campaignId)
  *   log(entry)                     delivery log (no personal data)
  *
- * Fingerprints are SHA-256 hashes; phone numbers are never kept here.
- * Memory entries expire (results after 24 hours, fingerprints after
- * 180 days, logs keep the last 500 entries).
+ * Phone numbers are never kept here. Memory entries expire (results
+ * after 24 hours, logs keep the last 500 entries).
  * -----------------------------------------------------------------
  */
 "use strict";
@@ -31,7 +28,6 @@ const DAY = 86400000;
 function memoryStore(now) {
   now = now || Date.now;
   const results = new Map();
-  const seen = new Map();
   const accepted = new Map();
   const logs = [];
   const dayKey = (t) => new Date(t).toISOString().slice(0, 10);
@@ -40,15 +36,12 @@ function memoryStore(now) {
   function prune() {
     const t = now();
     for (const [k, v] of results) if (t - v.at > DAY) results.delete(k);
-    for (const [k, v] of seen) if (t - v > 180 * DAY) seen.delete(k);
   }
 
   return {
     persistent: false,
     getResult(id) { prune(); const r = results.get(id); return r ? r.res : null; },
     saveResult(id, res) { results.set(id, { at: now(), res }); },
-    seenWithin(fp, days) { const t = seen.get(fp); return t != null && now() - t < (days || 30) * DAY; },
-    markSeen(fp) { seen.set(fp, now()); },
     counts(id) {
       const a = accepted.get(id) || {};
       const t = now();
