@@ -243,7 +243,7 @@ test("click-to-call block: one shared design for both funnels, no visible number
   const form = ev.slice(ev.indexOf('<form class="cc-form cr-form"'), ev.indexOf("function under18Screen"));
   inOrder(form, ["NOTICE", "CONSENT.text(CONSENT.current)", "ackHtml(cp)", "discHtml(cp, false)", 'type="submit"', "submitLabel()", "CTC.ctaFoot(c.footnote)"]);
   // Confirmation: destination disclosure, then TAP TO CALL, then the button.
-  const done = ev.slice(ev.indexOf("Thanks, your request is complete."), ev.indexOf('<form class="cc-form cr-form"'));
+  const done = ev.slice(ev.indexOf("Your request has been received."), ev.indexOf('<form class="cc-form cr-form"'));
   inOrder(done, ["discHtml(cp, true)", "headHtml(cp)", 'id="crDial"', "CTC.ctaLabel(cp)"]);
   assert(/TAP TO CALL/.test(call) && /c && c\.firstParty \? "Call Crash2Claim" : "Call Now"/.test(call));
   assert(!/\.display\) \+|Calls go to|Tap to call /.test(call + ev), "the phone number is never rendered");
@@ -583,7 +583,7 @@ test("submit-story-application: invalid phone -> 400 invalid_phone; non-U.S. -> 
 
 // ---------------------------------------------------------------
 // 2026-12-19 close-out: all-state editorial eligibility and no false
-// confirmations (storage failure, retry, duplicates)
+// confirmations (storage failure, retry)
 // ---------------------------------------------------------------
 const APPLY_SRC = fs.readFileSync(path.join(__dirname, "..", "apply-app.js"), "utf8");
 test("story: no editorial state restriction (all 50 states + DC); New York accepted", () => {
@@ -609,14 +609,14 @@ test("story page: a failed save never shows the confirmation; answers kept; same
   assert(i > 0 && i < APPLY_SRC.indexOf("STATE.hasSubmitted = true;", APPLY_SRC.indexOf("sendPromise")), "error check comes before the confirmation");
   assert(/if \(!result\.ok\) \{[\s\S]{0,300}submitFailed\([\s\S]{0,200}return;/.test(APPLY_SRC));
   assert(/if \(!STATE\.applicantId\) STATE\.applicantId = generateApplicantId\(\);/.test(APPLY_SRC));
-  assert(/var accepted = result\.ok && !STATE\.isDuplicate && !STATE\.usVerificationFailed;/.test(APPLY_SRC));
+  assert(/var accepted = result\.ok && !STATE\.usVerificationFailed;/.test(APPLY_SRC));
   assert(/if \(accepted\) maybeShowOffer\(\);/.test(APPLY_SRC), "offer only after an accepted, saved application");
 });
 test("story payload: ok only for a 2xx answer with ok:true (5xx, bad body, network error -> not saved)", async () => {
   const saved = global.fetch;
   const mk = (status, body, bad) => async () => ({ ok: status >= 200 && status < 300, status, json: async () => { if (bad) throw new Error("x"); return body; } });
   try {
-    global.fetch = mk(200, { ok: true, duplicate: false }); assert.strictEqual((await payload.sendApplicationPayload({})).ok, true);
+    global.fetch = mk(200, { ok: true }); assert.strictEqual((await payload.sendApplicationPayload({})).ok, true);
     global.fetch = mk(502, { ok: false, error: "sheet_write_failed" }); let r = await payload.sendApplicationPayload({});
     assert.strictEqual(r.ok, false); assert.strictEqual(r.error, "sheet_write_failed");
     global.fetch = mk(500, { ok: false, error: "server_not_configured" }); assert.strictEqual((await payload.sendApplicationPayload({})).ok, false);
@@ -639,7 +639,7 @@ async function storyProd(sheet, run) {
     url = String(url);
     if (/ipinfo/.test(url)) return J(200, { country_code: "US" });
     if (/oauth2|token/.test(url)) return J(200, { access_token: "x", expires_in: 3600 });
-    if (/values:batchGet/.test(url)) return J(200, { valueRanges: [{ values: sheet.rows.map((r) => [r.phone]) }, { values: sheet.rows.map((r) => [r.id]) }, { values: sheet.rows.map((r) => [r.at || new Date().toISOString()]) }, {}] });
+    if (/values:batchGet/.test(url)) return J(200, { valueRanges: [{ values: sheet.rows.map((r) => [r.phone]) }, { values: sheet.rows.map((r) => [r.id]) }] });
     if (/:append/.test(url)) {
       if (sheet.fail) return J(500, { error: { message: "backend" } });
       const row = JSON.parse(opts.body).values[0];
@@ -665,7 +665,7 @@ test("story server: storage failure -> 502 (no success), logged without personal
     assert(!/4561299|456-1299|synthetic-test|Testfirst|Testlast/.test(text), "no personal data in logs");
     sheet.fail = false;
     r = await story.handler(storyEv("APP-retry1"));
-    assert.strictEqual(r.statusCode, 200); assert.deepStrictEqual([JSON.parse(r.body).ok, JSON.parse(r.body).duplicate], [true, false]);
+    assert.strictEqual(r.statusCode, 200); assert.strictEqual(JSON.parse(r.body).ok, true);
     assert.strictEqual(sheet.appends, 1);
   });
 });
@@ -676,14 +676,13 @@ test("story server: New York applicant is saved (no editorial state rejection)",
     assert.strictEqual(JSON.parse(r.body).ok, true); assert.strictEqual(sheet.appends, 1);
   });
 });
-test("story server: lost-response retry (same reference) is the same application; a new one with the same phone is a duplicate", async () => {
+test("story server: lost-response retry (same reference) is the same application; a new one with the same phone is saved", async () => {
   const sheet = { rows: [{ phone: "3054561299", email: "synthetic-test+1299@example.com", id: "APP-lost" }], fail: false, appends: 0 };
   await storyProd(sheet, async () => {
     let b = JSON.parse((await story.handler(storyEv("APP-lost"))).body);
-    assert.deepStrictEqual([b.ok, b.duplicate, b.alreadySaved], [true, false, true]);
+    assert.deepStrictEqual([b.ok, b.alreadySaved, sheet.appends], [true, true, 0], "nothing written twice");
     b = JSON.parse((await story.handler(storyEv("APP-other"))).body);
-    assert.deepStrictEqual([b.ok, b.duplicate], [true, true]);
-    assert.strictEqual(sheet.appends, 0, "nothing written twice");
+    assert.deepStrictEqual([b.ok, b.alreadySaved, sheet.appends], [true, undefined, 1]);
   });
 });
 
@@ -841,15 +840,15 @@ test("open: advertiser campaigns still follow the allowlist, and every campaign 
   assert.strictEqual(engine.rejectReason(Object.assign({}, LINE, { states: ["GA"] }), ctx), "state");
   assert.strictEqual(engine.rejectReason(LINE, Object.assign({}, ctx, { state: "" })), "state_needed");
 });
-test("open, story duplicates: a retry of a saved application follows the new rule; a second application is still not stored or offered", () => withEnv(LIVE_ENV, async () => {
+test("open, story repeats: a retry of a saved application follows the new rule; a second application is stored and offered", () => withEnv(LIVE_ENV, async () => {
   const sheetS = { rows: [{ phone: "3054561299", email: "synthetic-test+1299@example.com", id: "APP-dup" }], fail: false, appends: 0 };
   const extra = Object.assign(sheet({ state: "Florida" }), { phone: "(305) 456-1299", email: "synthetic-test+1299@example.com" });
   const send = async (id, x) => { let b; await storyProd(sheetS, async () => { b = JSON.parse((await story.handler(storyEv(id, Object.assign({}, extra, x)))).body); }); return b; };
   let b = await send("APP-dup");
-  assert.deepStrictEqual([b.alreadySaved, b.duplicate, !!b.legal_token], [true, false, true]);
+  assert.deepStrictEqual([b.alreadySaved, !!b.legal_token, sheetS.appends], [true, true, 0]);
   assert.strictEqual(!!(await send("APP-dup", { has_hired_attorney: "Yes, I have an attorney" })).legal_token, false, "not hot");
   b = await send("APP-second");
-  assert.deepStrictEqual([b.duplicate, !!b.legal_token, sheetS.appends], [true, false, 0]);
+  assert.deepStrictEqual([b.alreadySaved, !!b.legal_token, sheetS.appends], [undefined, true, 1]);
   await restricted(async () => assert.strictEqual(!!(await send("APP-dup")).legal_token, false, "switch off: Florida excluded again"));
 }));
 test("story: a Puerto Rico IP address is a U.S. location; other countries are still refused", async () => {

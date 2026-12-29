@@ -225,7 +225,7 @@ t("application events: no answers, only accepted new applications count", () => 
   const s = fs.readFileSync(path.join(ROOT, "apply-app.js"), "utf8");
   const calls = [...s.matchAll(/C2C_TRACK\("([a-z_]+)",\s*([^)]*)\)/g)].map((m) => [m[1], m[2].trim()]);
   assert.deepStrictEqual(calls, [["application_start", "{}"], ["application_submit_success", "{}"]]);
-  assert(/result\.ok && !STATE\.isDuplicate && !STATE\.usVerificationFailed && !isTestMode/.test(s));
+  assert(/result\.ok && !STATE\.usVerificationFailed && !isTestMode/.test(s));
 });
 
 t("banner: separate Analytics and Ad measurement (marketing) choices, both unchecked; decline / save / accept all", () => {

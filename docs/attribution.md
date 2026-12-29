@@ -52,7 +52,7 @@ Story (`/apply`): `story_page_viewed`, `story_application_started`, `story_step_
 
 Evaluator: `evaluator_page_viewed`, `evaluator_started`, `evaluator_step_completed` (`step`,
 `step_id`), `evaluator_completed` (results shown, any tier), `evaluator_submit_result` (`result`:
-accepted, duplicate, validation, consent_required, rate_limited, collection_disabled, error,
+accepted, validation, consent_required, rate_limited, collection_disabled, error,
 network).
 
 Both funnels: `legal_offer_displayed`, `legal_offer_selected` (story "Yes"; evaluator

@@ -1,8 +1,9 @@
-/* Duplicate detection and lead delivery, both funnels, through the real
- * handlers. Run: node tests/duplicate-detection.test.js
- * Rule: the same normalized phone number within 30 days, and nothing
- * else. Storage errors are errors, never "duplicate". No network; all
- * contact data is synthetic. */
+/* Repeat applications and lead delivery, both funnels, through the real
+ * handlers. Run: node tests/repeat-applications.test.js
+ * Rule: every valid application is a new row with its own reference,
+ * whoever applied before. Only a repeat send of the SAME submission
+ * (double tap, retry) is not stored twice. No network; all contact data
+ * is synthetic. */
 "use strict";
 const assert = require("assert");
 const crypto = require("crypto");
@@ -18,7 +19,6 @@ const storeMod = require("../netlify/functions/_claim/store.js");
 
 const cases = [];
 const test = (name, f) => cases.push([name, f]);
-const DAY = 86400000;
 const { privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
 const ENV = {
   IPINFO_TOKEN: "t", GOOGLE_SERVICE_ACCOUNT_EMAIL: "svc@example.iam.gserviceaccount.com",
@@ -40,10 +40,9 @@ const FUNNELS = {
         applicant_id: o.id || "APP-" + uuid(), application_date: new Date().toISOString(), phone: o.phone, email: o.email, first_name: "Testy", last_name: "Synthetic",
         date_of_birth: "1990-04-12", age_18_confirmation: "Yes", state: "Florida", accident_timeframe: "3–6 months ago", consent_given: true,
       }, o.extra || {})) }));
-      return { http: r.http, outcome: r.http !== 200 ? "error" : r.duplicate ? "duplicate" : "accepted", raw: r };
+      return { http: r.http, outcome: r.http !== 200 ? "error" : "accepted", ref: r.applicant_id, raw: r };
     },
     cell: (row, k) => row[story.COLUMNS.indexOf(k)],
-    age: (row, days) => { row[story.COLUMNS.indexOf("server_received_at")] -= days; },
   },
   claim: {
     sheet: "claim",
@@ -53,10 +52,9 @@ const FUNNELS = {
         contact: { firstName: "Testy", lastName: "Synthetic", phone: o.phone, email: o.email },
         consent: { agreed: true, version: CONSENT.current, text: CONSENT.text(CONSENT.current), checkedAt: new Date().toISOString() }, elapsedMs: 20000,
       }, o.extra || {})) }));
-      return { http: r.http, outcome: r.http !== 200 ? "error" : r.status, raw: r };
+      return { http: r.http, outcome: r.http !== 200 ? "error" : r.status, ref: r.leadId, raw: r };
     },
     cell: (row, k) => row[claimRecords.COLUMNS.indexOf(k)],
-    age: (row, days) => { const i = claimRecords.COLUMNS.indexOf("received_at"); row[i] = new Date(Date.parse(row[i]) - days * DAY).toISOString(); },
   },
 };
 
@@ -88,37 +86,40 @@ for (const [name, F] of Object.entries(FUNNELS)) {
     for (let i = 0; i < 4; i++) assert.strictEqual((await send({ phone: "305456140" + i, email: "synthetic-" + i + "@example.com", ip: "203.0.113." + (name === "story" ? 7 : 8) })).outcome, "accepted");
     assert.strictEqual(rows().length, 4);
   });
-  T("same phone within 30 days -> duplicate, whatever the email, on any instance", async (g, send, rows) => {
-    await send(A); newInstance();
-    assert.strictEqual((await send({ phone: A.phone, email: "synthetic-other@example.com" })).outcome, "duplicate");
-    F.age(rows()[0], 29); newInstance();
-    assert.strictEqual((await send({ phone: A.phone, email: "synthetic-other@example.com" })).outcome, "duplicate");
-    assert.strictEqual(rows().length, 1, "not stored again");
+  T("same phone and email again and again -> each one accepted, a new row and a new reference", async (g, send, rows) => {
+    const refs = [];
+    for (const p of [A.phone, A.phone, "3054561299", "+1 (305) 456-1299", "1.305.456.1299"]) {
+      const r = await send({ phone: p, email: A.email });
+      assert.strictEqual(r.outcome, "accepted", p); refs.push(r.ref);
+      if (p === "3054561299") newInstance(); // same and different function instances
+    }
+    assert.strictEqual(rows().length, 5);
+    assert.strictEqual(new Set(refs).size, 5, "every reference is different");
+    const idCol = name === "story" ? "applicant_id" : "lead_id";
+    assert.deepStrictEqual(rows().map((r) => F.cell(r, idCol)), refs, "the reference shown is the one in the Sheet");
+    assert.deepStrictEqual([...new Set(rows().map((r) => String(F.cell(r, "phone"))))], ["3054561299"]);
   });
-  T("same phone outside 30 days -> accepted and stored; then a duplicate of the new row", async (g, send, rows) => {
-    await send(A); F.age(rows()[0], 31); newInstance();
-    assert.strictEqual((await send(A)).outcome, "accepted");
-    assert.strictEqual(rows().length, 2); newInstance();
-    assert.strictEqual((await send(A)).outcome, "duplicate");
-  });
-  T("same phone in other formats -> duplicate", async (g, send, rows) => {
-    await send(A);
-    for (const p of ["3054561299", "305-456-1299", "+1 (305) 456-1299", "1.305.456.1299", " 305 456 1299 "]) { newInstance(); assert.strictEqual((await send({ phone: p, email: "x@example.com" })).outcome, "duplicate", p); }
+  T("the same submission sent again (double tap, retry) -> same answer, one row; the next application is a new row", async (g, send, rows) => {
+    const id = name === "story" ? "APP-" + uuid() : uuid();
+    const first = await send(Object.assign({ id }, A));
+    assert.strictEqual((await send(Object.assign({ id }, A))).ref, first.ref); newInstance();
+    assert.strictEqual((await send(Object.assign({ id }, A))).ref, first.ref);
     assert.strictEqual(rows().length, 1);
+    assert.strictEqual((await send(A)).outcome, "accepted");
+    assert.strictEqual(rows().length, 2);
   });
-  T("lookup fails -> never 'duplicate': the lead is stored and the error logged", async (g, send, rows, logs) => {
+  T("the Sheet can't be read first -> still stored, and logged", async (g, send, rows, logs) => {
     g.fail.read = true;
     assert.strictEqual((await send(A)).outcome, "accepted");
     assert.strictEqual(rows().length, 1);
-    assert(logs.some((l) => /Duplicate check failed|lookup_failed/.test(l)));
+    assert(logs.some((l) => /Saved-submission check failed|lookup_failed/.test(l)));
   });
-  T("storage or token fails -> explicit error, not 'duplicate'; the retry is stored once", async (g, send, rows) => {
+  T("storage or token fails -> explicit error; the retry is stored once", async (g, send, rows) => {
     const id = name === "story" ? "APP-" + uuid() : uuid();
     for (const k of ["append", "token"]) {
       g.fail[k] = true;
       const r = await send(Object.assign({ id }, A));
       assert.deepStrictEqual([r.outcome, r.http], ["error", 502], k);
-      assert(!r.raw.duplicate && r.raw.status !== "duplicate");
       g.fail[k] = false;
     }
     assert.strictEqual((await send(Object.assign({ id }, A))).outcome, "accepted"); newInstance();
@@ -157,15 +158,30 @@ test("claim: attribution IDs are stored exactly", () => run(async (g) => {
   assert.deepStrictEqual(["sub1", "sub3", "fbclid"].map((k) => FUNNELS.claim.cell(row, k)), ["120212345678901234", "120212345678901236", "IwAR0test"]);
 }));
 
-test("story: received times are read in every form the Sheet can hold", () => {
-  const at = Date.parse("2026-12-29T20:05:00Z"); // 3:05 PM Eastern
-  const jul = Date.parse("2026-07-01T16:00:00Z"); // noon, daylight time
-  assert.strictEqual(story.sheetTimeMs("12/29/2026 3:05 PM"), at);
-  assert.strictEqual(story.sheetTimeMs("07/01/2026 12:00 PM"), jul);
-  assert(Math.abs(story.sheetTimeMs(Date.UTC(2026, 11, 29, 15, 5) / DAY + 25569) - at) < 1000);
-  assert.strictEqual(story.sheetTimeMs("2026-12-29T20:05:00.000Z"), at);
-  assert.strictEqual(story.sheetTimeMs(story.formatEasternTimestamp("2026-12-29T05:30:00Z")), Date.parse("2026-12-29T05:30:00Z"), "12:30 AM");
-  ["", null, undefined, "soon", 0].forEach((v) => assert(isNaN(story.sheetTimeMs(v)), String(v)));
+test("repeat applicants: qualified ones get the call option every time, unqualified ones never", () => run(async (g) => {
+  const Q = require("../questionnaire.js");
+  const L = (k, v) => Q.labelFor(k, v);
+  const sx = (attorney) => ({ accident_timeframe: L("accidentAge", "3_6m"), situation_status: L("claimStatus", "ongoing"), primary_fault: L("fault", "other_party"),
+    injured: L("injured", "yes"), medical_treatment_timing: L("treatment", "yes_immediate"), has_hired_attorney: L("attorney", attorney) });
+  const call = async (body) => parse(await route.handler({ httpMethod: "POST", headers: headers(), body: JSON.stringify(body) }));
+  for (const [attorney, want] of [["looking", true], ["looking", true], ["represented", false], ["looking", true]]) {
+    const r = await FUNNELS.story.send(Object.assign({ extra: sx(attorney) }, A));
+    assert.strictEqual(r.outcome, "accepted");
+    assert.strictEqual(!!r.raw.legal_token, want, "story " + attorney);
+    if (want) assert.strictEqual((await call({ source: "c2c_story_referral", token: r.raw.legal_token })).available, true);
+  }
+  assert.strictEqual(g.rows("story").length - 1, 4, "all stored, qualified or not");
+  assert.deepStrictEqual(g.rows("story").slice(1).map((r) => FUNNELS.story.cell(r, "potential_legal_candidate")), ["Yes", "Yes", "No", "Yes"]);
+}));
+
+test("no duplicate screen or duplicate outcome is left in either funnel", () => {
+  const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+  for (const f of ["apply-app.js", "apply-payload.js", "claim/app.js", "netlify/functions/claim-submit.js", "netlify/functions/submit-story-application.js"]) {
+    assert(!/isDuplicate|"duplicate"|duplicate:|already submitted an application|request is complete/.test(read(f)), f);
+  }
+  // Repeated taps on Submit are stopped on the page.
+  assert(/if \(STATE\.isSubmitting \|\| STATE\.hasSubmitted\) return;/.test(read("apply-app.js")));
+  assert(/if \(S\.sending\) return;/.test(read("claim/app.js")));
 });
 
 test("claim: the hidden bot field can't be mistaken for an address field by browser autofill, and drops are logged", () => run(async (g, logs) => {

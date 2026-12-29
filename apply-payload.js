@@ -167,21 +167,18 @@ function storySummary(p) {
  * Sends the application payload to the recruitment Netlify Function.
  * Mirrors the case-evaluation funnel's resilient-submit pattern:
  * network/server failure never blocks the applicant from seeing the
- * final screen, it only sets a soft warning flag. Also surfaces the
- * server's duplicate-applicant flag (see submit-story-application.js)
- * so the UI can show the friendly "already submitted" message instead
- * of the normal thank-you copy, without writing a second Sheet row.
+ * final screen, it only sets a soft warning flag.
  * NEW — also surfaces usVerificationFailed: true (see
  * submit-story-application.js's runUsVerification()/exports.handler)
  * when the server's U.S. IP + U.S. phone verification gate rejected
  * the application before it ever reached Sheets/HOT LEAD/TrustedForm
- * Retain. Same shape as `duplicate`: a plain boolean flag read off an
+ * Retain. A plain boolean flag read off an
  * otherwise-normal 200 response, nothing else is exposed.
  * @param {Object} payload
- * @returns {Promise<{ok: boolean, duplicate?: boolean, usVerificationFailed?: boolean}>}
+ * @returns {Promise<{ok: boolean, usVerificationFailed?: boolean}>}
  */
 // Resolves to ok:true ONLY when the server answered 2xx with ok:true in
-// its body (a saved, duplicate, dry-run or rejected-but-handled
+// its body (a saved, dry-run or rejected-but-handled
 // application). A network error, a timeout, a 5xx or an unreadable
 // answer is ok:false, so the page never shows a confirmation for an
 // application that wasn't stored.
@@ -205,7 +202,6 @@ function sendApplicationPayload(payload) {
           return {
             ok: res.ok && !!(body && body.ok === true),
             dryRun: !!(body && body.dryRun),
-            duplicate: !!(body && body.duplicate),
             usVerificationFailed: !!(body && body.usVerificationFailed),
             error: (body && body.error) || "",
             legalToken: (body && typeof body.legal_token === "string" && body.legal_token) || "",
@@ -214,7 +210,7 @@ function sendApplicationPayload(payload) {
     })
     .catch(function () {
       if (timer) clearTimeout(timer);
-      return { ok: false, duplicate: false, usVerificationFailed: false, error: "network" };
+      return { ok: false, usVerificationFailed: false, error: "network" };
     });
 }
 

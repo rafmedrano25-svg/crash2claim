@@ -68,7 +68,6 @@
     step: 0,
     isSubmitting: false,
     hasSubmitted: false,
-    isDuplicate: false,
     usVerificationFailed: false,
     dryRun: false,
     applicantId: null,
@@ -648,16 +647,15 @@
           return;
         }
         STATE.hasSubmitted = true;
-        STATE.isDuplicate = !!result.duplicate;
         STATE.usVerificationFailed = !!result.usVerificationFailed;
         STATE.dryRun = !!result.dryRun;
         // Server-issued only for a saved hot lead in an approved state.
         STATE.legalToken = result.legalToken || "";
-        var accepted = result.ok && !STATE.isDuplicate && !STATE.usVerificationFailed;
+        var accepted = result.ok && !STATE.usVerificationFailed;
 
         // Analytics: only a real, accepted, new application counts.
         // No answers, IDs or contact details are sent (analytics.js).
-        if (result.ok && !STATE.isDuplicate && !STATE.usVerificationFailed && !isTestMode && typeof window.C2C_TRACK === "function") {
+        if (result.ok && !STATE.usVerificationFailed && !isTestMode && typeof window.C2C_TRACK === "function") {
           window.C2C_TRACK("application_submit_success", {});
         }
         if (accepted) sendEvent("story_application_completed");
@@ -744,10 +742,6 @@
     if (STATE.usVerificationFailed) {
       return card('<div class="q-done"><h1 class="q-title" id="qTitle" tabindex="-1">We&rsquo;re sorry.</h1>' +
         '<p class="q-done-text">We&rsquo;re sorry, but Crash2Claim applications are currently available only to U.S.-based participants with a valid U.S. phone number.</p></div>');
-    }
-    if (STATE.isDuplicate) {
-      return card('<div class="q-done"><h1 class="q-title" id="qTitle" tabindex="-1">You&rsquo;re all set.</h1>' +
-        '<p class="q-done-text">It looks like you&rsquo;ve already submitted an application. If we need anything else, we&rsquo;ll be in touch.</p></div>');
     }
     return card(
       '<div class="q-done"><div class="q-done-ic" aria-hidden="true">' + CHECK + "</div>" +

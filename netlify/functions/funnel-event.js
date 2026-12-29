@@ -53,7 +53,7 @@ const EVENTS = [
 // Question / screen IDs a step event may name (the IDs, never answers).
 const STEP_IDS = ["begin", "accidentType", "name", "dob", "state", "accidentAge", "claimStatus", "circumstance", "fault", "injured", "treatment", "attorney", "camera", "contact", "consent"];
 // Outcomes of a submission attempt (evaluator_submit_result).
-const RESULTS = ["accepted", "duplicate", "validation", "consent_required", "rate_limited", "collection_disabled", "error", "network"];
+const RESULTS = ["accepted", "validation", "consent_required", "rate_limited", "collection_disabled", "error", "network"];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Lead IDs of both funnels: Share Your Story and Free Case Evaluator.
 const LEAD_ID_RE = /^(APP-[A-Za-z0-9-]{6,60}|C2C-MVA-[0-9A-F]{8}-[0-9A-F]{8})$/;

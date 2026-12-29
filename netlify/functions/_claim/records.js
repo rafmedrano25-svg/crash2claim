@@ -166,30 +166,16 @@ async function append(env, rowObj) {
 }
 
 /**
- * Duplicate check against the sheet itself (works across server
- * instances, unlike the in-memory store): is this lead ID already
- * stored, and was this phone number stored within `days`?
- * Reads only the first columns (received_at .. phone).
+ * Whether this lead ID is already in the sheet: the same submission
+ * sent again (works across server instances, unlike the in-memory
+ * store). Never looks at the phone number or email.
  */
-function findIn(rows, leadId, phone, days, now) {
-  const out = { leadId: false, recentPhone: false };
-  const since = (now || Date.now()) - days * 86400000;
-  const iLead = COLUMNS.indexOf("lead_id"), iPhone = COLUMNS.indexOf("phone"), iAt = COLUMNS.indexOf("received_at");
-  (rows || []).forEach((r) => {
-    if (!Array.isArray(r)) return;
-    if (r[iLead] === leadId) out.leadId = true;
-    const at = Date.parse(r[iAt]);
-    if (String(r[iPhone] || "").replace(/\D/g, "") === phone && at >= since) out.recentPhone = true;
-  });
-  return out;
-}
-
-async function lookup(env, leadId, phone, days) {
+async function lookup(env, leadId) {
   const { t, id, tab } = await sheet(env);
-  const last = String.fromCharCode(65 + COLUMNS.indexOf("phone"));
-  const res = await fetch("https://sheets.googleapis.com/v4/spreadsheets/" + id + "/values/" + encodeURIComponent(tab + "!A:" + last) + "?valueRenderOption=UNFORMATTED_VALUE", { headers: { Authorization: "Bearer " + t } });
+  const col = colLetter(COLUMNS.indexOf("lead_id"));
+  const res = await fetch("https://sheets.googleapis.com/v4/spreadsheets/" + id + "/values/" + encodeURIComponent(tab + "!" + col + ":" + col) + "?valueRenderOption=UNFORMATTED_VALUE", { headers: { Authorization: "Bearer " + t } });
   if (!res.ok) throw new Error("sheet_read_failed_" + res.status);
-  return findIn((await res.json()).values, leadId, phone, days);
+  return ((await res.json()).values || []).some((r) => Array.isArray(r) && r[0] === leadId);
 }
 
-module.exports = { ATTRIBUTION_KEYS, COLUMNS, enabled, retentionDays, append, lookup, findIn, headerPlan, ensureHeader, colLetter };
+module.exports = { ATTRIBUTION_KEYS, COLUMNS, enabled, retentionDays, append, lookup, headerPlan, ensureHeader, colLetter };

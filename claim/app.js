@@ -272,10 +272,9 @@
     }
     if (S.result) {
       // Submitted: confirmation on the same page (no new page).
-      var r = S.result, dup = r.status === "duplicate";
+      var r = S.result;
       return html + '<div class="cr-done" id="crDone">' +
-        '<h2 class="cr-sub">' + (dup ? "Thanks, your request is complete." : "Your request has been received.") + "</h2>" +
-        (dup ? '<p class="cr-avail">There&rsquo;s nothing else you need to send.</p>' : "") +
+        '<h2 class="cr-sub">Your request has been received.</h2>' +
         discHtml(cp, true) +
         headHtml(cp) +
         (cp ? '<a class="cr-cta ctc-btn" id="crDial" href="tel:' + esc(CTC.number(cp).tel) + '" aria-describedby="ctcDisc">' + CTC.ctaLabel(cp) + "</a>" : "") +
@@ -544,10 +543,9 @@
     }).then(function (res) {
       S.sending = false;
       var d = res.data;
-      if (d.status === "accepted" || d.status === "duplicate") {
+      if (d.status === "accepted") {
         S.result = d;
-        if (d.status === "accepted") track("claim_lead_accepted", {});
-        else track("claim_lead_rejected", { reason: "duplicate" });
+        track("claim_lead_accepted", {});
         stepEvent("evaluator_submit_result", { result: d.status });
         // Same page: the form becomes the confirmation. The dialer
         // never opens by itself: with a live campaign the confirmation
