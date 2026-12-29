@@ -10,15 +10,17 @@ files in `media/`.
 |---|---|
 | Opening | A soft audio hook inside the first second. Build on the sound already there. |
 | Headline | An approved animated opening headline is a storytelling hook, not a caption. Keep it exactly as edited. |
+| Music | The approved edit's own music and mix, untouched: one constant gain, no limiter, never cut before it ends. |
 | Voices | Always lead. Effects drop 5 dB under speech and stay at least 12 dB below it. |
 | Effects | Only what the picture shows (street, cabin, tyres, footsteps), plus soft whooshes on hard cuts. One accent at the impact. No booms, risers or sad music. |
 | Picture | Fix glitches and awkward cuts. Light colour matching between interview and reenactment. |
-| Outro | 1.5 s: large Crash2Claim wordmark (no square icon), thin rule, "Every accident has a story.", sonic logo B. Replaces any sales end card. |
-| Loudness | -14 LUFS, true peak at or below -1.0 dBTP |
+| End card | 4 s. The approved copy and button for that story (`end_card` in its JSON), with the large Crash2Claim wordmark and no square icon. Sonic logo B plays as the music finishes. |
+| Loudness | Up to -14 LUFS, true peak at or below -1.0 dBTP. A quieter original stays quieter rather than being squeezed. |
 | Export | 1080x1920, 24 fps, H.264 + AAC 48 kHz MP4 |
 
-**Never:** captions or subtitles, added narration, any other animated text, reenactment labels,
-Claim Check or any other call to action, attorney or compensation messaging, surnames.
+**Never:** dialogue captions or subtitles, added narration, any other animated text,
+reenactment labels, attorney or compensation messaging, surnames, or a call to action that
+was not in the approved end card.
 
 Shared values live in `standard.json`. Change them there, not per video.
 
@@ -37,8 +39,9 @@ named `..._REVIEW-logoX.mp4`.
 ## Making the next episode
 
 1. Ask for a **text-free export** (no dialogue captions, name tag or end card; an approved opening headline is fine) and copy it into `media/`.
-2. Copy `stories/richard.json` to `stories/<name>.json`. Set `source`, `output` and
-   `content_frames` (the frame where the story ends, before any end card).
+2. Copy `stories/richard.json` to `stories/<name>.json`. Set `source`, `output`,
+   `content_frames` (the frame where the story ends, before any end card), `end_card` and
+   `logo_at` (when the music has nearly faded). Give each revision a new `output` name.
 3. List the cues. Watch with sound first and do not double an effect that is already there.
    Each cue has a `why`; if there is no reason, leave it out.
 4. Render and check, from this folder:

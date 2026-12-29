@@ -2,18 +2,15 @@
   "name": "Crash2Claim Real Stories v1",
   "video": {"w": 1080, "h": 1920, "fps": 24, "crf": 15, "maxrate": "20M", "bufsize": "40M", "preset": "slow"},
   "outro": {
-    "frames": 36, "dissolve": 6,
-    "tagline": "Every accident has a story.",
-    "wordmark": ["Crash", "2", "Claim"],
-    "wordmark_px": 128, "tagline_px": 56, "spacing_px": 52,
-    "navy_centre": [22, 48, 82], "navy_edge": [6, 22, 48],
-    "orange": [255, 90, 54], "teal": [14, 148, 140], "white": [255, 255, 255]
+    "frames": 96, "dissolve": 6,
+    "colours": {"coral": [255, 90, 54], "teal": [14, 148, 140], "aqua": [78, 201, 198], "white": [255, 255, 255],
+                "mist": [214, 226, 240], "steel": [168, 186, 214]}
   },
   "audio": {
     "rate": 48000, "bitrate": "320k", "lufs": -14.0, "true_peak": -1.5,
     "sfx_duck_db": -5.0,
     "max_sfx_over_voice_db": -12.0,
-    "logo_db_in_mix": -2.0
+    "logo_db_in_mix": -9.0
   },
   "sonic_logo": {"approved": "B", "review_default": "B"}
 }

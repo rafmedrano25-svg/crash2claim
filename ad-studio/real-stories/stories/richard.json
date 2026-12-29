@@ -3,7 +3,21 @@
   "title": "A sideswipe on a two-lane road",
   "source": "media/Grok_Richard_Reactment_post.mp4",
   "content_frames": 392,
-  "output": "C2C_RealStories_Richard_1080x1920.mp4",
+  "output": "C2C_RealStories_Richard_1080x1920_v3.mp4",
+  "end_card": {
+    "navy": [[22, 48, 82], [6, 22, 48]], "centre_y": 880, "top": ["coral"], "bottom": ["teal", "coral"],
+    "items": [
+      {"spans": [["Crash", "white"], ["2", "coral"], ["Claim", "white"]], "weight": 700, "px": 128},
+      {"gap": 78, "rule": [180, 9], "colour": "teal"},
+      {"gap": 60, "spans": [["EVERY ACCIDENT", "white"]], "weight": 800, "px": 78},
+      {"gap": 42, "spans": [["HAS A STORY.", "white"]], "weight": 800, "px": 78},
+      {"gap": 94, "spans": [["Explore your next steps", "mist"]], "weight": 600, "px": 42},
+      {"gap": 35, "spans": [["with ", "mist"], ["Claim Check.", "aqua", 700]], "weight": 600, "px": 44},
+      {"gap": 58, "rule": [120, 9], "colour": "coral"},
+      {"gap": 51, "button": "Crash2Claim.com", "size": [626, 100], "weight": 700, "px": 54}
+    ]
+  },
+  "logo_at": 18.75,
   "retag": {"frames": [9, 82], "box": [64, 1560, 729, 1635], "bar_end": 79, "keep": [[100, 273], [508, 523], [532, 704]],
             "why": "Standing rule: first names only on screen. Surname lifted out, remaining words re-centred, same type and tag."},
   "patch": {"frames": [310, 317], "box": [928, 584, 974, 670], "why": "Triangular matte glitch floating beside his head."},
@@ -12,9 +26,6 @@
     {"frames": [143, 219], "rgb": [0.975, 1.0, 1.05], "sat": 0.95},
     {"frames": [280, 318], "rgb": [0.975, 1.0, 1.05], "sat": 0.95}
   ],
-  "voice_gain_db": 0,
-  "bed_automation": [[0.0, 0.0]],
-  "source_fade_out": [15.75, 16.42],
   "cues": [
     {"fx": "swell", "at": 0.0, "db": -16, "args": {"dur": 0.34, "lo": 320, "hi": 1700, "seed": 21}, "why": "Hook: adds the audible mid band to the existing sub hit, which phone speakers cannot play."},
     {"fx": "whoosh", "at": 3.70, "db": -15, "args": {"dur": 0.5, "peak": 0.52, "seed": 13}, "why": "Interview to road."},

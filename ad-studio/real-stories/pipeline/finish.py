@@ -105,7 +105,7 @@ def picture(st, path):
                 fr = grade(s, fr)
         enc.stdin.write(fr.tobytes())
     cap.close()
-    for f in outro.frames(STD["outro"], fr[..., ::-1].astype(np.float32)):
+    for f in outro.frames(STD["outro"], st["end_card"], fr[..., ::-1].astype(np.float32)):
         enc.stdin.write(f[..., ::-1].tobytes())
     enc.stdin.close()
     assert enc.wait() == 0
@@ -143,10 +143,7 @@ def stems(st, logo):
     src = load(st["source"])[:n]
     src = np.pad(src, ((0, n - len(src)), (0, 0)))
     t = np.arange(n) / SR
-    auto = np.array(st["bed_automation"])
-    f0, f1 = st["source_fade_out"]
-    fade = np.cos(np.clip((t - f0) / (f1 - f0), 0, 1) * np.pi / 2) ** 2
-    base = src * (db(np.interp(t, auto[:, 0], auto[:, 1]) + st["voice_gain_db"]) * fade)[:, None]
+    base = src                                                # the approved mix, music and voice, is never re-levelled or cut
     sfx = np.zeros((n, 2))
     for c in st["cues"]:
         y = synth.CUES[c["fx"]](**c.get("args", {})) * db(c["db"])
@@ -159,29 +156,26 @@ def stems(st, logo):
     lg = np.zeros((n, 2))
     if logo:
         y = sonic_logos.build(logo) * db(a["logo_db_in_mix"])
-        i = int(round(T * SR))
+        i = int(round(st["logo_at"] * SR))
         y = y[: n - i]
         lg[i:i + len(y)] = y
     return base, sfx, lg
 
 
 def master(x, path):
+    """One constant gain, no limiter or compressor, so the original music keeps its dynamics exactly."""
     a = STD["audio"]
-    raw = x.astype("<f4").tobytes()
     pipe = ["-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-"]
 
-    def measure(b, extra=""):
-        e = subprocess.run(["ffmpeg", "-hide_banner", *pipe, "-af", extra + "ebur128=peak=true", "-f", "null", "-"], input=b, capture_output=True).stderr.decode()
+    def measure(b):
+        e = subprocess.run(["ffmpeg", "-hide_banner", *pipe, "-af", "ebur128=peak=true", "-f", "null", "-"], input=b, capture_output=True).stderr.decode()
         s = e[e.rindex("Summary"):]
         return float(re.search(r"I:\s+(-?[\d.]+)", s)[1]), float(re.search(r"Peak:\s+(-?[\d.]+)", s)[1])
-    g = a["lufs"] - measure(raw)[0]
-    lim = ""
-    for _ in range(4):                                       # static gain + transparent peak limiter, never a pumping AGC
-        lim = f"volume={g:.3f}dB,aresample=192000,alimiter=limit={db(a['true_peak'] - 0.3):.4f}:attack=3:release=60:level=false,aresample={SR},"
-        i, tp = measure(raw, lim)
-        g += a["lufs"] - i
-    subprocess.run(["ffmpeg", "-v", "error", "-y", *pipe, "-af", lim.rstrip(","), "-c:a", "pcm_s24le", path], input=raw, check=True)
-    return i, tp
+    i, tp = measure(x.astype("<f4").tobytes())
+    g = min(a["lufs"] - i, a["true_peak"] - tp)
+    raw = (x * db(g)).astype("<f4").tobytes()
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *pipe, "-c:a", "pcm_s24le", path], input=raw, check=True)
+    return (*measure(raw), g)
 
 
 if __name__ == "__main__":
@@ -198,9 +192,10 @@ if __name__ == "__main__":
         picture(st, pic)
     b, s, l = stems(st, q.logo)
     np.savez_compressed(f"cache/render/{st['id']}-stems.npz", base=b.astype("f4"), sfx=s.astype("f4"), logo=l.astype("f4"))
-    i, tp = master(b + s + l, wav)
+    i, tp, g = master(b + s + l, wav)
+    np.save(f"cache/render/{st['id']}-gain.npy", g)
     tagged = STD["sonic_logo"]["approved"] == q.logo
     out = f"output/{st['output']}" if tagged else f"output/{st['output'].replace('.mp4', '')}_REVIEW-logo{q.logo}.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", pic, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac",
                     "-b:a", STD["audio"]["bitrate"], "-movflags", "+faststart", "-map_metadata", "-1", out], check=True)
-    print(out, f"{i:.1f} LUFS, {tp:.1f} dBTP")
+    print(out, f"{i:.1f} LUFS, {tp:.1f} dBTP, constant gain {g:+.2f} dB")

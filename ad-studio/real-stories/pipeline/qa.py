@@ -44,8 +44,13 @@ def main(story, out, *flags):
     e = sh("ffmpeg", "-hide_banner", "-i", out, "-af", "ebur128=peak=true", "-vn", "-f", "null", "-")
     e = e[e.rindex("Summary"):]
     i, tp = float(re.search(r"I:\s+(-?[\d.]+)", e)[1]), float(re.search(r"Peak:\s+(-?[\d.]+)", e)[1])
-    check("loudness", abs(i - STD["audio"]["lufs"]) <= 0.5 and tp <= -1.0, f"{i} LUFS, {tp} dBTP")
+    check("loudness", -1.5 <= i - STD["audio"]["lufs"] <= 0.5 and tp <= -1.0, f"{i} LUFS, {tp} dBTP")
     z = np.load(f"cache/render/{st['id']}-stems.npz")
+    g, y, src = 10 ** (float(np.load(f"cache/render/{st['id']}-gain.npy")) / 20), load(out), load(st["source"])
+    m = min(len(y), len(src), len(z["base"]))
+    left = y[:m] / g - z["sfx"][:m] - z["logo"][:m] - src[:m]        # what remains after removing the added effects and the original mix
+    r = 10 * np.log10((left ** 2).mean() / (src[:m] ** 2).mean())
+    check("original mix intact", r < -30, f"start to {m / SR:.1f} s, difference {r:.0f} dB (encoding noise only)")
     va = voice_activity(load(st["source"])[: len(z["base"])])
     va = np.pad(va, (0, len(z["base"]) - len(va)))
     k = SR // 10
