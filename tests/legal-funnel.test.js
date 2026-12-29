@@ -218,16 +218,26 @@ test("application agreement: one short checkbox label with Terms and Privacy lin
 
 // ---------------- offer card + call page copy ----------------
 test("offer card and call page: the approved wording", () => {
-  assert.strictEqual(LF.offer.headline, "Would you like to explore legal resources?");
-  assert.strictEqual(LF.offer.body, "If you\u2019d like information about legal resources for your accident, you can call Crash2Claim\u2019s phone line. Our staff aren\u2019t attorneys and don\u2019t give legal advice.");
-  assert.strictEqual(LF.offer.primary, "Yes, Show Me How to Call");
+  assert.strictEqual(LF.offer.headline, "Would you like to speak with an attorney?");
+  assert.strictEqual(LF.offer.primary, "Yes, I\u2019d like to speak with an attorney");
   assert.strictEqual(LF.offer.secondary, "No Thanks");
-  assert.strictEqual(LF.offer.disclosure.story, "This is completely optional and separate from your application. Your interview, publication and any reward don\u2019t depend on whether you call, talk with or hire an attorney.");
+  assert.strictEqual(LF.offer.disclosure.story, "Legal assistance is optional and unrelated to interview selection, publication or rewards.");
   const call = read("legal-call.js");
   assert(/Talk With <span class="lc-hl">Crash2Claim<\/span>/.test(call));
-  // Never implies the caller reaches an attorney.
-  const consumer = call + read("claim/app.js") + read("claim/results.js") + JSON.stringify(LF.offer) + read("legal-options.html") + read("tools/claim-calculator.html");
-  assert(!/Connect with an Attorney|Speak With an Attorney|independent legal professional|attorney connection line|participating attorneys|Strong Match|Potential Claim/i.test(consumer.replace(/^\s*(\/\/|\*).*$/gm, "")), "no attorney-connection wording in consumer copy");
+  // Share Your Story's call page (site owner, 2026-12-29): the attorney
+  // wording is used there only, on Crash2Claim's own line only, always
+  // with who answers stated directly under the button.
+  const at = call.indexOf("function storyHtml"), story = call.slice(at, call.indexOf("function callHtml"));
+  assert(/>Connect with an Attorney<\/h1>/.test(story) && story.includes("Discuss your accident and explore your options with an independent legal professional."));
+  assert(/id="lcCall" ' \+ btn \+\s*'<p class="lcs-note" id="ctcDisc">' \+ esc\(STORY_CALL_DISCLOSURE\)/.test(story), "disclosure directly under the button");
+  assert(call.includes('STORY_CALL_DISCLOSURE = "Calls initially connect to Crash2Claim staff, not an attorney. Legal assistance is optional and unrelated to interview selection, publication or rewards."'));
+  assert(call.includes("if (opts.storyReferral && c.firstParty) return storyHtml("), "never for an advertiser campaign or another page");
+  assert(!/TAP TO CALL|ctaHeading|imageHtml/.test(story));
+  // The words recorded for "Yes" are the words shown on the card.
+  assert(/id="loAck">' \+ esc\(ack\.text\)/.test(call));
+  // Everywhere else: never implies the caller reaches an attorney.
+  const consumer = call.replace(story, "") + read("claim/app.js") + read("claim/results.js") + JSON.stringify(LF.offer) + read("legal-options.html") + read("tools/claim-calculator.html");
+  assert(!/Connect with an Attorney|independent legal professional|attorney connection line|participating attorneys|Strong Match|Potential Claim/i.test(consumer.replace(/^\s*(\/\/|\*).*$/gm, "")), "no attorney-connection wording in consumer copy");
   assert(/href="tel:/.test(call), "the button dials");
   assert(!/location\.href\s*=\s*["']tel:|setTimeout\([^)]*tel:/.test(call), "never dials automatically");
   assert(LF.callImage && /Illustrative/.test(LF.callImage.caption), "stock image is labeled illustrative");
@@ -499,7 +509,7 @@ test("browser: preview hosts and the simulated campaign (never on crash2claim.co
 });
 test("offer card: phone icon on the Yes button; no dollar amounts", () => {
   const lc = read("legal-call.js");
-  assert(/class="lo-yes" id="loYes">' \+ PHONE_ICON/.test(lc));
+  assert(/class="lo-yes" id="loYes">' \+ PHONE_LINE/.test(lc));
   assert(!/\$\d/.test(JSON.stringify(LF.offer)));
 });
 

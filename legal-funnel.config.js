@@ -36,12 +36,11 @@
     // application / estimate is complete. The disclosure varies by
     // funnel; everything else is identical.
     offer: {
-      headline: "Would you like to explore legal resources?",
-      body: "If you\u2019d like information about legal resources for your accident, you can call Crash2Claim\u2019s phone line. Our staff aren\u2019t attorneys and don\u2019t give legal advice.",
-      primary: "Yes, Show Me How to Call",
+      headline: "Would you like to speak with an attorney?",
+      primary: "Yes, I\u2019d like to speak with an attorney",
       secondary: "No Thanks",
       disclosure: {
-        story: "This is completely optional and separate from your application. Your interview, publication and any reward don\u2019t depend on whether you call, talk with or hire an attorney.",
+        story: "Legal assistance is optional and unrelated to interview selection, publication or rewards.",
         claim: "This is completely optional and does not change your estimate.",
       },
       declined: {
