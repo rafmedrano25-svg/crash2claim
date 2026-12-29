@@ -208,6 +208,35 @@ def track(style, length, seed=1):
     return out[: int(length * SR)], 60 / bpm
 
 
+def boxed(lines, accent, size, alpha=0.80, padx=40, pady=26, radius=26):
+    """Marketing text on a compact semi-transparent navy panel (bold white, coral accent lines)."""
+    key = ("boxed", tuple(lines), tuple(accent), size)
+    if key in O._cache:
+        return O._cache[key]
+    ims = []
+    for ln in lines:
+        sz = size
+        im = text_img(ln, sz, 900, O.ORANGE if ln in accent else O.WHITE, tracking=-0.02)
+        while im.width > 900 and sz > 40:
+            sz -= 4
+            im = text_img(ln, sz, 900, O.ORANGE if ln in accent else O.WHITE, tracking=-0.02)
+        ims.append(im)
+    lh = int(size * 1.08)
+    w = max(i.width for i in ims) + 2 * padx
+    h = lh * (len(ims) - 1) + ims[-1].height + 2 * pady - 8
+    S = 3
+    big = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0))
+    from PIL import ImageDraw as _D
+    _D.Draw(big).rounded_rectangle((0, 0, w * S - 1, h * S - 1), radius * S, fill=O.NAVY + (int(255 * alpha),))
+    panel = big.resize((w, h), Image.LANCZOS)
+    y = pady - 6
+    for im in ims:
+        panel.alpha_composite(im, ((w - im.width) // 2, y))
+        y += lh
+    O._cache[key] = panel
+    return panel
+
+
 # ================================================================ Max | Claim Check A/B
 MAX_TRACKS = {"A": ("drive", 7), "B": ("bounce", 3)}
 
@@ -240,15 +269,13 @@ def max_v_frame(sp, t):
             cv.paste(O.vertical(f, c["who"], zoom=c["z"] * 1.1, fy_frac=s["fy_frac"]))
         F.top_shade(cv)
         if t < c2:
-            O.pop(cv, F.headline(["MAX THOUGHT", "HE WAS FINE", "AFTER HIS ACCIDENT."], ["HE WAS FINE"], 100),
-                  540, 420, t, 0.0, dur=0.15)
+            O.pop(cv, boxed(["MAX THOUGHT", "HE WAS FINE", "AFTER HIS ACCIDENT."], ["HE WAS FINE"], 74), 540, 372, t, 0.0, dur=0.15)
             nm = F.name_only("Max")
             place(cv, nm, 70 + nm.width / 2, 1090, alpha=ease_out_cubic(prog(t, 0.15, 0.15)))
         elif t < c4:
-            O.pop(cv, F.headline(["DAYS LATER\u2026"], ["DAYS LATER\u2026"], 104), 540, 400, t, c2, dur=0.15)
+            O.pop(cv, boxed(["DAYS LATER\u2026"], ["DAYS LATER\u2026"], 84), 540, 330, t, c2, dur=0.15)
         else:
-            O.pop(cv, F.headline(["HE DIDN'T REALIZE", "HOW IMPORTANT IT WAS", "TO TAKE HIS INJURIES", "SERIOUSLY."],
-                                 ["SERIOUSLY."], 80), 540, 400, t, c4, dur=0.15)
+            O.pop(cv, boxed(["HE UNDERESTIMATED", "HIS INJURIES."], ["HIS INJURIES."], 84), 540, 352, t, c4, dur=0.15)
         return cv
     return F.max_frame(sp, t)   # identical approved end card (timed from this spot's end-card start)
 
