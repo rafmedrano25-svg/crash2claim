@@ -1,0 +1,21 @@
+{
+  "id": "kylee",
+  "title": "Hit in a crosswalk by an uninsured driver",
+  "rebrand": {
+    "card_frame": 443, "fade": 6,
+    "versions": [
+      {"source": "media/Kylee_original.mp4", "output": "C2C_RealStories_Kylee_FINAL.mp4", "x264": {"preset": "slow", "crf": "18", "level": "5.0"}}
+    ]
+  },
+  "end_card": {
+    "top": ["coral"], "bottom": ["teal", "coral"],
+    "items": [
+      {"spans": [["Crash", "white"], ["2", "coral"], ["Claim", "white"]], "weight": 700, "px": 128},
+      {"gap": 88, "rule": [180, 9], "colour": "teal"},
+      {"gap": 77, "spans": [["Every accident", "white"]], "weight": 800, "px": 84},
+      {"gap": 39, "spans": [["has a story.", "white"]], "weight": 800, "px": 84},
+      {"gap": 92, "rule": [120, 9], "colour": "coral"},
+      {"gap": 56, "button": "Crash2Claim.com", "size": [626, 100], "weight": 700, "px": 54}
+    ]
+  }
+}
