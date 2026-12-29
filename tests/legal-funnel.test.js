@@ -639,7 +639,7 @@ async function storyProd(sheet, run) {
     url = String(url);
     if (/ipinfo/.test(url)) return J(200, { country_code: "US" });
     if (/oauth2|token/.test(url)) return J(200, { access_token: "x", expires_in: 3600 });
-    if (/values:batchGet/.test(url)) return J(200, { valueRanges: [{ values: sheet.rows.map((r) => [r.phone]) }, { values: sheet.rows.map((r) => [r.email]) }, { values: sheet.rows.map((r) => [r.id]) }] });
+    if (/values:batchGet/.test(url)) return J(200, { valueRanges: [{ values: sheet.rows.map((r) => [r.phone]) }, { values: sheet.rows.map((r) => [r.id]) }, { values: sheet.rows.map((r) => [r.at || new Date().toISOString()]) }, {}] });
     if (/:append/.test(url)) {
       if (sheet.fail) return J(500, { error: { message: "backend" } });
       const row = JSON.parse(opts.body).values[0];

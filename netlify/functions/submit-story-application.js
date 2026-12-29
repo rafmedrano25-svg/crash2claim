@@ -237,13 +237,14 @@ function isPreviewDryRun(event, applicant) {
   return !production && !!(applicant && applicant.preview_dry_run === true);
 }
 
-// Duplicate-detection is keyed off these two columns. Resolved by
-// COLUMNS index rather than hard-coded letters, so if a column is
-// ever inserted/removed above, the duplicate check automatically
-// keeps checking the right columns.
-const PHONE_COLUMN_INDEX = COLUMNS.indexOf("phone");
-const EMAIL_COLUMN_INDEX = COLUMNS.indexOf("email");
-const APPLICANT_ID_COLUMN_INDEX = COLUMNS.indexOf("applicant_id");
+// Duplicate detection: the same normalized phone number received within
+// DUPLICATE_DAYS (the same rule as Claim Check, claim-submit.js).
+// Nothing else (email, name, date of birth, IP address, browser) makes
+// an application a duplicate. Columns are resolved by COLUMNS index
+// rather than hard-coded letters, so if a column is ever
+// inserted/removed above, the check keeps reading the right ones.
+const DUPLICATE_DAYS = 30;
+const DUPLICATE_CHECK_COLUMNS = ["phone", "applicant_id", "server_received_at", "application_date"];
 
 exports.handler = async function (event) {
   if (event.httpMethod !== "POST") {
@@ -276,7 +277,6 @@ exports.handler = async function (event) {
   // requires exactly 10 digits remain. This only confirms the number
   // has a valid 10-digit structure; it does not verify the number is
   // real, active, or belongs to the applicant.
-  var normalizedEmail = normalizeEmail(applicant.email);
   var normalizedPhone = normalizePhone(applicant.phone);
   if (normalizedPhone.length !== 10) {
     console.log("[submit-story-application] Rejected: invalid phone number after normalization. applicant_id=" + applicantIdForLogging);
@@ -387,13 +387,14 @@ exports.handler = async function (event) {
     var accessToken = await getGoogleAccessToken(email, privateKey);
     var sheetTabName = await getFirstSheetTitle(sheetId, accessToken);
 
-    // Duplicate check: same email OR same phone as an existing row.
-    // Fails OPEN — if the check itself errors (permissions, transient
-    // API issue, etc.) we log it and fall through to a normal append
-    // rather than blocking a legitimate applicant.
+    // Duplicate check: same phone as a row received within
+    // DUPLICATE_DAYS. Fails OPEN — if the check itself errors
+    // (permissions, transient API issue, etc.) we log it and fall
+    // through to a normal append rather than blocking a legitimate
+    // applicant. An error is never reported as a duplicate.
     var isDuplicate = false;
     try {
-      isDuplicate = await checkForDuplicate(sheetId, sheetTabName, accessToken, normalizedEmail, normalizedPhone, applicant.applicant_id);
+      isDuplicate = await checkForDuplicate(sheetId, sheetTabName, accessToken, normalizedPhone, applicant.applicant_id);
     } catch (dupErr) {
       console.error("[submit-story-application] Duplicate check failed, proceeding as non-duplicate. applicant_id=" + applicantIdForLogging + " reason=" + (dupErr && dupErr.message));
     }
@@ -408,7 +409,7 @@ exports.handler = async function (event) {
     }
 
     if (isDuplicate) {
-      console.log("[submit-story-application] Duplicate detected, no row written. applicant_id=" + applicantIdForLogging);
+      console.log("[submit-story-application] Duplicate detected, no row written. matched_field=phone window_days=" + DUPLICATE_DAYS + " applicant_id=" + applicantIdForLogging);
       return jsonResponse(200, { ok: true, duplicate: true, applicant_id: applicantIdForLogging });
     }
 
@@ -422,6 +423,7 @@ exports.handler = async function (event) {
 
     var row = buildRow(applicant, serverSubmissionId, serverReceivedAt);
     await appendRow(sheetId, sheetTabName, accessToken, row);
+    console.log("[submit-story-application] Application saved. applicant_id=" + applicantIdForLogging);
 
     // TrustedForm Retain — HOT LEAD only. lead_status here is
     // RECOMPUTED via the same authoritative computeLeadStatus()
@@ -445,13 +447,6 @@ exports.handler = async function (event) {
     return jsonResponse(502, { ok: false, error: "sheet_write_failed", applicant_id: applicantIdForLogging });
   }
 };
-
-// Lower-case + trim. Doesn't attempt full RFC validation — the client
-// already requires a non-empty value; this just makes comparison
-// case/whitespace-insensitive (Jane@X.com === jane@x.com).
-function normalizeEmail(email) {
-  return String(email || "").trim().toLowerCase();
-}
 
 // Digits only, then strip a leading US country code (1) so
 // "+1 (512) 555-1234", "15125551234", and "512-555-1234" all
@@ -854,31 +849,29 @@ function columnIndexToLetter(index) {
   return letter;
 }
 
-// Reads the phone and email columns (row 2 onward, skipping the
-// header) and checks whether the incoming normalized email or phone
-// matches any existing row. One batchGet covers both columns.
-// Returns false (no match), true (an earlier, different application
-// has this phone or email) or "same_submission" (the matching row has
-// this request's own applicant_id: a retry of a saved submission).
-async function checkForDuplicate(sheetId, sheetTabName, accessToken, normalizedEmail, normalizedPhone, applicantId) {
-  if (!normalizedEmail && !normalizedPhone) return false;
+// Reads the phone, applicant ID and received-date columns (row 2
+// onward, skipping the header) in one batchGet and looks for the
+// incoming normalized phone. Returns
+//   "same_submission"  a row has this phone AND this request's own
+//                      applicant_id: a retry of a saved submission
+//   true               another application has this phone and was
+//                      received within DUPLICATE_DAYS
+//   false              no match, or only older ones
+// A matching row with no readable date is not counted as a duplicate:
+// an extra row can be cleaned up, a lost applicant can't.
+async function checkForDuplicate(sheetId, sheetTabName, accessToken, normalizedPhone, applicantId, now) {
+  if (!normalizedPhone) return false;
 
-  var phoneLetter = columnIndexToLetter(PHONE_COLUMN_INDEX);
-  var emailLetter = columnIndexToLetter(EMAIL_COLUMN_INDEX);
-  var idLetter = columnIndexToLetter(APPLICANT_ID_COLUMN_INDEX);
-  var phoneRange = sheetTabName + "!" + phoneLetter + "2:" + phoneLetter;
-  var emailRange = sheetTabName + "!" + emailLetter + "2:" + emailLetter;
-  var idRange = sheetTabName + "!" + idLetter + "2:" + idLetter;
-
+  // Raw values: a date cell arrives as its serial number whatever the
+  // column's display format is.
   var url =
     "https://sheets.googleapis.com/v4/spreadsheets/" +
     sheetId +
-    "/values:batchGet?ranges=" +
-    encodeURIComponent(phoneRange) +
-    "&ranges=" +
-    encodeURIComponent(emailRange) +
-    "&ranges=" +
-    encodeURIComponent(idRange);
+    "/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER" +
+    DUPLICATE_CHECK_COLUMNS.map(function (key) {
+      var letter = columnIndexToLetter(COLUMNS.indexOf(key));
+      return "&ranges=" + encodeURIComponent(sheetTabName + "!" + letter + "2:" + letter);
+    }).join("");
 
   var res = await fetch(url, { headers: { Authorization: "Bearer " + accessToken } });
   if (!res.ok) {
@@ -886,21 +879,45 @@ async function checkForDuplicate(sheetId, sheetTabName, accessToken, normalizedE
   }
   var data = await res.json();
   var valueRanges = (data && data.valueRanges) || [];
-  var existingPhones = flattenColumn(valueRanges[0]);
-  var existingEmails = flattenColumn(valueRanges[1]);
-  var existingIds = flattenColumn(valueRanges[2]);
+  var phones = flattenColumn(valueRanges[0]);
+  var ids = flattenColumn(valueRanges[1]);
+  var received = flattenColumn(valueRanges[2]);
+  var applied = flattenColumn(valueRanges[3]);
 
-  var matched = false, same = false;
-  var rows = Math.max(existingPhones.length, existingEmails.length);
-  for (var i = 0; i < rows; i++) {
-    var hit = (normalizedPhone && normalizePhone(existingPhones[i] || "") === normalizedPhone) ||
-      (normalizedEmail && normalizeEmail(existingEmails[i] || "") === normalizedEmail);
-    if (!hit) continue;
-    matched = true;
-    if (applicantId && String(existingIds[i] || "") === String(applicantId)) same = true;
+  var since = (now || Date.now()) - DUPLICATE_DAYS * 86400000;
+  var recent = false;
+  for (var i = 0; i < phones.length; i++) {
+    if (normalizePhone(phones[i]) !== normalizedPhone) continue;
+    if (applicantId && String(ids[i] || "") === String(applicantId)) return "same_submission";
+    // server_received_at is the server's own clock; application_date
+    // (the browser's) is only for old rows without it.
+    var at = sheetTimeMs(received[i]);
+    if (isNaN(at)) at = sheetTimeMs(applied[i]);
+    if (at >= since) recent = true;
   }
-  if (same) return "same_submission";
-  return matched;
+  return recent;
+}
+
+// A date cell as epoch milliseconds, or NaN. Handles the serial number
+// Sheets stores for "MM/DD/YYYY h:mm AM/PM" (formatEasternTimestamp),
+// the same text if the cell was kept as text, and ISO 8601.
+function sheetTimeMs(value) {
+  if (typeof value === "number") return value > 0 ? easternWallToMs((value - 25569) * 86400000) : NaN;
+  var text = String(value || "").trim();
+  var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4}),? (\d{1,2}):(\d{2})(?::\d{2})? ?([AP])M$/i.exec(text);
+  if (m) return easternWallToMs(Date.UTC(+m[3], +m[1] - 1, +m[2], (+m[4] % 12) + (/p/i.test(m[6]) ? 12 : 0), +m[5]));
+  return /^\d{4}-\d{2}-\d{2}T/.test(text) ? Date.parse(text) : NaN;
+}
+
+// Eastern wall-clock time (given as if it were UTC) to epoch ms.
+function easternWallToMs(wall) {
+  var p = {};
+  new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York", hourCycle: "h23",
+    year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric",
+  }).formatToParts(new Date(wall)).forEach(function (x) { p[x.type] = +x.value; });
+  var shown = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  return wall + (Math.floor(wall / 1000) * 1000 - shown);
 }
 
 function flattenColumn(valueRange) {
@@ -1288,6 +1305,16 @@ async function getFirstSheetTitle(sheetId, accessToken) {
   return title;
 }
 
+// The row is written with USER_ENTERED (so dates stay real dates), which
+// also makes Sheets turn a long run of digits into a number and keep
+// only 15 of them: Meta's 16-20 digit campaign / ad set / ad IDs would be
+// saved wrong. It would also run a value starting with = + - @ as a
+// formula. A leading apostrophe stores those as the plain text they are
+// (Sheets does not show it or return it).
+function sheetText(value) {
+  return /^(\d{12,}$|[=+\-@])/.test(value) ? "'" + value : value;
+}
+
 async function appendRow(sheetId, sheetTabName, accessToken, row) {
   var range = encodeURIComponent(sheetTabName + "!A1");
   var url =
@@ -1303,7 +1330,7 @@ async function appendRow(sheetId, sheetTabName, accessToken, row) {
       Authorization: "Bearer " + accessToken,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ values: [row] }),
+    body: JSON.stringify({ values: [row.map(sheetText)] }),
   });
 
   if (!res.ok) {
@@ -1325,10 +1352,11 @@ function jsonResponse(statusCode, bodyObj) {
 // runtime — these extra exports just let the pure normalization /
 // duplicate-matching logic be unit-tested directly.
 if (typeof module !== "undefined" && module.exports) {
-  module.exports.normalizeEmail = normalizeEmail;
   module.exports.normalizePhone = normalizePhone;
   module.exports.columnIndexToLetter = columnIndexToLetter;
   module.exports.checkForDuplicate = checkForDuplicate;
+  module.exports.sheetTimeMs = sheetTimeMs;
+  module.exports.sheetText = sheetText;
   module.exports.runUsVerification = runUsVerification;
   module.exports.validateUsPhoneStructure = validateUsPhoneStructure;
   module.exports.computeLeadStatus = computeLeadStatus;

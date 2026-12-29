@@ -293,7 +293,7 @@
       '<p class="ctc-note cr-notice">' + NOTICE + "</p>" +
       '<label class="ctc-consent"><input type="checkbox" name="consent"' + (S.consent ? " checked" : "") + "><span>" + esc(CONSENT.text(CONSENT.current)) + "</span></label>" +
       '<div id="crAck">' + ackHtml(cp) + "</div>" +
-      '<div class="cc-hp" aria-hidden="true"><label>Company <input type="text" name="company" tabindex="-1" autocomplete="off"></label></div>' +
+      '<div class="cc-hp" aria-hidden="true"><label>Leave this empty <input type="text" name="c2c_check" tabindex="-1" autocomplete="off"></label></div>' +
       '<p class="cc-formerr ctc-err" role="alert">' + esc(S.formError) + "</p>" +
       // Who the call goes to is shown ABOVE the button.
       '<div class="cr-disc" id="crDisc">' + discHtml(cp, false) + "</div>" +
@@ -532,7 +532,10 @@
       trustedformCertUrl: tf ? tf.value : "",
       test: isTest,
       elapsedMs: Date.now() - S.startedAt,
-      company: (form.querySelector('input[name="company"]') || {}).value || "",
+      // Hidden bot check. Its name and label must not look like an address
+      // field: browser autofill used to put the visitor's employer in it
+      // (it was "Company"), and the server then dropped a real lead.
+      company: (form.querySelector('input[name="c2c_check"]') || {}).value || "",
     };
     fetch(CFG.submitEndpoint, {
       method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body),
