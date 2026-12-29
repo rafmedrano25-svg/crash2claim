@@ -1,0 +1,10 @@
+{
+  "_what": "Social Cover V1 for the Crash2Claim Organic series (approved playbook concepts + Max-only extras). Each cover is a real frame of the pictured person, named on the cover. Render: python3 -m studio.cover participants/organic/covers.json --grid",
+  "on_screen_name": "Crash2Claim",
+  "folder": "Organic",
+  "covers": [
+    { "video": "C2C_Organic_05_It_Looked_So_Minor.mp4", "name": "Max",
+      "headline": ["IT LOOKED", "SO MINOR"], "accent": ["SO MINOR"],
+      "still": { "source": "media/organic/src/max.mp4", "t": 100.6, "scale": 1.45 } }
+  ]
+}

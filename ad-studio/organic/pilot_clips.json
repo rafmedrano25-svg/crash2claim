@@ -1,0 +1,15 @@
+{
+ "_what": "It Looked So Minor: clip list from the approved Creative Playbook (concept 5). Times are seconds in the source files. Do not trim inside a clip.",
+ "clips": [
+  {"id": "c1", "who": "auriel", "src": "auriel", "in": 50.600, "out": 51.560, "text": "it wasn't a hard hit."},
+  {"id": "c2", "who": "auriel", "src": "auriel", "in": 120.670, "out": 126.900, "text": "Looked like you just needed to put the grill back on the front and everything was going to be okay."},
+  {"id": "c3", "who": "taylor", "src": "taylor", "in": 131.740, "out": 137.860, "text": "I was just frustrated because it was the first light snow of the winter."},
+  {"id": "c4", "who": "max", "src": "max", "in": 98.930, "out": 103.750, "text": "I didn't have any injuries, although my neck was mangled."},
+  {"id": "c5", "who": "auriel", "src": "auriel", "in": 172.280, "out": 177.030, "text": "they were no longer willing to repair the damages, even though it looked so minor."},
+  {"id": "c6", "who": "auriel", "src": "auriel", "in": 177.240, "out": 182.120, "text": "The cost just exceeded everything with the front cameras and all the logistics."},
+  {"id": "c7", "who": "taylor", "src": "taylor", "in": 80.440, "out": 87.050, "text": "The car was totaled, so the front of it was like completely crushed in"},
+  {"id": "c8", "who": "max", "src": "max", "in": 104.140, "out": 107.780, "text": "My back was hurting a couple days after the accident."},
+  {"id": "c9", "who": "max", "src": "max", "in": 210.800, "out": 216.620, "text": "If you have a little twinge or some sort of even a small injury. Take care of it."},
+  {"id": "c10", "who": "max", "src": "max", "in": 221.080, "out": 224.300, "text": "because you never know what can come of that."}
+ ]
+}
