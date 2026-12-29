@@ -75,11 +75,12 @@ def share_v_frame(sp, t):
     f = sp.still("ann", "ann", 90.0)
     cv.paste(O.blurred_bg(f, darken=0.72))
     l1, l2 = v["lines"]
-    if tl < 1.6:
+    p1 = s.get("p1", 1.6)
+    if tl < p1:
         O.pop(cv, F.headline(l1, [], 116), 540, 760, tl, 0.0)
         O.pop(cv, F.headline(l2, [l2[-1]], 116), 540, 1050 if len(l1) == 2 and len(l2) == 2 else 990, tl, 0.35)
     else:
-        q = tl - 1.6
+        q = tl - p1
         O.pop(cv, F.headline(v["reprise"], [v["reprise"][-1]], 96), 540, 640, q, 0.0, dur=0.15)
         O.pop(cv, fit_button(v["cta"]), 540, 900, q, 0.08)
         O.pop(cv, wordmark_c(80), 540, 1070, q, 0.22)
@@ -88,22 +89,24 @@ def share_v_frame(sp, t):
 
 
 def share_audio(spec, clips, path):
-    n = int(F.DUR * SR)
+    D = spec.get("dur", F.DUR)
+    n = int(D * SR)
     dia, fx = np.zeros((n, 2)), np.zeros((n, 2))
     for c in clips:
         x = O.clip_audio(c["src"], c["a"], c["dur"])
         O.put(dia, x, c["start"], -20.0 - O.active_rms_db(x))
-    bed = O.rms_norm(M.bed("pulse", F.DUR + 1, {"bpm": 120, "seed": 21}), -27)[:n]   # approved track
+    bed = O.rms_norm(M.bed("pulse", D + 1, {"bpm": 120, "seed": 21}), -27)[:n]   # approved track
     env = np.full(n, 10 ** (-6 / 20))
     env[: int(1.2 * SR)] = 1.0
     env[int(max(c["start"] + c["dur"] for c in clips) * SR):] = 1.0
     env = np.convolve(env, np.ones(int(0.08 * SR)) / int(0.08 * SR), mode="same")
     bed *= env[:, None]
-    bed[-int(0.45 * SR):] *= np.linspace(1, 0, int(0.45 * SR))[:, None]
+    fo = int(spec.get("fade", 0.45) * SR)
+    bed[-fo:] *= np.linspace(1, 0, fo)[:, None] ** 1.5
     rng = np.random.default_rng(4)
     for k in range(5):
         O.put(fx, M.sfx_sound("tick", rng), k * 0.24, -10)
-    for h in (spec["endcard"] - 0.08, spec["endcard"] + 1.52):
+    for h in (spec["endcard"] - 0.08, spec["endcard"] + spec.get("p1", 1.6) - 0.08):
         O.put(fx, M.sfx_sound("whoosh", rng), h, -11)
     O.write_wav(f"{F.WORK}/{spec['name']}_premix.wav", dia + bed + fx)
     O.loudnorm(f"{F.WORK}/{spec['name']}_premix.wav", path)
@@ -277,7 +280,7 @@ def render(spec, builder, audio_fn, sheet_only):
         audio_fn(spec, sp.clips, wav)
     wr = None if sheet_only else O.Writer(f"{F.WORK}/{spec['name']}_v.mp4")
     sheet = []
-    for i in range(F.NF):
+    for i in range(int(round(spec.get("dur", F.DUR) * O.FPS))):
         cv = builder(sp, i / O.FPS)
         if wr:
             wr.write(cv)
@@ -301,6 +304,17 @@ if __name__ == "__main__":
     if "share" in which:
         for k, v in VARIANTS.items():
             render(dict(SHARE_BASE, name=v["name"], v=v), share_v_frame, share_audio, so)
+    if "share12" in which:
+        # 12 s cut: montage hard-cuts to the ending as Taylor finishes; V1/V2 read "SETTLED OR ONGOING."
+        last = SHARE_BASE["clips"][-1]
+        cut = round(last[0] + (last[4] - last[3]), 2)
+        base12 = dict(SHARE_BASE, dur=12.0, endcard=cut, p1=1.8, fade=0.9,
+                      broll=[(cut, w, ts) for _, w, ts in SHARE_BASE["broll"]])
+        for k, v in VARIANTS.items():
+            v12 = dict(v, name=v["name"].replace("C2C_15s_", "C2C_12s_"))
+            if k in ("V1", "V2"):
+                v12["lines"] = (["SETTLED OR", "ONGOING."], ["EVERY STORY", "MATTERS."])
+            render(dict(base12, name=v12["name"], v=v12), share_v_frame, share_audio, so)
     if "max" in which:
         for tag in MAX_TRACKS:
             render(max_spec(tag), max_v_frame, max_audio, so)
