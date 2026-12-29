@@ -26,8 +26,8 @@
  * submitting. Hot lead rules (lq-v3, ALL required; an unknown answer
  * never qualifies, and "Not sure" qualifies only where a rule lists
  * "unsure", which today is fault alone):
- *   18 or older; accident within two years; claim still ongoing (so
- *   never denied, settled or "Not sure"); injured; fault is the other
+ *   18 or older; accident within two years; claim still ongoing or
+ *   not yet filed (never denied, settled or "Not sure"); injured; fault is the other
  *   party, both parties or "Not sure"; medical treatment received
  *   (immediately or later); NOT currently represented by an attorney
  *   (looking, or not actively searching). Every state, DC and PR.
@@ -129,7 +129,7 @@
   var RULES = {
     minAge: 18,
     accidentAge: ["under_30d", "1_3m", "3_6m", "6_12m", "1_2y"],
-    claimStatus: ["ongoing"], // excludes denied, settled, not filed and "Not sure"
+    claimStatus: ["ongoing", "not_filed"], // excludes denied, settled and "Not sure"
     injured: ["yes"],
     attorney: ["looking", "not_searching"], // not currently represented
     fault: ["other_party", "both", "unsure"], // "The other party", "Both parties", "Not sure"

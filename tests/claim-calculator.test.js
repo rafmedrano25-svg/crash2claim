@@ -416,12 +416,13 @@ const tier = (over) => RESULTS.tierFor(Object.assign({}, QA, over)).tier;
 test("results: tier 1 = screening passed + other party at fault", () => {
   assert.strictEqual(tier({}), 1);
   assert.strictEqual(tier({ treatment: "yes_later", attorney: "not_searching" }), 1);
+  assert.strictEqual(tier({ claimStatus: "not_filed" }), 1);
 });
 test("results: tier 2 = screening passed, fault shared or not sure", () => {
   for (const o of [{ fault: "both" }, { fault: "unsure" }, { fault: "both", treatment: "yes_later" }]) assert.strictEqual(tier(o), 2, JSON.stringify(o));
 });
 test("results: tier 3 = existing screening (classify) not passed", () => {
-  for (const o of [{ accidentAge: "over_2y" }, { accidentAge: "unsure" }, { claimStatus: "settled" }, { claimStatus: "not_filed" }, { claimStatus: "denied" }, { claimStatus: "unsure" }, { injured: "no" }, { attorney: "represented" }, { attorney: "switching" }, { attorney: "settled" }, { dob: "" }, { fault: "me" }, { fault: "undetermined" }, { treatment: "planning" }, { treatment: "no" }, { treatment: "prefer_not" }]) assert.strictEqual(tier(o), 3, JSON.stringify(o));
+  for (const o of [{ accidentAge: "over_2y" }, { accidentAge: "unsure" }, { claimStatus: "settled" }, { claimStatus: "denied" }, { claimStatus: "unsure" }, { injured: "no" }, { attorney: "represented" }, { attorney: "switching" }, { attorney: "settled" }, { dob: "" }, { fault: "me" }, { fault: "undetermined" }, { treatment: "planning" }, { treatment: "no" }, { treatment: "prefer_not" }]) assert.strictEqual(tier(o), 3, JSON.stringify(o));
 });
 test("results: deterministic, personalized, no amounts, guarantees or 'no case' wording", () => {
   for (const over of [{}, { fault: "both" }, { attorney: "represented" }]) {

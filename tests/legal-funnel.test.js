@@ -74,8 +74,8 @@ test("qualified: adult, within 2 years, ongoing, injured, eligible fault, treate
 test("represented, switching or settled -> not qualified", () => {
   ["switching", "represented", "settled"].forEach((v) => assert.deepStrictEqual(q({ attorney: v }).failed, ["attorney"], v));
 });
-test("settled / not filed / denied claim -> not qualified", () => {
-  ["settled", "not_filed", "denied"].forEach((v) => assert.strictEqual(q({ claimStatus: v }).qualified, false, v));
+test("claim ongoing or not yet filed -> qualifies", () => {
+  ["ongoing", "not_filed"].forEach((v) => assert.strictEqual(q({ claimStatus: v }).qualified, true, v));
 });
 test("accident older than 2 years -> not qualified; every range within two years qualifies", () => {
   assert.strictEqual(q({ accidentAge: "over_2y" }).qualified, false);
