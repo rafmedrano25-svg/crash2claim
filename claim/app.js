@@ -258,7 +258,7 @@
       // On our own line this is, word for word, the call acknowledgment
       // recorded on submit: don't shorten it here without a new consent version.
       CTC.ctaDetails(cp, "We don\u2019t send your Claim Check answers or contact details to the advertiser.") +
-      (cp.demo ? '<p class="cc-preview cr-preview" id="crDemo">Preview only: this is a sample campaign. No call will be placed.</p>' : "");
+      (cp.demo ? '<p class="cc-preview cr-preview" id="crDemo">Preview only. No call will be placed.</p>' : "");
   }
 
   // Final page: results + (tiers 1-2) contact capture and the call.
@@ -281,13 +281,15 @@
         : r.dryRun ? '<p class="cc-preview cr-preview">Preview only: nothing was stored or sent.</p>' : "";
       var ref = r.leadId ? '<p class="cr-ref">Reference: <span class="cr-id">' + esc(r.leadId) + "</span></p>" : "";
       if (cp && cp.firstParty) {
-        // Same call screen as Share Your Story (legal-call.js callBlock).
-        // The results card was on the screen just before this one.
-        return '<div class="cr cr--sent" data-tier="' + c.tier + '"><div class="cr-done" id="crDone">' +
-          '<div class="cr-ic">' + RICON.check + "</div>" +
-          '<h1 class="cr-sub" id="qTitle" tabindex="-1">Your request has been received.</h1>' +
-          CTC.callBlock(cp, { id: "crDial", h: "h2", footnote: c.footnote }) +
-          ref + previewNote + "</div></div>";
+        // Same call card as Share Your Story (legal-call.js callCard), on
+        // the same navy page (body.cc-call). The confirmation sits above
+        // it; the results card was on the screen just before this one.
+        return '<div class="cc-sent" id="crDone" data-tier="' + c.tier + '">' +
+          '<h1 class="cc-sent-h" id="qTitle" tabindex="-1">' + RICON.check + "<span>Your request has been received.</span></h1>" +
+          ref + "</div>" +
+          CTC.callCard(cp, { id: "crDial", h: "h2", declineHref: "/" }) +
+          (cp.demo ? '<p class="lc-ptag" id="crDemo">Preview only. No call will be placed.</p>'
+            : r.dryRun ? '<p class="lc-ptag">Preview only: nothing was stored or sent. This number really dials.</p>' : "");
       }
       return html + '<div class="cr-done" id="crDone">' +
         '<h2 class="cr-sub">Your request has been received.</h2>' +
@@ -342,6 +344,7 @@
       var cp = campaign();
       if (cp) legalEvent("legal_offer_displayed", { campaign_id: cp.id, demo: !!cp.demo });
       if (S.screen !== "results") return;
+      if (S.result && S.result.previewSample) { render(null, false); return; } // ?preview=results&submitted=1
       // Update only the parts that depend on the campaign (keeps typing).
       var ack = root.querySelector("#crAck"), disc = root.querySelector("#crDisc");
       if (ack) { ack.innerHTML = ackHtml(cp); bindAck(); }
@@ -404,6 +407,10 @@
     else html = under18Screen();
     // The About text is for the landing page only: minimal copy in the funnel.
     document.body.classList.toggle("cc-in-funnel", s !== "landing");
+    // The final call screen uses /legal-options' page styles (lc-page).
+    var cp = campaign(), callScreen = s === "results" && !!S.result && !!cp && !!cp.firstParty && tierContent().cta === "call";
+    document.body.classList.toggle("cc-call", callScreen);
+    document.body.classList.toggle("lc-page", callScreen);
     if (s === "landing") { root.innerHTML = html; startTally(); }
     else root.innerHTML = '<div class="cc-screen q-screen' + (s === "begin" ? " q-begin" : "") + '" data-screen="' + s + '">' + html + "</div>";
     var screen = root.firstElementChild;

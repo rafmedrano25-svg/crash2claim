@@ -131,7 +131,7 @@ label.ctc-consent {
   text-align: center; text-decoration: none; cursor: pointer;
 }
 .lcs-ic { flex-shrink: 0; width: 22px; height: 22px; }
-.lo-h, .lo-note, .lcs-h, .lcs-copy, .lcs-note, .q-done--sent .q-done-text { text-wrap: balance; }
+.lo-h, .lo-note, .q-done--sent .q-done-text { text-wrap: balance; }
 .lo-yes:hover, .lcs-btn:hover { color: #fff; background: var(--coral-dark, #e8482a); }
 .lo-yes:focus-visible, .lo-no:focus-visible, .lcs-btn:focus-visible { outline: 3px solid var(--navy, #0f2540); outline-offset: 2px; }
 .lo-no { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; padding: 0 14px; border: 0; background: none; font: 600 15px var(--font, Inter, system-ui, sans-serif); color: var(--navy, #0f2540); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -181,20 +181,11 @@ label.ctc-consent {
 .lc--call .lc-decline { color: var(--navy); }
 @media (min-width: 640px) { .lc-page .lc--call { margin: 0; padding: 20px 28px 24px; } }
 
-/* Final call screen, the same on both funnels (legal-call.js callBlock):
-   headline, one line, TAP TO CALL, button, who answers. No image, so
-   the button is above the fold. */
-.lcs { width: 100%; text-align: center; }
-.lcs .lcs-h { margin: 0; font-size: clamp(20px, 6.2vw, 26px); line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; color: var(--navy); }
-.lcs-copy { margin: 8px 0 0; font-size: 16px; line-height: 1.45; color: #33435a; }
-.lcs .ctc-h { margin-top: 14px; margin-bottom: 8px; font-size: 20px; }
-.lcs .lcs-btn, .lc-sticky .lcs-btn { margin: 0; }
-.lcs-note { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: #3d4a5c; }
-.lcs .ctc-foot, .lcs .ctc-links { margin-top: 8px; text-wrap: balance; }
-.lcs-nb { white-space: nowrap; }
-.lc-page .lc--story { padding: 24px 20px 16px; }
-.lc--story .lc-decline { margin-top: 0; }
-@media (min-width: 640px) {
-  .lcs .lcs-h { font-size: 30px; }
-  .lc-page .lc--story { padding: 28px 32px 18px; }
+/* Final call card (legal-call.js callCard): headline on one line on
+   phones; on very short screens a shallower photo keeps the button in view. */
+@media (max-width: 639px) {
+  .lc-page .lc--own .lc-h { font-size: min(28px, 6.8vw); }
+}
+@media (max-width: 639px) and (max-height: 600px) {
+  .lc-page .lc--own .lc-img { aspect-ratio: 3 / 1; }
 }
