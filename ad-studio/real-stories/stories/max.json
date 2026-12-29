@@ -1,0 +1,37 @@
+{
+  "id": "max",
+  "title": "He stopped for a family at a crosswalk",
+  "source": "media/Grok_Max_Reanactment_post.mp4",
+  "content_frames": 459,
+  "output": "C2C_RealStories_Max_1080x1920.mp4",
+  "uncaption": {
+    "on": 4, "second_line": 27, "off": 83,
+    "panel_rows": [255, 935], "text_rows": [400, 820], "first_line_bottom": 585,
+    "panel_bgr": [58.0, 30.5, 11.0], "shadow": [4, 5],
+    "heads": [
+      {"radius": [52, 72], "path": {"64": [955, 588], "66": [915, 597], "70": [857, 597], "74": [790, 597], "78": [742, 607], "82": [685, 612], "86": [630, 620]}},
+      {"radius": [52, 78], "path": {"64": [1040, 628], "66": [1010, 630], "70": [945, 635], "74": [870, 632], "78": [835, 640], "82": [775, 645], "86": [720, 650]}},
+      {"radius": [40, 52], "path": {"77": [682, 678], "78": [670, 675], "82": [605, 675], "86": [555, 650]}}
+    ],
+    "movers": {"from": 54, "x": [600, 1080], "dx": [-20, -11]}
+  },
+  "picture": [
+    {"frames": [178, 260], "zoom": 1.05, "anchor": [0.52, 0.36], "why": "Same-framing jump cut at 7.42 s: a slight push makes it read as a deliberate edit."},
+    {"frames": [260, 356], "tame_cyan": 0.5, "gamma": 0.95, "why": "Windshield tint renders electric blue; cabin slightly too dark on phones."}
+  ],
+  "voice_gain_db": 0,
+  "bed_automation": [[0.0, 4.0], [3.3, 4.0], [3.7, 0.0]],
+  "source_fade_out": [18.86, 19.12],
+  "cues": [
+    {"fx": "swell", "at": 0.0, "db": -18, "args": {"dur": 0.42, "lo": 300, "hi": 1500}, "why": "Hook: a breath in under the car arriving."},
+    {"fx": "roll_to_stop", "at": 0.12, "db": -13, "args": {"dur": 1.25}, "why": "Hook: tyres slow, suspension settles as the car stops."},
+    {"fx": "street", "at": 0.0, "db": -26, "args": {"dur": 3.95, "birds": 0.55}, "why": "Quiet neighbourhood."},
+    {"fx": "stroller", "at": 1.0, "db": -25, "args": {"dur": 2.75}, "why": "Stroller enters frame right."},
+    {"fx": "footsteps", "at": 2.0, "db": -22, "args": {"dur": 1.8, "people": 4}, "why": "The family crosses."},
+    {"fx": "whoosh", "at": 3.52, "db": -21, "args": {"dur": 0.42, "peak": 0.55, "hi": 1700}, "why": "Reenactment to interview."},
+    {"fx": "whoosh", "at": 10.55, "db": -20, "args": {"dur": 0.5, "peak": 0.57, "direction": -1, "seed": 12}, "why": "Interview to rearview mirror."},
+    {"fx": "cabin", "at": 10.78, "db": -28, "args": {"dur": 4.0}, "why": "We are inside the car now."},
+    {"fx": "approach", "at": 11.2, "db": -15, "args": {"dur": 3.36}, "why": "The SUV grows in the mirror; peaks at contact."},
+    {"fx": "thud", "at": 14.56, "db": -10, "why": "Contact, on the frame the camera jolts, in the gap after 'slammed into me'."}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "richard",
+  "title": "A sideswipe on a two-lane road",
+  "source": "media/Grok_Richard_Reactment_post.mp4",
+  "content_frames": 392,
+  "output": "C2C_RealStories_Richard_1080x1920.mp4",
+  "retag": {"frames": [9, 82], "box": [64, 1560, 729, 1635], "bar_end": 79, "keep": [[100, 273], [508, 523], [532, 704]],
+            "why": "Standing rule: first names only on screen. Surname lifted out, remaining words re-centred, same type and tag."},
+  "patch": {"frames": [310, 317], "box": [928, 584, 974, 670], "why": "Triangular matte glitch floating beside his head."},
+  "picture": [
+    {"frames": [0, 95], "rgb": [0.975, 1.0, 1.05], "sat": 0.95, "why": "Interview is heavily orange next to the neutral reenactments."},
+    {"frames": [143, 219], "rgb": [0.975, 1.0, 1.05], "sat": 0.95},
+    {"frames": [280, 318], "rgb": [0.975, 1.0, 1.05], "sat": 0.95}
+  ],
+  "voice_gain_db": 0,
+  "bed_automation": [[0.0, 0.0]],
+  "source_fade_out": [15.75, 16.42],
+  "cues": [
+    {"fx": "swell", "at": 0.0, "db": -16, "args": {"dur": 0.34, "lo": 320, "hi": 1700, "seed": 21}, "why": "Hook: adds the audible mid band to the existing sub hit, which phone speakers cannot play."},
+    {"fx": "whoosh", "at": 3.70, "db": -15, "args": {"dur": 0.5, "peak": 0.52, "seed": 13}, "why": "Interview to road."},
+    {"fx": "street", "at": 3.9, "db": -23, "args": {"dur": 2.2, "seed": 31, "bright": 1400}, "why": "Roadside air."},
+    {"fx": "pass_by", "at": 4.2, "db": -12, "args": {"dur": 1.9, "at": 1.55, "width": 0.3, "frm": -0.9, "to": 0.1}, "why": "The dark sedan closes in on the left."},
+    {"fx": "whoosh", "at": 8.88, "db": -15, "args": {"dur": 0.48, "peak": 0.52, "direction": -1, "seed": 14}, "why": "Interview to the squeeze."},
+    {"fx": "street", "at": 9.05, "db": -22, "args": {"dur": 2.75, "seed": 32, "bright": 1500}, "why": "Traffic around three cars in two lanes."},
+    {"fx": "pass_by", "at": 9.1, "db": -14, "args": {"dur": 1.5, "at": 1.0, "width": 0.4, "frm": -0.95, "to": -0.3, "seed": 15}, "why": "The blue car presses in from the left."},
+    {"fx": "scrape", "at": 10.14, "db": -9, "args": {"dur": 0.55}, "why": "Panel contact. Texture only: the low boom is already in the approved mix."},
+    {"fx": "street", "at": 13.15, "db": -22, "args": {"dur": 3.4, "seed": 33, "birds": 0.25}, "why": "Kerbside stillness under the existing siren."}
+  ]
+}
