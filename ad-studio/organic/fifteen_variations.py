@@ -327,6 +327,7 @@ def render(spec, builder, audio_fn, sheet_only):
 
 if __name__ == "__main__":
     which = [a for a in sys.argv[1:] if not a.startswith("--")] or ["share", "max"]
+    which = [w for w in which if w != "maxqa"] if "maxqa" not in sys.argv[1:2] else []
     so = "--sheet" in sys.argv
     if "share" in which:
         for k, v in VARIANTS.items():
@@ -345,3 +346,113 @@ if __name__ == "__main__":
     if "max" in which:
         for tag in MAX_TRACKS:
             render(max_spec(tag), max_v_frame, max_audio, so)
+
+
+# ================================================================ Max | Claim Check Q&A (narrator questions)
+NARR_VOICE = "/tmp/claude-0/s/127242339395/scratchpad/piper/en_US-ljspeech-high.onnx"   # LJSpeech: public domain
+QUESTIONS = ["Did you have any injuries?", "How severe were your injuries?", "What should you have done?"]
+
+
+def narrator_lines():
+    """Synthesize the three questions with Piper, trim silence, return 48 kHz mono arrays."""
+    import subprocess
+    out = []
+    for k, q in enumerate(QUESTIONS):
+        raw, wav = f"{F.WORK}/narr_q{k}_raw.wav", f"{F.WORK}/narr_q{k}.wav"
+        subprocess.run(["python3", "-m", "piper", "-m", NARR_VOICE, "-f", raw, "--length-scale", "0.92"],
+                       input=q.encode(), check=True, capture_output=True)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", raw, "-af",
+                        "silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
+                        "silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
+                        "highpass=f=90,acompressor=threshold=-20dB:ratio=3:attack=5:release=80,"
+                        "afade=t=in:d=0.01,areverse,afade=t=in:d=0.03,areverse",
+                        "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le", wav], check=True)
+        from scipy.io import wavfile
+        _, y = wavfile.read(wav)
+        out.append(y.astype(float) / 32768.0)
+    return out
+
+
+def max_qa_spec(tag="B"):
+    style, seed = MAX_TRACKS[tag]
+    qs = narrator_lines()
+    qd = [len(y) / SR for y in qs]
+    beat = 60 / (124 if style == "drive" else 102)
+    grid = beat / 4
+    q = lambda x: float(np.ceil(x / grid - 1e-6) * grid)
+    A = F.MAX["clips"]
+    listen = [165.00, 166.30, 167.10]        # Max silently listening (pause in his interview, 164.8-168.8 s)
+    plan = [("L", 0), ("A", 0), ("L", 1), ("A", 1), ("A", 2), ("L", 2), ("A", 3)]
+    clips, narr, sections, t = [], [], [], 0.0
+    for kind, k in plan:
+        s0 = 0.0 if not clips else q(t + 0.02)
+        if kind == "L":
+            d = qd[k] + 0.16
+            clips.append((s0, "max", "max", listen[k], listen[k] + d, "", 1.06, None, 1.0))
+            narr.append((s0 + 0.08, k))
+            sections.append(s0)
+        else:
+            _, who, src, a, b, text, z, pw, pz = A[k]
+            clips.append((s0, who, src, a, b, text, z, pw, pz))
+            d = b - a
+        t = s0 + d
+    end = float(np.ceil((t + 0.05) / beat) * beat)
+    dur = round(end + 2.9, 2)
+    bed, _ = track(style, dur, seed)
+    return dict(F.MAX, clips=clips, endcard=end, beat=beat, bed=bed, dur=dur, narr=narr, qs=qs,
+                sections=sections, first_answer=clips[1][0],
+                name=f"C2C_Max_Claim_Check_QA_{'Drive' if tag == 'A' else 'Bounce'}")
+
+
+def max_qa_frame(sp, t):
+    s = sp.spec
+    cv = Image.new("RGBA", (O.W, O.H), O.NAVY + (255,))
+    s1, s2, s3 = s["sections"]
+    if t < s["endcard"]:
+        c, tl, f = sp.footage(cv, t)
+        if (int(tl / (2 * s["beat"])) % 2 == 1) and c["pt"] is None:
+            cv.paste(O.vertical(f, c["who"], zoom=c["z"] * 1.1, fy_frac=s["fy_frac"]))
+        F.top_shade(cv)
+        if t < s2:
+            O.pop(cv, boxed(["MAX THOUGHT", "HE WAS FINE", "AFTER HIS ACCIDENT."], ["HE WAS FINE"], 74), 540, 372, t, 0.0, dur=0.15)
+            if t >= s["first_answer"]:
+                nm = F.name_only("Max")
+                place(cv, nm, 70 + nm.width / 2, 1090, alpha=ease_out_cubic(prog(t, s["first_answer"], 0.15)))
+        elif t < s3:
+            O.pop(cv, boxed(["DAYS LATER\u2026"], ["DAYS LATER\u2026"], 84), 540, 330, t, s2, dur=0.15)
+        else:
+            O.pop(cv, boxed(["HE UNDERESTIMATED", "HIS INJURIES."], ["HIS INJURIES."], 84), 540, 352, t, s3, dur=0.15)
+        return cv
+    return F.max_frame(sp, t)
+
+
+def max_qa_audio(spec, clips, path):
+    D = spec["dur"]
+    n = int(D * SR)
+    dia, fx = np.zeros((n, 2)), np.zeros((n, 2))
+    for c in clips:
+        if c["b"] > 164 and c["b"] < 169:        # listening shots: picture only
+            continue
+        x = O.clip_audio(c["src"], c["a"], c["dur"])
+        O.put(dia, x, c["start"], -19.0 - O.active_rms_db(x))
+    for st, k in spec["narr"]:
+        y = spec["qs"][k]
+        y2 = np.stack([y, y], 1)
+        O.put(dia, y2, st, -19.5 - O.active_rms_db(y2))
+    bed = O.rms_norm(spec["bed"], -26.5)[:n]
+    env = np.full(n, 10 ** (-7 / 20))
+    env[int(spec["endcard"] * SR):] = 1.0
+    env = np.convolve(env, np.ones(int(0.06 * SR)) / int(0.06 * SR), mode="same")
+    bed = bed * env[:, None]
+    bed[-int(0.6 * SR):] *= (np.linspace(1, 0, int(0.6 * SR)) ** 1.5)[:, None]
+    rng = np.random.default_rng(4)
+    for h in (spec["sections"][1] - 0.06, spec["sections"][2] - 0.06, spec["endcard"] - 0.08):
+        O.put(fx, M.sfx_sound("whoosh", rng), h, -12)
+    O.write_wav(f"{F.WORK}/{spec['name']}_premix.wav", dia + bed + fx)
+    O.loudnorm(f"{F.WORK}/{spec['name']}_premix.wav", path)
+
+
+if __name__ == "__main__" and "maxqa" in sys.argv:
+    sp_ = max_qa_spec("B")
+    print("dur", sp_["dur"], "sections", [round(x, 2) for x in sp_["sections"]], "endcard", round(sp_["endcard"], 2))
+    render(sp_, max_qa_frame, max_qa_audio, "--sheet" in sys.argv)
