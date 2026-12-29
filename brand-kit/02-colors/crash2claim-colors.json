@@ -1,0 +1,173 @@
+{
+  "source": "styles-site.css :root; --hp-blue from styles-home.css (both live on crash2claim.com)",
+  "colors": [
+    {
+      "group": "Core",
+      "name": "Navy",
+      "token": "--navy",
+      "hex": "#0F2540",
+      "rgb": [
+        15,
+        37,
+        64
+      ],
+      "usage": "Primary brand color. Logo, headings, footer, dark sections"
+    },
+    {
+      "group": "Core",
+      "name": "Coral",
+      "token": "--coral",
+      "hex": "#FF5A36",
+      "rgb": [
+        255,
+        90,
+        54
+      ],
+      "usage": "The 2 in the logo, primary buttons, accent bars"
+    },
+    {
+      "group": "Core",
+      "name": "Teal",
+      "token": "--teal",
+      "hex": "#0B8F8E",
+      "rgb": [
+        11,
+        143,
+        142
+      ],
+      "usage": "Story labels, text links in articles, eyebrow labels"
+    },
+    {
+      "group": "Support",
+      "name": "Hero navy",
+      "token": "--hero-navy",
+      "hex": "#102940",
+      "rgb": [
+        16,
+        41,
+        64
+      ],
+      "usage": "Homepage hero panels and story video thumbnails"
+    },
+    {
+      "group": "Support",
+      "name": "Coral dark",
+      "token": "--coral-dark",
+      "hex": "#E8482A",
+      "rgb": [
+        232,
+        72,
+        42
+      ],
+      "usage": "Hover state of coral buttons, small coral text links"
+    },
+    {
+      "group": "Support",
+      "name": "Link blue",
+      "token": "--hp-blue",
+      "hex": "#1D5FBF",
+      "rgb": [
+        29,
+        95,
+        191
+      ],
+      "usage": "Homepage text links only (View All Stories, Read the guide)"
+    },
+    {
+      "group": "Background",
+      "name": "White",
+      "token": "--white",
+      "hex": "#FFFFFF",
+      "rgb": [
+        255,
+        255,
+        255
+      ],
+      "usage": "Default page background"
+    },
+    {
+      "group": "Background",
+      "name": "Light blue",
+      "token": "--lblue",
+      "hex": "#EAF3FA",
+      "rgb": [
+        234,
+        243,
+        250
+      ],
+      "usage": "Page-title panels, such as Stories and Contact"
+    },
+    {
+      "group": "Background",
+      "name": "Chip gray",
+      "token": "--chip",
+      "hex": "#EEF2F6",
+      "rgb": [
+        238,
+        242,
+        246
+      ],
+      "usage": "Chips, tags and subtle hover fills"
+    },
+    {
+      "group": "Background",
+      "name": "Line",
+      "token": "--line",
+      "hex": "#E3E8EF",
+      "rgb": [
+        227,
+        232,
+        239
+      ],
+      "usage": "Borders and dividers"
+    },
+    {
+      "group": "Text",
+      "name": "Primary text",
+      "token": "--ink",
+      "hex": "#0F2540",
+      "rgb": [
+        15,
+        37,
+        64
+      ],
+      "usage": "Headings and navigation. Same as Navy"
+    },
+    {
+      "group": "Text",
+      "name": "Body text",
+      "token": "--text",
+      "hex": "#3D4A5C",
+      "rgb": [
+        61,
+        74,
+        92
+      ],
+      "usage": "Paragraphs and body copy"
+    },
+    {
+      "group": "Text",
+      "name": "Secondary text",
+      "token": "--muted",
+      "hex": "#637083",
+      "rgb": [
+        99,
+        112,
+        131
+      ],
+      "usage": "Metadata, captions, supporting copy"
+    },
+    {
+      "group": "Text",
+      "name": "Hero subtext",
+      "token": "--hero-sub",
+      "hex": "#D5DFEA",
+      "rgb": [
+        213,
+        223,
+        234
+      ],
+      "usage": "Supporting copy on navy"
+    }
+  ]
+}

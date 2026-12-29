@@ -1,0 +1,17 @@
+/* Crash2Claim official colors. Copied from styles-site.css (:root); --hp-blue from styles-home.css. */
+:root {
+  --navy: #0f2540; /* Navy | rgb(15, 37, 64) */
+  --coral: #ff5a36; /* Coral | rgb(255, 90, 54) */
+  --teal: #0b8f8e; /* Teal | rgb(11, 143, 142) */
+  --hero-navy: #102940; /* Hero navy | rgb(16, 41, 64) */
+  --coral-dark: #e8482a; /* Coral dark | rgb(232, 72, 42) */
+  --hp-blue: #1d5fbf; /* Link blue | rgb(29, 95, 191) */
+  --white: #ffffff; /* White | rgb(255, 255, 255) */
+  --lblue: #eaf3fa; /* Light blue | rgb(234, 243, 250) */
+  --chip: #eef2f6; /* Chip gray | rgb(238, 242, 246) */
+  --line: #e3e8ef; /* Line | rgb(227, 232, 239) */
+  --ink: #0f2540; /* Primary text | rgb(15, 37, 64) */
+  --text: #3d4a5c; /* Body text | rgb(61, 74, 92) */
+  --muted: #637083; /* Secondary text | rgb(99, 112, 131) */
+  --hero-sub: #d5dfea; /* Hero subtext | rgb(213, 223, 234) */
+}
