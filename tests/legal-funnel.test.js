@@ -224,15 +224,23 @@ test("offer card and call page: the approved wording", () => {
   assert.strictEqual(LF.offer.disclosure.story, "Legal assistance is optional and unrelated to interview selection, publication or rewards.");
   const call = read("legal-call.js");
   assert(/Talk With <span class="lc-hl">Crash2Claim<\/span>/.test(call));
-  // Share Your Story's call page (site owner, 2026-12-29): the attorney
-  // wording is used there only, on Crash2Claim's own line only, always
-  // with who answers stated directly under the button.
-  const at = call.indexOf("function storyHtml"), story = call.slice(at, call.indexOf("function callHtml"));
-  assert(/>Connect with an Attorney<\/h1>/.test(story) && story.includes("Discuss your accident and explore your options with an independent legal professional."));
-  assert(/id="lcCall" ' \+ btn \+\s*'<p class="lcs-note" id="ctcDisc">' \+ esc\(STORY_CALL_DISCLOSURE\)/.test(story), "disclosure directly under the button");
-  assert(call.includes('STORY_CALL_DISCLOSURE = "Calls initially connect to Crash2Claim staff, not an attorney. Legal assistance is optional and unrelated to interview selection, publication or rewards."'));
-  assert(call.includes("if (opts.storyReferral && c.firstParty) return storyHtml("), "never for an advertiser campaign or another page");
-  assert(!/TAP TO CALL|ctaHeading|imageHtml/.test(story));
+  // Final call screen, shared by both funnels (site owner, 2026-12-29):
+  // the attorney wording is used there only, on Crash2Claim's own line
+  // only, always with who answers stated directly under the button.
+  const story = call.slice(call.indexOf("function callButton"), call.indexOf("function storyHtml"));
+  assert(/tabindex="-1">Connect with an Attorney<\//.test(story) && story.includes("Discuss your accident and explore your options with an independent legal professional."));
+  assert(/ctaHeading\(\) \+\s*callButton\(c, [^\n]*\) \+\s*'<p class="lcs-note" id="ctcDisc">' \+ esc\(STAFF_ANSWER/.test(story), "TAP TO CALL, button, then who answers");
+  assert(call.includes('STAFF_ANSWER = "Calls initially connect to Crash2Claim staff, not an attorney."'));
+  assert(call.includes('STORY_NOTE = "Legal assistance is optional and unrelated to interview selection, publication or rewards."'));
+  assert(/\uD83D\uDC47<\/span> TAP TO CALL <span aria-hidden="true">\uD83D\uDC47/.test(call) || /uD83D\\uDC47<\/span> TAP TO CALL <span aria-hidden="true">\\uD83D\\uDC47/.test(call), "both pointing fingers");
+  assert(call.includes("if (opts.storyReferral && c.firstParty) return storyHtml("), "never for an advertiser campaign");
+  const claim = read("claim/app.js");
+  assert(claim.includes("if (cp && cp.firstParty) {") && claim.includes('CTC.callBlock(cp, { id: "crDial", h: "h2", footnote: c.footnote })'), "Claim Check: same block, no story note");
+  assert(!/interview|publication|reward/i.test(claim.replace(/^\s*(\/\/|\*).*$/gm, "")), "no story language on Claim Check");
+  // Claim Check form: the owner's two short disclosures, plus the exact
+  // acknowledgment that is recorded on submit.
+  assert(claim.includes("'We use your information to process your request. Injury and treatment answers are health information. ' +\n    'We do not sell your information, share it with law firms or use it for marketing calls or texts. ' +"));
+  assert(claim.includes('AFTER_SUBMIT = "After submitting, you can choose to call Crash2Claim for legal resources. Calls are answered by Crash2Claim staff, not attorneys. Nothing dials automatically."'));
   // The words recorded for "Yes" are the words shown on the card.
   assert(/id="loAck">' \+ esc\(ack\.text\)/.test(call));
   // Everywhere else: never implies the caller reaches an attorney.
@@ -253,7 +261,7 @@ test("click-to-call block: one shared design for both funnels, no visible number
   const form = ev.slice(ev.indexOf('<form class="cc-form cr-form"'), ev.indexOf("function under18Screen"));
   inOrder(form, ["NOTICE", "CONSENT.text(CONSENT.current)", "ackHtml(cp)", "discHtml(cp, false)", 'type="submit"', "submitLabel()", "CTC.ctaFoot(c.footnote)"]);
   // Confirmation: destination disclosure, then TAP TO CALL, then the button.
-  const done = ev.slice(ev.indexOf("Your request has been received."), ev.indexOf('<form class="cc-form cr-form"'));
+  const done = ev.slice(ev.lastIndexOf("Your request has been received."), ev.indexOf('<form class="cc-form cr-form"'));
   inOrder(done, ["discHtml(cp, true)", "headHtml(cp)", 'id="crDial"', "CTC.ctaLabel(cp)"]);
   assert(/TAP TO CALL/.test(call) && /c && c\.firstParty \? "Call Crash2Claim" : "Call Now"/.test(call));
   assert(!/\.display\) \+|Calls go to|Tap to call /.test(call + ev), "the phone number is never rendered");

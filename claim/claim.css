@@ -226,6 +226,27 @@
 .cr-disc, .cr-done { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 440px; }
 .cr-done .cr-sub { margin-bottom: 4px; }
 .cr .lc-ptag { margin: 8px 0 0; }
+/* Contact form: compact secondary text, checkbox beside its label. */
+.cr-card:has(~ .cr-form) { padding: 16px 18px; }
+.cr-card:has(~ .cr-form) .cr-ic svg { width: 40px; height: 40px; }
+.cr-card:has(~ .cr-form) :is(.cr-h, .cr-badge, .cr-text) { margin-top: 8px; }
+.cr-card:has(~ .cr-form) .cr-h { font-size: 22px; }
+.cr-card:has(~ .cr-form) .cr-badge { padding: 5px 14px; font-size: 13px; }
+.cr-card:has(~ .cr-form) .cr-text { line-height: 1.45; }
+.cr-form { --ctc-bleed: 0px; }
+.cr-card ~ .cr-sub { margin-top: 16px; }
+.cr-links { display: block; margin-top: 2px; }
+.cr-form .q-field { margin-top: 10px; }
+.cr-form .ctc-note, .cr-form .ctc-disc { margin-top: 10px; font-size: 13px; line-height: 1.45; text-wrap: pretty; }
+.cr-form .ctc-disc { margin-top: 6px; font-size: 12px; }
+.cr-form label.ctc-consent { flex-direction: row; align-items: flex-start; margin-top: 10px; padding: 10px 12px; }
+.q-screen .cr-form .ctc-consent span { font-size: 13px; line-height: 1.45; text-align: left; }
+.cr-form .lcs-btn { margin-top: 12px; }
+/* Submitted: the check, the confirmation, then the call block. */
+.cr--sent .cr-ic { --cr-ic: #1f8a4c; }
+.cr--sent .cr-ic svg { width: 36px; height: 36px; }
+.cr--sent .cr-sub { margin: 6px 0 12px; font-size: 17px; outline: none; }
+.cr--sent .cr-ref { margin-top: 10px; }
 
 @media (min-width: 640px) {
   .cr-card { padding: 30px 28px 24px; }

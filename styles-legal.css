@@ -124,14 +124,14 @@ label.ctc-consent {
    ================================================================= */
 .lo { margin: 16px 0 0; padding: 18px 16px 14px; border-radius: 16px; background: #eef2f7; text-align: center; }
 .lo-h { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 800; color: var(--navy, #0f2540); }
-/* Share Your Story's two buttons: brand coral, white outline phone. */
+/* The primary buttons on both funnels' last screens: brand coral. */
 .lo-yes, .lcs-btn {
   box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 58px; margin: 14px 0 0; padding: 10px 14px;
   border: 0; border-radius: 999px; background: var(--coral, #ff5a36); color: #fff; font: 700 clamp(15px, 4.4vw, 17px)/1.25 var(--font, Inter, system-ui, sans-serif);
   text-align: center; text-decoration: none; cursor: pointer;
 }
 .lcs-ic { flex-shrink: 0; width: 22px; height: 22px; }
-.lo-h, .lo-note, .lc--story .lc-h, .lc--story .lc-copy, .lcs-note, .q-done--sent .q-done-text { text-wrap: balance; }
+.lo-h, .lo-note, .lcs-h, .lcs-copy, .lcs-note, .q-done--sent .q-done-text { text-wrap: balance; }
 .lo-yes:hover, .lcs-btn:hover { color: #fff; background: var(--coral-dark, #e8482a); }
 .lo-yes:focus-visible, .lo-no:focus-visible, .lcs-btn:focus-visible { outline: 3px solid var(--navy, #0f2540); outline-offset: 2px; }
 .lo-no { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; padding: 0 14px; border: 0; background: none; font: 600 15px var(--font, Inter, system-ui, sans-serif); color: var(--navy, #0f2540); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -181,17 +181,20 @@ label.ctc-consent {
 .lc--call .lc-decline { color: var(--navy); }
 @media (min-width: 640px) { .lc-page .lc--call { margin: 0; padding: 20px 28px 24px; } }
 
-/* Share Your Story's call page (legal-call.js storyHtml): headline, one
-   line, button, disclosure. No image, so the button is above the fold. */
-.lc-page .lc--story { padding: 24px 20px 16px; }
-.lc-page .lc--story .lc-h { margin: 0; font-size: 26px; }
-.lc--story .lc-copy { max-width: none; margin-top: 8px; font-size: 16px; line-height: 1.45; }
-.lc--story .lcs-btn { margin-top: 16px; }
+/* Final call screen, the same on both funnels (legal-call.js callBlock):
+   headline, one line, TAP TO CALL, button, who answers. No image, so
+   the button is above the fold. */
+.lcs { width: 100%; text-align: center; }
+.lcs .lcs-h { margin: 0; font-size: clamp(20px, 6.2vw, 26px); line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; color: var(--navy); }
+.lcs-copy { margin: 8px 0 0; font-size: 16px; line-height: 1.45; color: #33435a; }
+.lcs .ctc-h { margin-top: 14px; margin-bottom: 8px; font-size: 20px; }
+.lcs .lcs-btn, .lc-sticky .lcs-btn { margin: 0; }
 .lcs-note { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: #3d4a5c; }
-.lc--story .ctc-foot, .lc--story .ctc-links { margin-top: 8px; }
+.lcs .ctc-foot, .lcs .ctc-links { margin-top: 8px; text-wrap: balance; }
+.lcs-nb { white-space: nowrap; }
+.lc-page .lc--story { padding: 24px 20px 16px; }
 .lc--story .lc-decline { margin-top: 0; }
-.lc-sticky .lcs-btn { margin: 0; }
 @media (min-width: 640px) {
+  .lcs .lcs-h { font-size: 30px; }
   .lc-page .lc--story { padding: 28px 32px 18px; }
-  .lc-page .lc--story .lc-h { font-size: 30px; }
 }
