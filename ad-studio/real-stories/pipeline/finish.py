@@ -1,6 +1,6 @@
 """Finish a Real Stories video: picture repairs, sound design, mix, branded outro.
 
-    python3 -m pipeline.finish stories/max.json [--logo A|B|C] [--audio-only]
+    python3 -m pipeline.finish stories/max.json [--logo A|B|C|none] [--audio-only]
 
 Never writes to media/ (the approved originals).
 """
@@ -154,7 +154,7 @@ def stems(st, logo):
     end = np.cos(np.clip((t - (T - 0.05)) / 0.3, 0, 1) * np.pi / 2) ** 2      # effects clear out for the logo
     sfx *= end[:, None]
     lg = np.zeros((n, 2))
-    if logo:
+    if logo != "none":
         y = sonic_logos.build(logo) * db(a["logo_db_in_mix"])
         i = int(round(st["logo_at"] * SR))
         y = y[: n - i]

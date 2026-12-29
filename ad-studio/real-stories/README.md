@@ -14,7 +14,7 @@ files in `media/`.
 | Voices | Always lead. Effects drop 5 dB under speech and stay at least 12 dB below it. |
 | Effects | Only what the picture shows (street, cabin, tyres, footsteps), plus soft whooshes on hard cuts. One accent at the impact. No booms, risers or sad music. |
 | Picture | Fix glitches and awkward cuts. Light colour matching between interview and reenactment. |
-| End card | 4 s. The approved copy and button for that story (`end_card` in its JSON), with the large Crash2Claim wordmark and no square icon. Sonic logo B plays as the music finishes. |
+| End card | 4 s. The approved copy and button for that story (`end_card` in its JSON), with the large Crash2Claim wordmark and no square icon. No sonic logo: the original music ends the video. |
 | Loudness | Up to -14 LUFS, true peak at or below -1.0 dBTP. A quieter original stays quieter rather than being squeezed. |
 | Export | 1080x1920, 24 fps, H.264 + AAC 48 kHz MP4 |
 
@@ -32,16 +32,16 @@ Shared values live in `standard.json`. Change them there, not per video.
 - **B** warm rising two-note
 - **C** air sweep that resolves to a soft chord
 
-**B is in use** (`sonic_logo.approved` in `standard.json`). To change it, edit that value and run
-`finish` with `--audio-only`, which reuses the picture. Exports made with any other option are
-named `..._REVIEW-logoX.mp4`.
+**None is used**: `sonic_logo.approved` in `standard.json` is `"none"`. To add one later, set it to
+`"A"`, `"B"` or `"C"` and run `finish` with `--audio-only`, which reuses the picture. Exports made
+with any option other than the approved one are named `..._REVIEW-logoX.mp4`.
 
 ## Making the next episode
 
 1. Ask for a **text-free export** (no dialogue captions, name tag or end card; an approved opening headline is fine) and copy it into `media/`.
 2. Copy `stories/richard.json` to `stories/<name>.json`. Set `source`, `output`,
    `content_frames` (the frame where the story ends, before any end card), `end_card` and
-   `logo_at` (when the music has nearly faded). Give each revision a new `output` name.
+   `logo_at` (only used if a sonic logo is turned on). Give each revision a new `output` name.
 3. List the cues. Watch with sound first and do not double an effect that is already there.
    Each cue has a `why`; if there is no reason, leave it out.
 4. Render and check, from this folder:
