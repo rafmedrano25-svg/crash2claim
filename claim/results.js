@@ -6,15 +6,15 @@
  * representation. Built on the existing screening in questionnaire.js
  * (classify(), unchanged):
  *
- *   Tier 1  Strong Match for Case Review
+ *   Tier 1  (cr-v2 headline, all tiers: "Explore Your Next Steps")
  *           classify() passes (18+, accident within 2 years, claim
  *           ongoing, injured, not represented) AND the other party
  *           was at fault AND medical treatment was received.
- *   Tier 2  Potential Claim
+ *   Tier 2  (same headline; adds a note about fault / treatment)
  *           classify() passes, but fault or treatment is something
  *           else (shared fault, not determined, not sure, no
  *           treatment yet, prefer not to say...).
- *   Tier 3  Further Review Recommended
+ *   Tier 3  (resources, no call)
  *           classify() does not pass. The copy never says the person
  *           has no case: only that the answers don't match our
  *           initial screening, and that it isn't a legal opinion.
@@ -33,7 +33,7 @@
 
   var Q = (typeof module !== "undefined" && module.exports) ? require("../questionnaire.js") : root.C2C_Q;
 
-  var VERSION = "cr-v1";
+  var VERSION = "cr-v2";
   var STRONG = { fault: ["other_party"], treatment: ["yes_immediate", "yes_later"] };
 
   function lower(s) { return String(s || "").charAt(0).toLowerCase() + String(s || "").slice(1); }
@@ -65,43 +65,31 @@
     var t = tierFor(a);
     var name = String(first || "").trim();
     var acc = accidentPhrase(a || {});
-    if (t.tier === 1) {
+    // cr-v2 (2026-12-29): screening language only. No merits, eligibility
+    // or compensation wording (cr-v1 said "Strong Match for Case Review",
+    // "Potential Claim" and "potential compensation options").
+    var NOT_EVAL = "This result is based only on your answers. It isn\u2019t legal advice or an evaluation of your claim.";
+    if (t.tier === 1 || t.tier === 2) {
       return {
-        tier: 1, version: VERSION, key: "strong", icon: "check",
-        headline: "Strong Match for Case Review",
-        badge: "Initial Criteria Matched",
+        tier: t.tier, version: VERSION, key: t.tier === 1 ? "strong" : "potential", icon: t.tier === 1 ? "check" : "scales",
+        headline: "Explore Your Next Steps",
+        badge: "Preliminary Result",
         body: [
-          (name ? name + ", your" : "Your") + " responses about " + acc + " match our initial screening criteria.",
-          "Explore your potential compensation options with an independent legal professional.",
+          (name ? name + ", your" : "Your") + " answers about " + acc + " match the criteria we use to offer more information about legal resources.",
+          t.tier === 1 ? NOT_EVAL
+            : NOT_EVAL + " Questions about " + (t.weak.indexOf("fault") !== -1 && t.weak.indexOf("treatment") !== -1 ? "fault and medical treatment"
+              : t.weak.indexOf("fault") !== -1 ? "who was at fault" : "medical treatment") + " are common. Only an attorney can review your situation.",
         ],
-        nextIcon: "phone", next: "Discuss your accident with a legal professional.",
-        cta: "call", footnote: "Preliminary screening only. Consultation subject to availability.",
-      };
-    }
-    if (t.tier === 2) {
-      var why = t.weak.indexOf("fault") !== -1 && t.weak.indexOf("treatment") !== -1
-        ? "Questions about fault and medical treatment are common, and a legal professional can review them with you."
-        : t.weak.indexOf("fault") !== -1
-          ? "Questions about who was at fault are common, and a legal professional can review them with you."
-          : "A legal professional can also review how your medical treatment relates to your situation.";
-      return {
-        tier: 2, version: VERSION, key: "potential", icon: "scales",
-        headline: "Potential Claim",
-        badge: "Additional Review",
-        body: [
-          (name ? name + ", additional" : "Additional") + " details about " + acc + " may help a legal professional assess your potential options.",
-          why,
-        ],
-        nextIcon: "phone", next: "Review your circumstances with a legal professional.",
-        cta: "call", footnote: "Preliminary screening only. Consultation subject to availability.",
+        nextIcon: "phone", next: "Learn about legal resources for your situation.",
+        cta: "call", footnote: "Preliminary screening only. Not legal advice. No attorney-client relationship is created.",
       };
     }
     return {
       tier: 3, version: VERSION, key: "review", icon: "search",
-      headline: "Further Review Recommended",
-      badge: "Review Your Options",
+      headline: "Explore Your Next Steps",
+      badge: "Preliminary Result",
       body: [
-        (name ? name + ", your" : "Your") + " responses about " + acc + " do not currently match our initial screening criteria.",
+        (name ? name + ", your" : "Your") + " answers about " + acc + " don\u2019t match the criteria we use for this tool.",
         "This isn\u2019t a legal opinion about your accident. Only an attorney can evaluate your situation.",
       ],
       nextIcon: "book", next: "Learn more about your options following an accident.",

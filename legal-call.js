@@ -176,9 +176,9 @@
 
   function fallbackHtml(result) {
     if (result.fallback === "message") {
-      return '<div class="lc lc--fallback"><p class="lc-copy">Phone consultations aren&rsquo;t available right now. Please check back later.</p></div>';
+      return '<div class="lc lc--fallback"><p class="lc-copy">Our phone line isn&rsquo;t available right now. Please check back later.</p></div>';
     }
-    return '<div class="lc lc--fallback"><p class="lc-copy">Phone consultations aren&rsquo;t available right now. You can still read our free guide to your legal options after an accident.</p>' +
+    return '<div class="lc lc--fallback"><p class="lc-copy">Our phone line isn&rsquo;t available right now. You can still read our free guide to your legal options after an accident.</p>' +
       '<a class="lc-secondary" href="/resources/legal">Read the legal resources guide</a></div>';
   }
 
@@ -186,7 +186,7 @@
     return '<div class="lc lc--state"><label class="lc-state-label" for="lcState">Which state did your accident happen in?</label>' +
       '<select id="lcState" class="lc-select"><option value="">Select your state</option>' +
       STATES.map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("") +
-      '</select><p class="lc-note">We use this only to check which legal professionals can take your call.</p></div>';
+      '</select><p class="lc-note">We use this only to check whether our phone line is available for your state.</p></div>';
   }
 
   // The campaign's own approved image, else the default illustrative
@@ -204,9 +204,9 @@
   // Campaigns with firstParty: true go to Crash2Claim's own line, not
   // an advertiser. Shared with the Free Case Evaluator results page.
   // Word for word the same as the c2c-inbound-line acknowledgment
-  // (netlify/functions/_legal/campaigns.js, lc-call-c2c-v2).
-  var FIRST_PARTY_DISCLOSURE = "Calls connect you to our attorney connection line. Crash2Claim is not a law firm and does not provide legal advice. Calling does not establish an attorney-client relationship. Calling does not opt you into marketing calls or texts.";
-  var STORY_OPTIONAL = "Legal assistance is optional and unrelated to interview selection or reward eligibility.";
+  // (netlify/functions/_legal/campaigns.js, lc-call-c2c-v3).
+  var FIRST_PARTY_DISCLOSURE = "You\u2019ll be calling Crash2Claim\u2019s own phone line, answered by Crash2Claim staff. They are not attorneys and can\u2019t give legal advice. Crash2Claim is not a law firm and can\u2019t guarantee representation or compensation. Calling doesn\u2019t create an attorney-client relationship or sign you up for calls or texts.";
+  var STORY_OPTIONAL = "Calling is optional. Your interview, publication and any reward don\u2019t depend on whether you call, talk with or hire an attorney.";
   function firstPartyDisclosure() {
     return "<p>" + esc(FIRST_PARTY_DISCLOSURE) + "</p>";
   }
@@ -219,13 +219,16 @@
   // ctaLabel), ctaDetails, ctaFoot. The phone number is never shown:
   // it is only in the button's tel: link.
   // ---------------------------------------------------------------
-  var CTA_LABEL = "Connect with an Attorney";
-  var CTA_FOOTNOTE = "Preliminary screening only. Consultation subject to availability.";
+  // First-party line: "Call Crash2Claim" (never implies an attorney
+  // answers). An advertiser campaign: "Call Now" (the disclosure names
+  // the advertiser).
+  function ctaText(c) { return c && c.firstParty ? "Call Crash2Claim" : "Call Now"; }
+  var CTA_FOOTNOTE = "Not legal advice. No attorney-client relationship is created.";
   function ctaHeading() {
     return '<h2 class="ctc-h"><span aria-hidden="true">\uD83D\uDC47</span> TAP TO CALL <span aria-hidden="true">\uD83D\uDC47</span></h2>';
   }
-  function ctaLabel() {
-    return PHONE_ICON.replace("lc-phone-ic", "ctc-ic") + '<span class="ctc-div" aria-hidden="true"></span><span class="ctc-txt">' + CTA_LABEL + "</span>";
+  function ctaLabel(c) {
+    return PHONE_ICON.replace("lc-phone-ic", "ctc-ic") + '<span class="ctc-div" aria-hidden="true"></span><span class="ctc-txt">' + ctaText(c) + "</span>";
   }
   // Disclaimer directly under the button (id "ctcDisc"), then the
   // campaign's confirmed availability and hours, if it has any.
@@ -268,19 +271,22 @@
     var tel = 'href="tel:' + esc(num.tel) + '" aria-describedby="ctcDisc"';
     return '<div class="lc lc--call" data-campaign="' + esc(c.id) + '">' +
       imageHtml(c) +
-      '<h1 class="lc-h" tabindex="-1">Connect With an <span class="lc-hl">Attorney</span></h1>' +
-      '<p class="lc-copy">Discuss your accident and explore your options with an independent legal professional.</p>' +
+      (c.firstParty
+        ? '<h1 class="lc-h" tabindex="-1">Talk With <span class="lc-hl">Crash2Claim</span></h1>' +
+          '<p class="lc-copy">Call our phone line to ask about legal resources after your accident. Our staff aren&rsquo;t attorneys and can&rsquo;t give legal advice.</p>'
+        : '<h1 class="lc-h" tabindex="-1">Call <span class="lc-hl">' + esc((c.advertiser || {}).name || "Now") + '</span></h1>' +
+          '<p class="lc-copy">Discuss your accident with a paid attorney advertiser.</p>') +
       (opts.storyReferral ? '<p class="lc-optional">' + esc(STORY_OPTIONAL) + "</p>" : "") +
       (c.benefits && c.benefits.length ? '<ul class="lc-benefits">' + c.benefits.map(function (b) { return "<li>" + CHECK + "<span>" + esc(b) + "</span></li>"; }).join("") + "</ul>" : "") +
       consent +
-      ctaHeading() +
-      '<a class="lc-call ctc-btn" id="lcCall" ' + tel + ">" + ctaLabel() + "</a>" +
       ctaDetails(c, "We don\u2019t send your application or Claim Check answers to the advertiser, and calling does not sign you up for marketing calls or texts.") +
+      ctaHeading() +
+      '<a class="lc-call ctc-btn" id="lcCall" ' + tel + ">" + ctaLabel(c) + "</a>" +
       ctaFoot() +
       (c.demo ? '<p class="lc-demo" id="lcDemo">Preview only: this is a sample campaign. No call will be placed.</p><!--ptag-->' : "") +
       (opts.declineHref || opts.onDecline ? '<a class="lc-decline" id="lcDecline" href="' + esc(opts.declineHref || "#") + '">No thanks, continue</a>' : "") +
       "</div>" +
-      (opts.sticky ? '<div class="lc-sticky" id="lcSticky" hidden><a class="lc-call ctc-btn" ' + tel + ">" + ctaLabel() + "</a></div>" : "");
+      (opts.sticky ? '<div class="lc-sticky" id="lcSticky" hidden><a class="lc-call ctc-btn" ' + tel + ">" + ctaLabel(c) + "</a></div>" : "");
   }
 
   function bindCall(el, c, opts) {
