@@ -72,6 +72,13 @@ function rejectReason(c, ctx) {
     if (!st) return "state_needed";
     if (ctx.allowedStates.indexOf(st) === -1) return "state";
   }
+  // Legal review hold (campaigns.js legalReview): live campaigns only
+  // in states counsel has approved. Demo campaigns and preview tests
+  // on previews/localhost are exempt.
+  if (!c.demo && !(c.previewTest === true && ctx.allowDemo) && ctx.legalReview && ctx.legalReview.hold !== false) {
+    const ok = Array.isArray(ctx.legalReview.approvedStates) ? ctx.legalReview.approvedStates : [];
+    if (!st || ok.indexOf(st) === -1) return "legal_review_hold";
+  }
   if (!isOpen(c.hours, ctx.now || new Date())) return "closed";
   const cap = c.caps && c.caps.dailyCallClicks;
   if (cap && ctx.persistentStore && (ctx.dailyClicks || {})[c.id] >= cap) return "cap";
@@ -106,7 +113,7 @@ function publicView(c) {
  */
 function select(config, ctx) {
   const source = SOURCES.indexOf(ctx.source) !== -1 ? ctx.source : "c2c_organic";
-  const c2 = Object.assign({}, ctx, { source, routingEnabled: config.routingEnabled === true && ctx.envEnabled === true });
+  const c2 = Object.assign({}, ctx, { source, routingEnabled: config.routingEnabled === true && ctx.envEnabled === true, legalReview: config.legalReview || null });
   const list = (config.campaigns || []).slice().sort((a, b) => (b.priority || 0) - (a.priority || 0));
   let reason = "none";
   let fallback = config.defaultFallback || "resources";
@@ -114,7 +121,7 @@ function select(config, ctx) {
     const r = rejectReason(c, c2);
     if (!r) return { available: true, campaign: publicView(c), fallback: c.fallback || fallback };
     // Report the most useful reason from a campaign that got furthest.
-    if (["state_needed", "closed", "cap", "state", "not_candidate", "state_config"].indexOf(r) !== -1) { reason = r; fallback = c.fallback || fallback; }
+    if (["state_needed", "closed", "cap", "state", "not_candidate", "state_config", "legal_review_hold"].indexOf(r) !== -1) { reason = r; fallback = c.fallback || fallback; }
   }
   return { available: false, reason, fallback };
 }

@@ -52,6 +52,7 @@ const PAGES = [
   "contact.html",
   "privacy.html",
   "terms.html",
+  "consumer-health-data.html",
   "newsletter.html",
   "newsletter-confirmed.html",
   "resources/legal.html",
@@ -60,7 +61,7 @@ const PAGES = [
   "tools/claim-calculator.html",
   "legal-options.html",
 ];
-const SITEMAP_PAGES = ["/", "/stories", "/tools/repair-estimator", "/tools/claim-calculator", "/resources/legal", "/resources/auto-insurance", ...(NL_ON ? ["/newsletter"] : []), "/contact", "/privacy", "/terms"];
+const SITEMAP_PAGES = ["/", "/stories", "/tools/repair-estimator", "/tools/claim-calculator", "/resources/legal", "/resources/auto-insurance", ...(NL_ON ? ["/newsletter"] : []), "/contact", "/privacy", "/terms", "/consumer-health-data"];
 
 const GUIDES = {
   legal: { url: "/resources/legal", title: "Legal Resources", label: "Guide", text: "When people consider speaking with an attorney, what to document and what to ask." },
@@ -181,6 +182,7 @@ function footer() {
           <a href="/resources/auto-insurance">Auto Insurance</a>
           <a href="/privacy">Privacy Policy</a>
           <a href="/terms">Terms of Use</a>
+          <a href="/consumer-health-data">Consumer Health Data</a>
           ${SITE.analytics && SITE.analytics.enabled && SITE.analytics.gtmId ? '<button type="button" class="ui-footer-linkbtn" data-consent-open>Cookie settings</button>' : ""}
         </div>
       </nav>

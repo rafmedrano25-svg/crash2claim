@@ -60,7 +60,14 @@ function isApprovedState(state, env) {
 }
 
 /** May a hot lead from this state be offered the call? (legal-route.js decides again.) */
-function canOffer(state, env) {
+function canOffer(state, env, opts) {
+  // Legal review hold (campaigns.js legalReview): only counsel-approved
+  // states, whatever the allowlist or openToAllStates say.
+  const hold = CAMPAIGNS.legalReview;
+  if (hold && hold.hold !== false && !(opts && opts.preview === true)) {
+    const st = stateCode(state);
+    if (!st || !Array.isArray(hold.approvedStates) || hold.approvedStates.indexOf(st) === -1) return false;
+  }
   const open = (CAMPAIGNS.campaigns || []).some((c) => c.active === true && c.status === "active" && c.openToAllStates === true);
   return open ? !!stateCode(state) : isApprovedState(state, env);
 }

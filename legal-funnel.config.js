@@ -37,11 +37,11 @@
     // funnel; everything else is identical.
     offer: {
       headline: "Would you like to explore legal resources?",
-      body: "If you\u2019re interested in speaking with an attorney about your accident, you can explore your legal options through an independent legal professional.",
-      primary: "Yes, I\u2019d Like to Speak With an Attorney",
+      body: "If you\u2019d like information about legal resources for your accident, you can call Crash2Claim\u2019s phone line. Our staff aren\u2019t attorneys and don\u2019t give legal advice.",
+      primary: "Yes, Show Me How to Call",
       secondary: "No Thanks",
       disclosure: {
-        story: "This is completely optional and does not affect your interview, publication selection or reward eligibility.",
+        story: "This is completely optional and separate from your application. Your interview, publication and any reward don\u2019t depend on whether you call, talk with or hire an attorney.",
         claim: "This is completely optional and does not change your estimate.",
       },
       declined: {

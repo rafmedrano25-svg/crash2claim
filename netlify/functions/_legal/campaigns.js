@@ -117,6 +117,23 @@ const INBOUND_LINE = { tel: "+17542330080", display: "(754) 233-0080" };
 
 module.exports = {
   inboundLine: INBOUND_LINE,
+
+  // LEGAL REVIEW HOLD (2026-12-29, compliance remediation). While hold
+  // is true, no live (non-demo) call campaign is offered on
+  // crash2claim.com unless the accident state is listed in
+  // approvedStates below. The list starts EMPTY: no state is treated as
+  // legally approved yet, and the Netlify allowlist LEGAL_ALLOWED_STATES
+  // is NOT legal approval (it still has to include the state too).
+  // openToAllStates does not bypass the hold.
+  // To reopen after counsel review: add the approved two-letter codes
+  // here (e.g. ["CO", "UT"]) and deploy. To lift the hold entirely set
+  // hold: false (the previous rules then apply again). Claim Check
+  // results, Share Your Story and the legal resources pages stay
+  // available either way; only the call option is withheld.
+  // Deploy previews and localhost (previewTest / demo campaigns) are
+  // not affected, so the full journey can still be reviewed there.
+  legalReview: { hold: true, approvedStates: [] },
+
   routingEnabled: true, // approved 2026-12-19 (site owner); needs LEGAL_ROUTING_ENABLED=true in Netlify too
   defaultFallback: "resources",
 
@@ -145,10 +162,7 @@ module.exports = {
       acceptedSources: ["c2c_story_referral", "c2c_claim_direct"],
       states: [],
       excludeStates: [],
-      // TEMPORARY (2026-12-27, site owner): measure inbound call volume
-      // from every state. To restore the state restrictions set this to
-      // false and deploy; LEGAL_ALLOWED_STATES was left as it was.
-      openToAllStates: true,
+      openToAllStates: false, // was true (2026-12-27 call-volume test); the legal review hold above applies regardless
       requiresCandidate: true,
       candidateForAllSources: true,
       hours: null, // no hours shown and no "available" indicator until staffing hours are confirmed
@@ -171,11 +185,16 @@ module.exports = {
       // law firm and does not provide legal advice, and calling does not
       // create an attorney-client relationship. I am not agreeing to
       // receive marketing calls or texts."
+      // lc-call-c2c-v2 (until 2026-12-29): "Calls connect you to our
+      // attorney connection line. Crash2Claim is not a law firm and does
+      // not provide legal advice. Calling does not establish an
+      // attorney-client relationship. Calling does not opt you into
+      // marketing calls or texts."
       consent: {
         required: true,
         captureAt: "selection",
-        version: "lc-call-c2c-v2",
-        text: "Calls connect you to our attorney connection line. Crash2Claim is not a law firm and does not provide legal advice. Calling does not establish an attorney-client relationship. Calling does not opt you into marketing calls or texts.",
+        version: "lc-call-c2c-v3",
+        text: "You\u2019ll be calling Crash2Claim\u2019s own phone line, answered by Crash2Claim staff. They are not attorneys and can\u2019t give legal advice. Crash2Claim is not a law firm and can\u2019t guarantee representation or compensation. Calling doesn\u2019t create an attorney-client relationship or sign you up for calls or texts.",
       },
       fallback: "resources",
       approvals: { advertiserApprovedTrafficModel: true, complianceReviewed: true },

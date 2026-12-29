@@ -92,9 +92,9 @@
         ["undetermined", "Fault has not been determined"], ["unsure", "Not sure"],
       ],
     },
-    { id: "injured", type: "choice", title: "Were you injured in the accident?", sensitive: true, options: [["yes", "Yes"], ["no", "No"], ["unsure", "Not sure"]] },
+    { id: "injured", type: "choice", title: "Were you injured in the accident?", sensitive: true, hint: "Health information. We use it only for this form, and we never sell it or send it to advertising platforms.", options: [["yes", "Yes"], ["no", "No"], ["unsure", "Not sure"]] },
     {
-      id: "treatment", type: "choice", title: "Did you receive medical treatment?", sensitive: true,
+      id: "treatment", type: "choice", title: "Did you receive medical treatment?", sensitive: true, hint: "Health information. We use it only for this form, and we never sell it or send it to advertising platforms.",
       options: [
         ["yes_immediate", "Yes, immediately after the accident"], ["yes_later", "Yes, sometime after the accident"],
         ["planning", "No, but I plan to seek treatment"], ["no", "No"], ["prefer_not", "Prefer not to answer"],
