@@ -9,10 +9,6 @@ const path = require("path");
 const Q = require("../questionnaire.js");
 const engine = require("../netlify/functions/_legal/engine.js");
 const CAMPAIGNS = require("../netlify/functions/_legal/campaigns.js");
-// Legal review hold (campaigns.js legalReview): shipped ON with no
-// approved states. Tests of the underlying routing rules lift it, so the
-// rules are known to work once counsel approves states.
-const lifted = async (run) => { const keep = CAMPAIGNS.legalReview.hold; CAMPAIGNS.legalReview.hold = false; try { return await run(); } finally { CAMPAIGNS.legalReview.hold = keep; } };
 const funnel = require("../netlify/functions/funnel-event.js");
 const story = require("../netlify/functions/submit-story-application.js");
 global.APPLY_CONFIG = require("../config-apply.js");
@@ -233,10 +229,20 @@ test("click-to-call block: one shared design for both funnels, no visible number
   const story = call.slice(call.indexOf("function callHtml"), call.indexOf("function bindCall"));
   inOrder(story, ["consent +", "ctaDetails(c", "ctaHeading()", 'id="lcCall"', "ctaFoot()", "lcSticky"]);
   const form = ev.slice(ev.indexOf('<form class="cc-form cr-form"'), ev.indexOf("function under18Screen"));
-  inOrder(form, ["NOTICE", "CONSENT.text(CONSENT.current)", "ackHtml(cp)", "discHtml(cp, false)", "headHtml(cp)", 'type="submit"', "submitLabel(cp)", "CTC.ctaFoot(c.footnote)"]);
+  inOrder(form, ["NOTICE", "CONSENT.text(CONSENT.current)", "ackHtml(cp)", "discHtml(cp, false)", 'type="submit"', "submitLabel()", "CTC.ctaFoot(c.footnote)"]);
+  // Confirmation: destination disclosure, then TAP TO CALL, then the button.
+  const done = ev.slice(ev.indexOf("Thanks, your request is complete."), ev.indexOf('<form class="cc-form cr-form"'));
+  inOrder(done, ["discHtml(cp, true)", "headHtml(cp)", 'id="crDial"', "CTC.ctaLabel(cp)"]);
   assert(/TAP TO CALL/.test(call) && /c && c\.firstParty \? "Call Crash2Claim" : "Call Now"/.test(call));
   assert(!/\.display\) \+|Calls go to|Tap to call /.test(call + ev), "the phone number is never rendered");
   assert(call.indexOf('CTA_FOOTNOTE = "Not legal advice. No attorney-client relationship is created."') !== -1);
+});
+test("Claim Check: never auto-dials; only a tap on the call button opens the dialer", () => {
+  const ev = read("claim/app.js");
+  const submit = ev.slice(ev.indexOf("function submit("), ev.indexOf("function submit(") + 6000);
+  assert(!/dial\(/.test(submit.slice(0, submit.indexOf("render(null, false)"))), "submit() never calls dial()");
+  assert.strictEqual((ev.match(/[^n] dial\(cp\);/g) || []).length, 1, "the only dial() call is the button's click handler");
+  assert(/a\.addEventListener\("click", function \(e\) \{ e\.preventDefault\(\); dial\(cp\); \}\)/.test(ev));
 });
 
 // ---------------- routing ----------------
@@ -251,25 +257,7 @@ const live = (o) => Object.assign({
 }, o || {});
 const cfg = (list, o) => Object.assign({ routingEnabled: true, defaultFallback: "resources", campaigns: list }, o || {});
 
-test("legal review hold: shipped on with no approved states; production offers no live call anywhere; previews unaffected; reversible", () => {
-  assert.deepStrictEqual(CAMPAIGNS.legalReview, { hold: true, approvedStates: [] });
-  assert.strictEqual(LINE.openToAllStates, false);
-  for (const st of ALL) {
-    for (const source of ["c2c_story_referral", "c2c_claim_direct"]) {
-      const r = engine.select(CAMPAIGNS, ctx({ envEnabled: true, source, state: st, allowedStates: ALL }));
-      assert.deepStrictEqual([r.available, r.reason], [false, "legal_review_hold"], source + " " + st);
-    }
-    assert.strictEqual(elig.canOffer(st, { LEGAL_ALLOWED_STATES: ALL.join(",") }), false, "no story token: " + st);
-  }
-  assert.strictEqual(engine.select(CAMPAIGNS, ctx({ allowDemo: true })).campaign.id, "c2c-inbound-line", "previews still show the journey");
-  assert.strictEqual(elig.canOffer("FL", {}, { preview: true }) || true, true);
-  const approved = Object.assign({}, CAMPAIGNS, { legalReview: { hold: true, approvedStates: ["FL"] } });
-  assert.strictEqual(engine.select(approved, ctx({ envEnabled: true, allowedStates: ["FL", "GA"] })).available, true, "counsel-approved state reopens");
-  assert.strictEqual(engine.select(approved, ctx({ envEnabled: true, state: "GA", allowedStates: ["FL", "GA"] })).available, false, "other states stay held");
-  assert.strictEqual(engine.select(approved, ctx({ envEnabled: true, state: "FL", allowedStates: ["GA"] })).available, false, "approval does not bypass the allowlist");
-  assert.strictEqual(engine.select(Object.assign({}, CAMPAIGNS, { legalReview: { hold: false } }), ctx({ envEnabled: true, allowedStates: ["FL"] })).available, true, "hold: false restores the previous rules");
-});
-test("shipped config: on production only the approved inbound line (qualified, with the env var); demo on previews only", () => lifted(() => {
+test("shipped config: on production only the approved inbound line (qualified, with the env var); demo on previews only", () => {
   assert.strictEqual(CAMPAIGNS.routingEnabled, true);
   assert.strictEqual(engine.select(CAMPAIGNS, ctx()).available, false, "production without LEGAL_ROUTING_ENABLED");
   const prod = engine.select(CAMPAIGNS, ctx({ envEnabled: true }));
@@ -284,7 +272,7 @@ test("shipped config: on production only the approved inbound line (qualified, w
   assert.strictEqual(engine.select(CAMPAIGNS, ctx({ allowDemo: true, source: "c2c_organic" })).campaign.demo, true, "organic: demo only");
   // The only active non-demo campaign is the approved inbound line; the rest are paused and unapproved.
   CAMPAIGNS.campaigns.filter((c) => !c.demo).forEach((c) => assert(c.id === "c2c-inbound-line" ? c.approvals.complianceReviewed && c.approvals.advertiserApprovedTrafficModel && c.firstParty === true : c.active === false && c.status === "paused" && !c.approvals.complianceReviewed, c.id));
-}));
+});
 test("inbound line: central number, first-party disclosure, qualified sources only, approvals gate production", () => {
   assert.deepStrictEqual(CAMPAIGNS.inboundLine, { tel: "+17542330080", display: "(754) 233-0080" });
   const line = CAMPAIGNS.campaigns.find((c) => c.id === "c2c-inbound-line");
@@ -308,10 +296,8 @@ test("inbound line: central number, first-party disclosure, qualified sources on
   assert.strictEqual(engine.select(one, ctx({ allowDemo: true, source: "c2c_organic" })).available, false, "organic");
   assert.strictEqual(engine.select(one, ctx({ allowDemo: true, source: "c2c_claim_direct", candidate: false })).available, false, "evaluator source without a qualified result (/legal-options?from=claim)");
   const unapproved = Object.assign({}, line, { approvals: { advertiserApprovedTrafficModel: true, complianceReviewed: false } });
-  const openLine = Object.assign({}, line, { openToAllStates: true });
-  assert.strictEqual(engine.select({ routingEnabled: true, campaigns: [Object.assign({}, unapproved, { openToAllStates: true })] }, ctx({ envEnabled: true })).available, false, "production needs both approvals");
-  assert.strictEqual(engine.select({ routingEnabled: true, campaigns: [openLine] }, ctx({ envEnabled: true })).available, true, "approved, no hold configured: served on production");
-  assert.strictEqual(engine.select({ routingEnabled: true, legalReview: CAMPAIGNS.legalReview, campaigns: [openLine] }, ctx({ envEnabled: true })).available, false, "held pending legal review");
+  assert.strictEqual(engine.select({ routingEnabled: true, campaigns: [unapproved] }, ctx({ envEnabled: true })).available, false, "production needs both approvals");
+  assert.strictEqual(engine.select(one, ctx({ envEnabled: true })).available, true, "approved: served on production");
   // No other real phone number anywhere in the shipped campaigns.
   const nums = JSON.stringify(CAMPAIGNS).match(/\+1\d{10}/g);
   nums.forEach((n) => assert(n === "+17542330080" || /^\+1555555/.test(n), n));
@@ -697,9 +683,7 @@ const APPROVED = ALLOW.split(",");
 // The switch that opens our own line to every state (campaigns.js). The
 // allowlist tests run with it off, so turning it off is known to work.
 const LINE = CAMPAIGNS.campaigns.find((c) => c.id === "c2c-inbound-line");
-const restricted = async (run) => { const keep = LINE.openToAllStates; LINE.openToAllStates = false; try { await lifted(run); } finally { LINE.openToAllStates = keep; } };
-// The 2026-12-27 open-to-all-states mode (now off, held for legal review).
-const opened = async (run) => { const keep = LINE.openToAllStates; LINE.openToAllStates = true; try { await lifted(run); } finally { LINE.openToAllStates = keep; } };
+const restricted = async (run) => { const keep = LINE.openToAllStates; LINE.openToAllStates = false; try { await run(); } finally { LINE.openToAllStates = keep; } };
 const PROD_H = { host: "crash2claim.com", origin: "https://crash2claim.com" };
 const routeCall = (body, headers) => legalRoute.handler({ httpMethod: "POST", headers: Object.assign({ "x-nf-client-connection-ip": "198.51.100." + Math.floor(Math.random() * 250) }, headers || PROD_H), body: JSON.stringify(body) }).then((r) => JSON.parse(r.body));
 const LIVE_ENV = { LEGAL_ROUTING_ENABLED: "true", LEGAL_ALLOWED_STATES: ALLOW, LEGAL_TOKEN_SECRET: SECRET };
@@ -800,11 +784,11 @@ test("story server: config missing -> application still saved, no token, recorde
 // openToAllStates (temporary, 2026-12-27): our own line is offered to
 // hot leads from every state, DC and Puerto Rico, in both funnels
 // ---------------------------------------------------------------
-test("open to all states: off (legal review hold); only ever for our own line", () => {
-  assert.strictEqual(LINE.openToAllStates, false);
+test("open to all states: shipped for our own line only", () => {
+  assert.strictEqual(LINE.openToAllStates, true);
   CAMPAIGNS.campaigns.forEach((c) => { if (c.openToAllStates) assert.strictEqual(c.firstParty, true, c.id + ": never an advertiser"); });
 });
-test("open, evaluator: every location is offered the call; non-geographic rules unchanged", () => opened(() => withEnv(LIVE_ENV, async () => {
+test("open, evaluator: every location is offered the call; non-geographic rules unchanged", () => withEnv(LIVE_ENV, async () => {
   const not = [{ attorney: "represented" }, { attorney: "switching" }, { injured: "no" }, { injured: "unsure" }, { claimStatus: "settled" }, { accidentAge: "over_2y" }, { dob: "2015-01-01" }];
   for (const st of ALL) {
     const d = await routeCall({ source: "c2c_claim_direct", answers: Object.assign({}, CLAIM_QA, { state: st }) });
@@ -815,8 +799,8 @@ test("open, evaluator: every location is offered the call; non-geographic rules 
     assert.strictEqual((await routeCall({ source: "c2c_claim_direct", candidate: true, answers: Object.assign({}, CLAIM_QA, { state: st }, x) })).available, false, st + JSON.stringify(x));
   }
   for (const st of ["", "ZZ", "Ontario"]) assert.strictEqual((await routeCall({ source: "c2c_claim_direct", answers: Object.assign({}, CLAIM_QA, { state: st }) })).available, false, "no valid state");
-})));
-test("open, story: every location saved with its state, gets a token and reaches the call page; sheet still shows coverage", () => opened(() => withEnv(LIVE_ENV, async () => {
+}));
+test("open, story: every location saved with its state, gets a token and reaches the call page; sheet still shows coverage", () => withEnv(LIVE_ENV, async () => {
   let n = 0;
   for (const st of Q.STATES) for (const hot of [true, false]) {
     const sheetS = { rows: [], fail: false, appends: 0, nextId: "x" };
@@ -828,24 +812,24 @@ test("open, story: every location saved with its state, gets a token and reaches
     assert.strictEqual(col("commercial_eligibility"), !hot ? "not_hot_lead" : APPROVED.includes(st[0]) ? "hot_lead_approved_state" : "hot_lead_outside_approved_states", st[0]);
     if (hot) assert.strictEqual((await routeCall({ source: "c2c_story_referral", token: b.legal_token })).available, true, "call page " + st[0]);
   }
-})));
-test("open: no token, forged token, organic and routing off still get no call", () => opened(() => withEnv(LIVE_ENV, async () => {
+}));
+test("open: no token, forged token, organic and routing off still get no call", () => withEnv(LIVE_ENV, async () => {
   const good = elig.issueToken({ source: "c2c_story_referral", state: "FL" });
   assert.strictEqual((await routeCall({ source: "c2c_story_referral", token: good })).available, true, "control");
   for (const b of [{ source: "c2c_story_referral", state: "FL", candidate: true }, { source: "c2c_story_referral", token: good.slice(0, -2) + (good.slice(-2) === "AA" ? "BB" : "AA") },
     { source: "c2c_organic", token: good }, { source: "c2c_claim_direct", state: "FL", candidate: true }]) assert.strictEqual((await routeCall(b)).available, false, JSON.stringify(b).slice(0, 80));
   process.env.LEGAL_ROUTING_ENABLED = "false";
   assert.strictEqual((await routeCall({ source: "c2c_story_referral", token: good })).available, false, "off switch");
-})));
-test("open: advertiser campaigns still follow the allowlist, and every campaign its own states", () => opened(() => {
+}));
+test("open: advertiser campaigns still follow the allowlist, and every campaign its own states", () => {
   const ctx = { source: "c2c_claim_direct", state: "FL", candidate: true, routingEnabled: true, allowedStates: APPROVED };
   assert.strictEqual(engine.rejectReason(LINE, ctx), "");
   assert.strictEqual(engine.rejectReason(Object.assign({}, LINE, { openToAllStates: undefined, firstParty: false }), ctx), "state", "advertiser");
   assert.strictEqual(engine.rejectReason(Object.assign({}, LINE, { excludeStates: ["FL"] }), ctx), "state");
   assert.strictEqual(engine.rejectReason(Object.assign({}, LINE, { states: ["GA"] }), ctx), "state");
   assert.strictEqual(engine.rejectReason(LINE, Object.assign({}, ctx, { state: "" })), "state_needed");
-}));
-test("open, story duplicates: a retry of a saved application follows the new rule; a second application is still not stored or offered", () => opened(() => withEnv(LIVE_ENV, async () => {
+});
+test("open, story duplicates: a retry of a saved application follows the new rule; a second application is still not stored or offered", () => withEnv(LIVE_ENV, async () => {
   const sheetS = { rows: [{ phone: "3054561299", email: "synthetic-test+1299@example.com", id: "APP-dup" }], fail: false, appends: 0 };
   const extra = Object.assign(sheet({ state: "Florida" }), { phone: "(305) 456-1299", email: "synthetic-test+1299@example.com" });
   const send = async (id, x) => { let b; await storyProd(sheetS, async () => { b = JSON.parse((await story.handler(storyEv(id, Object.assign({}, extra, x)))).body); }); return b; };
@@ -855,7 +839,7 @@ test("open, story duplicates: a retry of a saved application follows the new rul
   b = await send("APP-second");
   assert.deepStrictEqual([b.duplicate, !!b.legal_token, sheetS.appends], [true, false, 0]);
   await restricted(async () => assert.strictEqual(!!(await send("APP-dup")).legal_token, false, "switch off: Florida excluded again"));
-})));
+}));
 test("story: a Puerto Rico IP address is a U.S. location; other countries are still refused", async () => {
   for (const [cc, ok] of [["PR", true], ["US", true], ["CA", false], ["MX", false]]) {
     const sheetS = { rows: [], fail: false, appends: 0, nextId: "x" };

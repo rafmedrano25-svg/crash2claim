@@ -6,7 +6,7 @@
  * representation. Built on the existing screening in questionnaire.js
  * (classify(), unchanged):
  *
- *   Tier 1  (cr-v2 headline: "Your Answers Match Our Screening Criteria")
+ *   Tier 1  (cr-v2 headline, all tiers: "Explore Your Next Steps")
  *           classify() passes (18+, accident within 2 years, claim
  *           ongoing, injured, not represented) AND the other party
  *           was at fault AND medical treatment was received.
@@ -14,7 +14,7 @@
  *           classify() passes, but fault or treatment is something
  *           else (shared fault, not determined, not sure, no
  *           treatment yet, prefer not to say...).
- *   Tier 3  ("Learn About Your Options")
+ *   Tier 3  (resources, no call)
  *           classify() does not pass. The copy never says the person
  *           has no case: only that the answers don't match our
  *           initial screening, and that it isn't a legal opinion.
@@ -72,7 +72,7 @@
     if (t.tier === 1 || t.tier === 2) {
       return {
         tier: t.tier, version: VERSION, key: t.tier === 1 ? "strong" : "potential", icon: t.tier === 1 ? "check" : "scales",
-        headline: "Your Answers Match Our Screening Criteria",
+        headline: "Explore Your Next Steps",
         badge: "Preliminary Result",
         body: [
           (name ? name + ", your" : "Your") + " answers about " + acc + " match the criteria we use to offer more information about legal resources.",
@@ -86,7 +86,7 @@
     }
     return {
       tier: 3, version: VERSION, key: "review", icon: "search",
-      headline: "Learn About Your Options",
+      headline: "Explore Your Next Steps",
       badge: "Preliminary Result",
       body: [
         (name ? name + ", your" : "Your") + " answers about " + acc + " don\u2019t match the criteria we use for this tool.",

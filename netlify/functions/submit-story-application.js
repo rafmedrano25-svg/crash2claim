@@ -289,7 +289,7 @@ exports.handler = async function (event) {
 
   if (isPreviewDryRun(event, applicant)) {
     console.log("[submit-story-application] Preview dry run: nothing verified or written. applicant_id=" + applicantIdForLogging);
-    return jsonResponse(200, { ok: true, duplicate: false, dryRun: true, applicant_id: applicantIdForLogging, legal_token: legalTokenFor(applicant, { preview: true }) });
+    return jsonResponse(200, { ok: true, duplicate: false, dryRun: true, applicant_id: applicantIdForLogging, legal_token: legalTokenFor(applicant) });
   }
 
   // -----------------------------------------------------------------
@@ -1144,10 +1144,8 @@ function legalAnswers(applicant) {
 // after the row is written (or on a preview dry run, where nothing is
 // written anywhere). Carries no personal data: source, state code,
 // the applicant reference and an expiry.
-// opts.preview: preview dry runs are exempt from the legal review hold
-// (nothing is stored and preview calls never reach production).
-function legalTokenFor(applicant, opts) {
-  if (!computeLegalCandidate(applicant) || !elig.canOffer(applicant.state, undefined, opts)) return "";
+function legalTokenFor(applicant) {
+  if (!computeLegalCandidate(applicant) || !elig.canOffer(applicant.state)) return "";
   return elig.issueToken({ source: "c2c_story_referral", state: applicant.state, ref: applicant.applicant_id });
 }
 

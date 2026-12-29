@@ -198,13 +198,14 @@
   // call Crash2Claim's own line (never "an attorney"); without one the
   // form only submits the request.
   function callLabel(cp) { return cp ? (cp.firstParty ? "Talk With Crash2Claim" : "Call About Legal Options") : "Submit Your Request"; }
-  function submitLabel(cp) { return cp ? CTC.ctaLabel(cp) : '<span class="ctc-txt">Submit My Request</span>'; }
+  // Submitting never dials; the call button appears after submission.
+  function submitLabel() { return '<span class="ctc-txt">Submit My Request</span>'; }
   var NOT_YET = "Our phone line isn\u2019t available right now. You can still submit your request and read our legal resources.";
   var NOT_YET_DONE = "Our phone line isn\u2019t available right now. You can read our <a href=\"/resources/legal\">legal resources</a> anytime.";
   var NO_AREA = "Our phone line isn\u2019t available for your area right now. You can still submit your request and read our legal resources.";
   // Notice at collection (above the consent checkbox).
   var NOTICE = 'We use your answers and contact details to show this result, keep a record of your request and prevent duplicates. ' +
-    'We don\u2019t sell your information or share it with law firms, and we won\u2019t call or text you. Your injury and treatment answers are health information. ' +
+    'We don\u2019t sell your information or share it with law firms, and we don\u2019t use it for marketing calls or texts. Your injury and treatment answers are health information. ' +
     '<a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> | <a href="/consumer-health-data" target="_blank" rel="noopener">Consumer Health Data Policy</a>';
   function tierContent() { return window.C2C_CLAIM_RESULTS.content(S.answers, S.answers.firstName); }
   function callAllowed() {
@@ -252,7 +253,7 @@
         : !S.route ? "Checking availability&hellip;" : (after ? NOT_YET_DONE : NO_AREA);
       return '<p class="cr-avail">' + (/[&<]/.test(note) ? note : esc(note)) + "</p>";
     }
-    return CTC.ctaDetails(cp, "We don\u2019t send your Claim Check answers or contact details to the advertiser.") +
+    return (after ? "" : '<p class="ctc-note">After you submit, you&rsquo;ll see a button to call Crash2Claim. Nothing dials automatically.</p>') + CTC.ctaDetails(cp, "We don\u2019t send your Claim Check answers or contact details to the advertiser.") +
       (cp.demo ? '<p class="cc-preview cr-preview" id="crDemo">Preview only: this is a sample campaign. No call will be placed.</p>' : "");
   }
 
@@ -296,8 +297,7 @@
       '<p class="cc-formerr ctc-err" role="alert">' + esc(S.formError) + "</p>" +
       // Who the call goes to is shown ABOVE the button.
       '<div class="cr-disc" id="crDisc">' + discHtml(cp, false) + "</div>" +
-      '<div id="crHead">' + headHtml(cp) + "</div>" +
-      '<button class="cr-cta ctc-btn" type="submit"' + (cp ? ' aria-describedby="ctcDisc"' : "") + ">" + (S.sending ? "<span>Sending&hellip;</span>" : submitLabel(cp)) + "</button>" +
+      '<button class="cr-cta ctc-btn" type="submit">' + (S.sending ? "<span>Sending&hellip;</span>" : submitLabel()) + "</button>" +
       "</form>" +
       CTC.ctaFoot(c.footnote) +
       (isProduction ? "" : '<p class="cc-preview cr-preview">Preview only: nothing you enter here is stored or sent.</p>') +
@@ -333,12 +333,9 @@
       // Update only the parts that depend on the campaign (keeps typing).
       var ack = root.querySelector("#crAck"), disc = root.querySelector("#crDisc");
       if (ack) { ack.innerHTML = ackHtml(cp); bindAck(); }
-      var head = root.querySelector("#crHead");
-      if (head) head.innerHTML = headHtml(cp);
       if (disc) disc.innerHTML = discHtml(cp, false) + (cp ? window.C2C_LEGAL_CALL.previewTag(S.route) : "");
       var btn = root.querySelector("form .cr-cta");
-      if (btn && cp) btn.setAttribute("aria-describedby", "ctcDisc");
-      if (btn && !S.sending) btn.innerHTML = submitLabel(cp);
+      if (btn && !S.sending) btn.innerHTML = submitLabel();
       var subH = root.querySelector("#crSubH");
       if (subH) subH.textContent = callLabel(cp);
     });
@@ -549,12 +546,10 @@
         if (d.status === "accepted") track("claim_lead_accepted", {});
         else track("claim_lead_rejected", { reason: "duplicate" });
         stepEvent("evaluator_submit_result", { result: d.status });
-        // Same page: the form becomes the confirmation. With a live
-        // campaign the dialer opens now (contact details and consent
-        // are recorded first); the button stays as a fallback.
+        // Same page: the form becomes the confirmation. The dialer
+        // never opens by itself: with a live campaign the confirmation
+        // shows the "Call Crash2Claim" button, and only a tap on it dials.
         render(null, true);
-        var cp = campaign();
-        if (cp) dial(cp);
         return;
       }
       var reason = d.status === "collection_disabled" ? "collection_disabled" : res.http === 429 ? "rate_limited" : d.error ? "validation" : "error";

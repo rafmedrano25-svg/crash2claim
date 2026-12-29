@@ -118,21 +118,6 @@ const INBOUND_LINE = { tel: "+17542330080", display: "(754) 233-0080" };
 module.exports = {
   inboundLine: INBOUND_LINE,
 
-  // LEGAL REVIEW HOLD (2026-12-29, compliance remediation). While hold
-  // is true, no live (non-demo) call campaign is offered on
-  // crash2claim.com unless the accident state is listed in
-  // approvedStates below. The list starts EMPTY: no state is treated as
-  // legally approved yet, and the Netlify allowlist LEGAL_ALLOWED_STATES
-  // is NOT legal approval (it still has to include the state too).
-  // openToAllStates does not bypass the hold.
-  // To reopen after counsel review: add the approved two-letter codes
-  // here (e.g. ["CO", "UT"]) and deploy. To lift the hold entirely set
-  // hold: false (the previous rules then apply again). Claim Check
-  // results, Share Your Story and the legal resources pages stay
-  // available either way; only the call option is withheld.
-  // Deploy previews and localhost (previewTest / demo campaigns) are
-  // not affected, so the full journey can still be reviewed there.
-  legalReview: { hold: true, approvedStates: [] },
 
   routingEnabled: true, // approved 2026-12-19 (site owner); needs LEGAL_ROUTING_ENABLED=true in Netlify too
   defaultFallback: "resources",
@@ -162,7 +147,10 @@ module.exports = {
       acceptedSources: ["c2c_story_referral", "c2c_claim_direct"],
       states: [],
       excludeStates: [],
-      openToAllStates: false, // was true (2026-12-27 call-volume test); the legal review hold above applies regardless
+      // TEMPORARY (2026-12-27, site owner): measure inbound call volume
+      // from every state. To restore the state restrictions set this to
+      // false and deploy; LEGAL_ALLOWED_STATES was left as it was.
+      openToAllStates: true,
       requiresCandidate: true,
       candidateForAllSources: true,
       hours: null, // no hours shown and no "available" indicator until staffing hours are confirmed
