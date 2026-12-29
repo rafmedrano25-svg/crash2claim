@@ -62,28 +62,28 @@ test("option codes are unique, labels unique, 'unsure' never an accepted rule va
     const c = x.options.map((o) => o[0]), l = x.options.map((o) => o[1]);
     assert.strictEqual(new Set(c).size, c.length, x.id);
     assert.strictEqual(new Set(l).size, l.length, x.id);
-    assert(!(Q.RULES[x.id] || []).includes("unsure"), x.id);
+    if (x.id !== "fault") assert(!(Q.RULES[x.id] || []).includes("unsure"), x.id);
   });
 });
 
 // ---------------- qualification ----------------
-test("qualified: adult, within 2 years, ongoing, injured, not represented", () => {
+test("qualified: adult, within 2 years, ongoing, injured, eligible fault, treated, not represented", () => {
   assert.strictEqual(q().qualified, true);
   assert.strictEqual(q({ attorney: "not_searching" }).qualified, true, "not searching still qualifies");
 });
 test("represented, switching or settled -> not qualified", () => {
   ["switching", "represented", "settled"].forEach((v) => assert.deepStrictEqual(q({ attorney: v }).failed, ["attorney"], v));
 });
-test("settled / not filed / denied claim -> not qualified", () => {
-  ["settled", "not_filed", "denied"].forEach((v) => assert.strictEqual(q({ claimStatus: v }).qualified, false, v));
+test("claim ongoing or not yet filed -> qualifies", () => {
+  ["ongoing", "not_filed"].forEach((v) => assert.strictEqual(q({ claimStatus: v }).qualified, true, v));
 });
 test("accident older than 2 years -> not qualified; every range within two years qualifies", () => {
   assert.strictEqual(q({ accidentAge: "over_2y" }).qualified, false);
   ["under_30d", "1_3m", "3_6m", "6_12m", "1_2y"].forEach((v) => assert.strictEqual(q({ accidentAge: v }).qualified, true, v));
 });
 test("no injuries -> not qualified", () => assert.strictEqual(q({ injured: "no" }).qualified, false));
-test("unknown / ambiguous answers never qualify", () => {
-  ["injured", "accidentAge", "claimStatus"].forEach((k) => assert.strictEqual(q({ [k]: "unsure" }).qualified, false, k));
+test("unknown / ambiguous answers never qualify (except fault 'Not sure')", () => {
+  ["injured", "accidentAge", "claimStatus", "treatment"].forEach((k) => assert.strictEqual(q({ [k]: "unsure" }).qualified, false, k));
   assert.strictEqual(q({ injured: "" }).qualified, false);
   assert.strictEqual(q({ attorney: undefined }).qualified, false);
   assert.strictEqual(q({ attorney: "No" }).qualified, false, "old labels never match");
@@ -95,9 +95,21 @@ test("age: under 18, 18th birthday today, missing or invalid DOB", () => {
   assert.strictEqual(q({ dob: "1990-02-30" }).qualified, false);
   assert.strictEqual(q({ dob: "2030-01-01" }).qualified, false);
 });
-test("fault and treatment are recorded but not required by default", () => {
-  assert.strictEqual(q({ fault: "me", treatment: "no" }).qualified, true);
-  assert.strictEqual(q({ fault: "unsure", treatment: "prefer_not" }).qualified, true);
+test("lq-v3: claim status must not be denied, 'Not sure' or settled", () => {
+  ["denied", "unsure", "settled"].forEach((v) => assert.deepStrictEqual(q({ claimStatus: v }).failed, ["claimStatus"], v));
+});
+test("lq-v3: fault must be the other party, both parties or 'Not sure'", () => {
+  ["other_party", "both", "unsure"].forEach((v) => assert.strictEqual(q({ fault: v }).qualified, true, v));
+  ["me", "undetermined", ""].forEach((v) => assert.deepStrictEqual(q({ fault: v }).failed, ["fault"], v));
+});
+test("lq-v3: medical treatment must be 'Yes'", () => {
+  ["yes_immediate", "yes_later"].forEach((v) => assert.strictEqual(q({ treatment: v }).qualified, true, v));
+  ["planning", "no", "prefer_not", ""].forEach((v) => assert.deepStrictEqual(q({ treatment: v }).failed, ["treatment"], v));
+});
+test("lq-v3: nationwide, including DC and Puerto Rico", () => {
+  Q.STATES.forEach((s) => assert.strictEqual(q({ state: s[0] }).qualified, true, s[0]));
+  assert.ok(Q.STATES.some((s) => s[0] === "DC") && Q.STATES.some((s) => s[0] === "PR"));
+  assert.strictEqual(Q.VERSION, "lq-v3");
 });
 test("configurable: fault, treatment and GEO rules", () => {
   const r = Object.assign({}, Q.RULES, { fault: ["other_party"], treatment: ["yes_immediate", "yes_later"], excludeStates: ["FL"] });

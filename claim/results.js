@@ -3,17 +3,13 @@
  * -----------------------------------------------------------------
  * Deterministic: the same answers always give the same tier. No
  * scores, no dollar amounts, no promise of eligibility or
- * representation. Built on the existing screening in questionnaire.js
- * (classify(), unchanged):
+ * representation. Built on the shared screening in questionnaire.js
+ * (classify(), hot lead rules lq-v3):
  *
  *   Tier 1  (cr-v2 headline, all tiers: "Explore Your Next Steps")
- *           classify() passes (18+, accident within 2 years, claim
- *           ongoing, injured, not represented) AND the other party
- *           was at fault AND medical treatment was received.
+ *           classify() passes AND the other party was at fault.
  *   Tier 2  (same headline; adds a note about fault / treatment)
- *           classify() passes, but fault or treatment is something
- *           else (shared fault, not determined, not sure, no
- *           treatment yet, prefer not to say...).
+ *           classify() passes, but fault is shared or "Not sure".
  *   Tier 3  (resources, no call)
  *           classify() does not pass. The copy never says the person
  *           has no case: only that the answers don't match our

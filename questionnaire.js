@@ -23,18 +23,21 @@
  * INDICATOR, NOT A LEGAL DETERMINATION, and it does NOT mean the
  * person is interested in legal help: interest is only established
  * when they choose "Yes, I'd Like to Speak With an Attorney" after
- * submitting. Default rules (ALL required; unknown or "Not sure"
- * never qualifies):
- *   18 or older, accident within two years, claim still ongoing,
- *   injured, and NOT currently represented by an attorney.
- * Fault, treatment and GEO are recorded and configurable (RULES).
+ * submitting. Hot lead rules (lq-v3, ALL required; an unknown answer
+ * never qualifies, and "Not sure" qualifies only where a rule lists
+ * "unsure", which today is fault alone):
+ *   18 or older; accident within two years; claim still ongoing or
+ *   not yet filed (never denied, settled or "Not sure"); injured; fault is the other
+ *   party, both parties or "Not sure"; medical treatment received
+ *   (immediately or later); NOT currently represented by an attorney
+ *   (looking, or not actively searching). Every state, DC and PR.
  * Changing a rule: edit RULES and bump VERSION.
  * -----------------------------------------------------------------
  */
 (function (root) {
   "use strict";
 
-  var VERSION = "lq-v2";
+  var VERSION = "lq-v3";
 
   var STATES = [
     ["AL", "Alabama"], ["AK", "Alaska"], ["AZ", "Arizona"], ["AR", "Arkansas"], ["CA", "California"],
@@ -122,16 +125,16 @@
   var SEARCH_INTENT = { looking: "looking", not_searching: "not_searching", switching: "switching", represented: "none", settled: "none" };
 
   // Accepted answer CODES per question; an empty list = not required.
-  // "unsure" must never be added.
+  // "unsure" qualifies only where listed (fault alone).
   var RULES = {
     minAge: 18,
     accidentAge: ["under_30d", "1_3m", "3_6m", "6_12m", "1_2y"],
-    claimStatus: ["ongoing"],
+    claimStatus: ["ongoing", "not_filed"], // excludes denied, settled and "Not sure"
     injured: ["yes"],
     attorney: ["looking", "not_searching"], // not currently represented
-    fault: [], // e.g. ["other_party", "both"]
-    treatment: [], // e.g. ["yes_immediate", "yes_later"]
-    states: [], // two-letter codes; empty = any
+    fault: ["other_party", "both", "unsure"], // "The other party", "Both parties", "Not sure"
+    treatment: ["yes_immediate", "yes_later"], // medical treatment received: "Yes"
+    states: [], // two-letter codes; empty = any (all 50 states, DC and PR)
     excludeStates: [],
   };
 
@@ -193,7 +196,8 @@
       var list = r[id] || [];
       if (!list.length) return;
       var code = codeFor(id, a[id]);
-      if (!code || code === "unsure" || list.indexOf(code) === -1) failed.push(id);
+      // "unsure" passes only where the rule lists it (fault).
+      if (!code || list.indexOf(code) === -1) failed.push(id);
     });
     var st = codeFor("state", a.state);
     if ((r.states && r.states.length && r.states.indexOf(st) === -1) || (r.excludeStates && st && r.excludeStates.indexOf(st) !== -1)) failed.push("state");
