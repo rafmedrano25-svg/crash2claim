@@ -5,6 +5,7 @@
   "content_frames": 459,
   "output": "C2C_RealStories_Max_1080x1920.mp4",
   "uncaption": {
+    "enabled": false, "why": "The opening headline is an approved storytelling hook and stays exactly as edited.",
     "on": 4, "second_line": 27, "off": 83,
     "panel_rows": [255, 935], "text_rows": [400, 820], "first_line_bottom": 585,
     "panel_bgr": [58.0, 30.5, 11.0], "shadow": [4, 5],

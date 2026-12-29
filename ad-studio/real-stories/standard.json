@@ -5,6 +5,7 @@
     "frames": 36, "dissolve": 6,
     "tagline": "Every accident has a story.",
     "wordmark": ["Crash", "2", "Claim"],
+    "wordmark_px": 128, "tagline_px": 56, "spacing_px": 52,
     "navy_centre": [22, 48, 82], "navy_edge": [6, 22, 48],
     "orange": [255, 90, 54], "teal": [14, 148, 140], "white": [255, 255, 255]
   },
@@ -14,5 +15,5 @@
     "max_sfx_over_voice_db": -12.0,
     "logo_db_in_mix": -2.0
   },
-  "sonic_logo": {"approved": null, "review_default": "B"}
+  "sonic_logo": {"approved": "B", "review_default": "B"}
 }

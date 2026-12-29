@@ -9,14 +9,15 @@ files in `media/`.
 | | Standard |
 |---|---|
 | Opening | A soft audio hook inside the first second. Build on the sound already there. |
+| Headline | An approved animated opening headline is a storytelling hook, not a caption. Keep it exactly as edited. |
 | Voices | Always lead. Effects drop 5 dB under speech and stay at least 12 dB below it. |
 | Effects | Only what the picture shows (street, cabin, tyres, footsteps), plus soft whooshes on hard cuts. One accent at the impact. No booms, risers or sad music. |
 | Picture | Fix glitches and awkward cuts. Light colour matching between interview and reenactment. |
-| Outro | 1.5 s: logo, thin rule, "Every accident has a story.", sonic logo. Replaces any sales end card. |
+| Outro | 1.5 s: large Crash2Claim wordmark (no square icon), thin rule, "Every accident has a story.", sonic logo B. Replaces any sales end card. |
 | Loudness | -14 LUFS, true peak at or below -1.0 dBTP |
 | Export | 1080x1920, 24 fps, H.264 + AAC 48 kHz MP4 |
 
-**Never:** captions or subtitles, added narration, animated text, reenactment labels,
+**Never:** captions or subtitles, added narration, any other animated text, reenactment labels,
 Claim Check or any other call to action, attorney or compensation messaging, surnames.
 
 Shared values live in `standard.json`. Change them there, not per video.
@@ -29,13 +30,13 @@ Shared values live in `standard.json`. Change them there, not per video.
 - **B** warm rising two-note
 - **C** air sweep that resolves to a soft chord
 
-None is the brand sound yet. Until `sonic_logo.approved` in `standard.json` is `"A"`, `"B"`
-or `"C"`, every export is named `..._REVIEW-logoX.mp4`. Once it is set, run
-`finish` with `--audio-only`: the picture is reused and the final file name is written.
+**B is in use** (`sonic_logo.approved` in `standard.json`). To change it, edit that value and run
+`finish` with `--audio-only`, which reuses the picture. Exports made with any other option are
+named `..._REVIEW-logoX.mp4`.
 
 ## Making the next episode
 
-1. Ask for a **text-free export** (no captions, name tag or end card) and copy it into `media/`.
+1. Ask for a **text-free export** (no dialogue captions, name tag or end card; an approved opening headline is fine) and copy it into `media/`.
 2. Copy `stories/richard.json` to `stories/<name>.json`. Set `source`, `output` and
    `content_frames` (the frame where the story ends, before any end card).
 3. List the cues. Watch with sound first and do not double an effect that is already there.
@@ -59,7 +60,7 @@ Needs ffmpeg and Python with numpy, scipy, opencv-python-headless and faster-whi
 - `uncaption`: removes a burned-in caption from a **reenactment** shot, using pixels from other
   frames of the same shot (onnxruntime needed). Run `python3 -m pipeline.uncaption stories/<name>.json`
   before `finish`. Slow, and needs hand-set values: a text-free export is always better.
-  Do not use it over a real person's face.
+  Do not use it over a real person's face. `"enabled": false` keeps the settings but leaves the text in.
 
 ## Files
 

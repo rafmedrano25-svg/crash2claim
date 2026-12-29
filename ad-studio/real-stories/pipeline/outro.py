@@ -1,4 +1,4 @@
-"""The 1.5 s Real Stories outro: logo, rule, tagline. No CTA, URL or offer, ever."""
+"""The 1.5 s Real Stories outro: wordmark, rule, tagline. No CTA, URL or offer, ever."""
 import os
 
 import numpy as np
@@ -21,32 +21,26 @@ def background(o):
 
 
 def layers(o):
-    """(logo, tagline) as RGBA float layers. Lockup geometry follows the approved end card."""
+    """(wordmark + rule, tagline) as RGBA float layers, each line centred and the group centred in the frame."""
     def blank():
         im = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
         return im, ImageDraw.Draw(im)
     white, orange, teal = (tuple(o[k]) + (255,) for k in ("white", "orange", "teal"))
     logo, d = blank()
-    f = font(700, 72 * SS)
+    f, g = font(700, o["wordmark_px"] * SS), font(600, o["tagline_px"] * SS)
+    cap = -f.getbbox("C", anchor="ls")[1]                         # visible letter heights, so the spacing is optical
+    up, down = -g.getbbox("E", anchor="ls")[1], g.getbbox("y", anchor="ls")[3]
+    space, rule = o["spacing_px"] * SS, 6 * SS
+    y = (H * SS - (cap + space + rule + space + up + down)) / 2 + cap
     parts = list(zip(o["wordmark"], (white, orange, white)))
-    ww = sum(d.textlength(t, font=f) for t, _ in parts)
-    badge, gap = 108 * SS, 28 * SS
-    x, cy = (W * SS - badge - gap - ww) / 2, 820 * SS
-    d.rounded_rectangle([x, cy - badge / 2, x + badge, cy + badge / 2], 20 * SS, outline=teal, width=4 * SS)
-    small, big = font(800, 45 * SS), font(800, 56 * SS)
-    bits = (("c", small, white), ("2", big, orange), ("c", small, white))
-    bw = sum(d.textlength(t, font=q) for t, q, _ in bits)
-    bx, base = x + (badge - bw) / 2, cy + 19 * SS
-    for t, q, c in bits:
-        d.text((bx, base), t, font=q, fill=c, anchor="ls")
-        bx += d.textlength(t, font=q)
-    x += badge + gap
+    x = (W * SS - sum(d.textlength(t, font=f) for t, _ in parts)) / 2
     for t, c in parts:
-        d.text((x, cy + 25 * SS), t, font=f, fill=c, anchor="ls")
+        d.text((x, y), t, font=f, fill=c, anchor="ls")
         x += d.textlength(t, font=f)
-    d.rounded_rectangle([(W / 2 - 60) * SS, 918 * SS, (W / 2 + 60) * SS, 924 * SS], 3 * SS, fill=teal)
+    y += space
+    d.rounded_rectangle([(W / 2 - 60) * SS, y, (W / 2 + 60) * SS, y + rule], 3 * SS, fill=teal)
     tag, d = blank()
-    d.text((W * SS / 2, 1010 * SS), o["tagline"], font=font(600, 56 * SS), fill=white, anchor="ms")
+    d.text((W * SS / 2, y + rule + space + up), o["tagline"], font=g, fill=white, anchor="ms")
     return [np.asarray(l.resize((W, H), Image.LANCZOS)).astype(np.float32) for l in (logo, tag)]
 
 

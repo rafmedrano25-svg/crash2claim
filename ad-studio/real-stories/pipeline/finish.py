@@ -88,8 +88,9 @@ def picture(st, path):
          "-maxrate", v["maxrate"], "-bufsize", v["bufsize"], "-profile:v", "high", "-level", "4.2", "-g", "48", "-bf", "2",
          "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", path], stdin=subprocess.PIPE)
     cap = stream(st["source"], v["fps"])
-    free = {int(os.path.basename(p)[:4]): p for p in glob.glob(f"cache/{st['id']}/caption-free/*.png")}
-    if "uncaption" in st and len(free) != st["uncaption"]["off"] - st["uncaption"]["on"] + 1:
+    unc = st.get("uncaption", {}).get("enabled", True) and st.get("uncaption")
+    free = {int(os.path.basename(p)[:4]): p for p in glob.glob(f"cache/{st['id']}/caption-free/*.png")} if unc else {}
+    if unc and len(free) != unc["off"] - unc["on"] + 1:
         raise SystemExit("run pipeline.uncaption first")
     for n in range(st["content_frames"]):
         fr = next(cap)
