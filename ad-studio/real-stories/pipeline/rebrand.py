@@ -2,7 +2,7 @@
 
     python3 -m pipeline.rebrand stories/ann.json
 
-The original video packets up to the card's keyframe and every audio packet are copied as
+The original video packets up to the card and every audio packet are copied as
 they are. Only the card is encoded, with settings whose stream headers equal the source's
 (checked), so the join plays as one stream. The card's background, fade-in and length are kept.
 """
@@ -55,8 +55,8 @@ def rebrand(st, v):
     tmp, x = f"cache/{st['id']}-card.mp4", v["x264"]
     e = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "24", "-i", "-",
                           "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1", "-c:v", "libx264", "-preset", x["preset"],
-                          "-crf", x["crf"], "-level", x["level"], "-profile:v", "high", "-colorspace", "bt709", "-color_primaries", "bt709",
-                          "-color_trc", "bt709", "-color_range", "tv", tmp], stdin=subprocess.PIPE)
+                          "-crf", x["crf"], "-level", x["level"], "-profile:v", "high", "-colorspace", "bt709", "-color_range", "tv",
+                          *(["-color_primaries", "bt709", "-color_trc", "bt709"] if x.get("primaries", True) else []), tmp], stdin=subprocess.PIPE)
     for i in range(len(old)):
         e.stdin.write(np.clip(card * min(1, (i + 1) / cfg["fade"]) + 0.5, 0, 255).astype(np.uint8).tobytes())
     e.stdin.close()
@@ -71,7 +71,7 @@ def rebrand(st, v):
     step = int(1 / (24 * sv.time_base))
     pk = [p for p in src.demux(sv, sa) if p.size]
     at = next(i for i, p in enumerate(pk) if p.stream is sv and p.pts == cut * step)
-    assert pk[at].is_keyframe and all(p.pts < cut * step for p in pk[:at] if p.stream is sv), "card must start on its own keyframe"
+    assert all(p.pts < cut * step for p in pk[:at] if p.stream is sv), "a story frame depends on the old card"
     tail = [p for p in new.demux(nv) if p.size]
     scale = nv.time_base / sv.time_base
     for p in tail:

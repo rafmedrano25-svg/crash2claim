@@ -1,0 +1,24 @@
+{
+  "id": "taylor",
+  "title": "Hydroplaned into a telephone pole",
+  "rebrand": {
+    "card_frame": 375, "fade": 5,
+    "versions": [
+      {"source": "media/Grok_Taylor_Reactment_post.mp4", "output": "C2C_RealStories_Taylor_FINAL.mp4",
+       "x264": {"preset": "medium", "crf": "18", "level": "4.0", "primaries": false}}
+    ]
+  },
+  "end_card": {
+    "top": ["coral"], "bottom": ["teal", "coral"],
+    "items": [
+      {"spans": [["Crash", "white"], ["2", "coral"], ["Claim", "white"]], "weight": 700, "px": 128},
+      {"gap": 78, "rule": [180, 9], "colour": "teal"},
+      {"gap": 60, "spans": [["EVERY ACCIDENT", "white"]], "weight": 800, "px": 78},
+      {"gap": 42, "spans": [["HAS A STORY.", "white"]], "weight": 800, "px": 78},
+      {"gap": 94, "spans": [["Explore your next steps", "mist"]], "weight": 600, "px": 42},
+      {"gap": 35, "spans": [["with ", "mist"], ["Claim Check.", "aqua", 700]], "weight": 600, "px": 44},
+      {"gap": 58, "rule": [120, 9], "colour": "coral"},
+      {"gap": 51, "button": "Crash2Claim.com", "size": [626, 100], "weight": 700, "px": 54}
+    ]
+  }
+}

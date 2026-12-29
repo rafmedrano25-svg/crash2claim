@@ -61,7 +61,7 @@ Needs ffmpeg and Python with numpy, scipy, opencv-python-headless and faster-whi
 `python3 -m pipeline.rebrand stories/ann.json` swaps the end card of an edit that is otherwise
 final. Story frames and audio are copied, not re-encoded, so they stay bit-for-bit identical.
 The card keeps its own copy, background, fade-in and length. Set `card_frame` to the card's
-first keyframe, and `x264` to the source's own encoder settings (the script stops if they do
+first frame, and `x264` to the source's own encoder settings (the script stops if they do
 not match, or if the output file already exists). Needs the `av` Python package.
 
 ## Repairs (only when the approved edit needs them)
