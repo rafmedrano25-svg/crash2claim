@@ -278,12 +278,13 @@ def intro_panel_frames(cfg, n, fps):
 def outro_frames(cfg, n, fps):
     """The Max closing card, centred, measured from the reference frame."""
     bg = Image.new("RGB", (OW, OH), YT["navy"])
+    e = cfg.get("end_card") or {}
     items = [(_logo(352), 348),
              (_fit("REAL ACCIDENT STORIES", 400, 501, YT["tag"], tracking=0.28)[0], 438),
              (Image.new("RGBA", (100, 12), YT["orange"] + (255,)), 491),
              (_fit("Every accident has a story.", 600, 608, (255, 255, 255))[0], 566),
-             (_fit("Subscribe for more real stories.", 400, 561, (255, 255, 255))[0], 659),
-             (_fit("crash2claim.com", 400, 309, YT["orange"])[0], 755)]
+             (_fit(e.get("cta", "Subscribe for more real stories."), e.get("cta_weight", 400), e.get("cta_w", 561), (255, 255, 255))[0], 659),
+             (_fit(e.get("url", "crash2claim.com"), 400, e.get("url_w", 309), YT["orange"])[0], 755)]
     fade_in, fade_out = 0.5, 0.8
     for k in range(n):
         t = k / fps
@@ -431,6 +432,24 @@ def build_audio(cfg, seq, total, out_wav, tmp):
             m = card_music(s["t1"] - s["t0"] + (0.6 if s["card"] == "title" else 0.0), rng, vr * 1.4)
             i = int(s["t0"] * SR)
             music[i:i + len(m)] += m[: len(music) - i]
+    bc = cfg.get("bed")
+    if bc:                                           # optional quiet bed under the whole interview (off by default)
+        from . import music as M
+        end_t = next((s["t0"] for s in seq if s.get("card") == "end"), total)
+        b = M.bed(bc.get("style", "keys"), end_t + 2, {"bpm": bc.get("bpm", 84), "seed": bc.get("seed", 3)}).mean(1)
+        b = b[: len(v)] if len(b) >= len(v) else np.pad(b, (0, len(v) - len(b)))
+        b *= vr * 10 ** (bc.get("rel_db", -24) / 20) / (np.sqrt(np.mean(b[: int(end_t * SR)] ** 2)) + 1e-9)
+        hop = int(0.05 * SR)                         # dip a little more while he talks
+        e = np.sqrt(np.convolve(v ** 2, np.ones(hop * 4) / (hop * 4), "same"))
+        duck = np.where(e > vr * 0.25, 10 ** (bc.get("duck_db", -3) / 20), 1.0)
+        duck = np.convolve(duck, np.ones(hop * 8) / (hop * 8), "same")
+        env = np.ones(len(v))
+        fi, fo = int(2.0 * SR), int(2.5 * SR)
+        env[:fi] = np.linspace(0, 1, fi)
+        k = int(end_t * SR)
+        env[max(0, k - fo):k] = np.linspace(1, 0, min(fo, k))
+        env[k:] = 0
+        music += b * duck * env
     mix = (v + music)[: int(total * SR)]
     pre = os.path.join(tmp, "mix.f32")
     mix.astype(np.float32).tofile(pre)

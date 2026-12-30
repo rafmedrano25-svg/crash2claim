@@ -1,0 +1,188 @@
+{
+ "_note": "Ben YouTube long-form (16:9) from the raw Zoom recording (GMT20261230-185636). Ben's own track (separate1) for the voice; picture from the speaker view, with Ben's gallery tile on the few frames where the speaker view showed the interviewer (studio source built by face-tracked crop into a 608x1080 strip, same layout as Ann). Removed: Emma entirely, camera/mic check, full-name + release line, 'the moment of impact' restatement, stutters ('I... I...'), 'so he was probably on his phone' speculation, 'I don't think anything surprised me', 'you can still be right and still be [unclear]', 'and, you know, since, you know, after a couple years', closing thanks. Chronological order throughout. Release confirmed by the user (full footage). Ben consulted an injury attorney who wrote to him (his words); nothing implies Crash2Claim's attorney connection service.",
+ "fps": 25,
+ "edit_source": true,
+ "stabilize": false,
+ "tint": false,
+ "title": null,
+ "lower_third": null,
+ "end_card": {
+  "style": "max",
+  "dur": 7.0,
+  "gap": 0.6,
+  "cta": "Share Your Story",
+  "url": "crash2claim.com/apply",
+  "cta_w": 380,
+  "cta_weight": 700,
+  "url_w": 430
+ },
+ "tail": 0.0,
+ "bed": {
+  "style": "keys",
+  "bpm": 84,
+  "seed": 11,
+  "rel_db": -25,
+  "duck_db": -3
+ },
+ "out": "output/Ben/BEN_YOUTUBE_LONGFORM.mp4",
+ "video": "media/ben/edit/ben_edit_studio.mp4",
+ "audio": "media/ben/raw/ben_sep1.m4a",
+ "strip": [
+  656,
+  0,
+  608,
+  1080
+ ],
+ "intro": {
+  "dur": 8.0,
+  "dissolve": 0.0,
+  "headline": "Rear-Ended by a Garbage Truck",
+  "name": "Ben",
+  "age": null,
+  "state": null,
+  "_verified": "Age and state are not stated in the interview: name only.",
+  "headline_lines": [
+   "Rear-Ended by",
+   "a Garbage Truck"
+  ],
+  "persist": true
+ },
+ "clips": [
+  {
+   "a": [
+    118.53,
+    143.36
+   ],
+   "gap": 0.0,
+   "say": "I was headed home from the DMV ... four cars, including the garbage truck."
+  },
+  {
+   "a": [
+    155.72,
+    200.65
+   ],
+   "gap": 0.55,
+   "say": "The first thing I remember is I was looking in my rearview mirror ... I'm so sorry."
+  },
+  {
+   "a": [
+    216.3,
+    226.4
+   ],
+   "gap": 0.7,
+   "say": "Someone called the cops ... a pretty fast response time."
+  },
+  {
+   "a": [
+    229.28,
+    262.11
+   ],
+   "gap": 0.4,
+   "say": "From what I remember, the police took different statements ... didn't realize that I hadn't gone yet."
+  },
+  {
+   "a": [
+    283.95,
+    304.41
+   ],
+   "gap": 0.7,
+   "say": "After everything cleared up ... there's no point in this one."
+  },
+  {
+   "a": [
+    327.48,
+    364.85
+   ],
+   "gap": 0.6,
+   "say": "Looking back ... So I ended up also seeking medical care."
+  },
+  {
+   "a": [
+    365.44,
+    379.18
+   ],
+   "gap": 0.4,
+   "say": "And I guess since the accident records are public ... ended up consulting one."
+  },
+  {
+   "a": [
+    390.63,
+    393.06
+   ],
+   "gap": 0.7,
+   "say": "It was a couple years."
+  },
+  {
+   "a": [
+    394.11,
+    428.69
+   ],
+   "gap": 0.3,
+   "say": "I remember having to talk with my attorney ... it still hurts to this day."
+  },
+  {
+   "a": [
+    449.73,
+    488.5
+   ],
+   "gap": 0.8,
+   "say": "My confidence behind the wheel ... running lights and getting T-boned."
+  },
+  {
+   "a": [
+    493.21,
+    496.72
+   ],
+   "gap": 0.45,
+   "say": "So I didn't want to deal with that ever again."
+  },
+  {
+   "a": [
+    499.46,
+    514.15
+   ],
+   "gap": 0.35,
+   "say": "My vigilance has definitely paid off ... very anxiety inducing."
+  },
+  {
+   "a": [
+    541.24,
+    556.73
+   ],
+   "gap": 0.7,
+   "say": "I didn't really have people in my car super often ... hone my anxiety by myself,"
+  },
+  {
+   "a": [
+    563.04,
+    583.85
+   ],
+   "gap": 0.35,
+   "say": "I kind of teach other people the same things ... you'd rather not have to find out."
+  },
+  {
+   "a": [
+    602.5,
+    638.08
+   ],
+   "gap": 0.8,
+   "say": "Don't delay getting medical care ... absolutely take that ambulance ride."
+  },
+  {
+   "a": [
+    661.83,
+    688.32
+   ],
+   "gap": 0.9,
+   "say": "I guess the one thing ... no amount of money is going to make that perfectly better."
+  },
+  {
+   "a": [
+    688.35,
+    720.52
+   ],
+   "gap": 0.0,
+   "say": "You know, your health is so much more important ... had any amount of money from it."
+  }
+ ]
+}
