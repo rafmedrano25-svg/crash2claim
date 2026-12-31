@@ -428,7 +428,7 @@ def build_audio(cfg, seq, total, out_wav, tmp):
     music = np.zeros_like(v)
     vr = np.sqrt(np.mean(v[np.abs(v) > 1e-4] ** 2))
     for s in seq:
-        if s.get("card"):
+        if s.get("card") and cfg.get("card_music", True):
             m = card_music(s["t1"] - s["t0"] + (0.6 if s["card"] == "title" else 0.0), rng, vr * 1.4)
             i = int(s["t0"] * SR)
             music[i:i + len(m)] += m[: len(music) - i]
