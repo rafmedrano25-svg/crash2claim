@@ -201,6 +201,8 @@ def track(style, length, seed=1):
     dip = 1 - 0.55 * np.exp(-x / 0.07)
     for k in kicks:
         a = int(k * SR)
+        if a >= n:
+            continue
         e = min(n, a + len(dip))
         sc[a:e] = np.minimum(sc[a:e], dip[: e - a])
     music = (music + M._wet(send, rng, 1.6, 4.5) * 0.35) * sc[:, None]
