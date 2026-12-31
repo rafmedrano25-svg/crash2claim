@@ -24,6 +24,7 @@ sys.argv = [sys.argv[0], "--nocaps"]            # ben_shorts reads flags at impo
 import ben_shorts as B  # noqa: E402
 sys.argv = sys.argv_saved
 import intro_hooks as IH  # noqa: E402
+import disc_anim as DA  # noqa: E402
 from fifteen import O, SR, M, ease_out_cubic, prog, place, wordmark_c  # noqa: E402
 import fifteen as F  # noqa: E402
 import fifteen_variations as V  # noqa: E402
@@ -77,6 +78,17 @@ VIDEOS = {
                                                        (1.38, "so i'm good, right?")]},
             "editorial": {"question": "Can you be 100% right and still get hurt?", "underline": "still get hurt?"},
         }),
+    "herniated-discs": dict(
+        folder="Herniated Discs - 4K", name="Ben_Herniated_Discs_4K", track=("bounce", 13), nametag=False,
+        bites=[], iris=True, iris_src="media/ben/raw/ben_herniated_topaz_4k.mp4", iris_short="herniated-discs",
+        min_cut=0.15,
+        # disc diagram over his words from "herniated discs" into the start of the physical-therapy line
+        insert=dict(src=416.30, dur=3.4),
+        takeaway={"question": "Recovery can take months. Don't wait to get checked.", "underline": "Don't wait to get checked.",
+                  "label": "THE TAKEAWAY", "dur": 2.1},
+        hooks={
+            "editorial": {"question": "What happens when a car accident causes a herniated disc?", "underline": "herniated disc?"},
+        }),
 }
 STYLE_NAMES = {"search": "V1_Search_Bar", "kinetic": "V2_Kinetic_Type", "text": "V3_Text_Message",
                "editorial": "V4_Editorial"}
@@ -92,16 +104,19 @@ def plan(key):
         clips.append(dict(kind="src", start=t, a=a, b=b, dur=b - a, z=z, pt=pt))
         t += (b - a) + GAP
     if v.get("iris"):
-        itr = B.build("in-the-right")                    # the timeline the 4K file was rendered from
+        itr = B.build(v.get("iris_short", "in-the-right"))   # the timeline the 4K file was rendered from
         pieces, tt = [], 0.0
         for sc in itr["clips"]:
             gain = -19.0 - O.active_rms_db(O.clip_audio("ben", sc["a"], sc["dur"], fade=0.012))
-            spans = tighten(sc["a"], sc["b"]) if TIGHT else [(sc["a"], sc["b"])]
+            spans = tighten(sc["a"], sc["b"], min_cut=v.get("min_cut", 0.0)) if TIGHT else [(sc["a"], sc["b"])]
             for a, b in spans:
                 pieces.append(dict(start=tt, a=a, b=b, dur=b - a, iris_t0=sc["start"] + (a - sc["a"]), gain=gain))
                 tt += b - a
         clips.append(dict(kind="iris", start=t, dur=tt, pieces=pieces))
         t += tt + GAP
+    if v.get("takeaway"):
+        clips.append(dict(kind="card", start=t, dur=v["takeaway"]["dur"], hook=v["takeaway"]))
+        t += v["takeaway"]["dur"] + GAP
     talk = t - GAP
     out = dict(key=key, clips=clips, talk=talk, endcard=talk + 0.25, dur=round(talk + 0.25 + END, 2), v=v)
     if TOPAZ and key == "dont-delay":
@@ -112,6 +127,10 @@ def plan(key):
                     c["kind"], c["topaz_t0"] = "topaz", sc["start"]
         out["tag_sync"] = next(c["start"] for c in clips if c["kind"] == "topaz")
     ic = next((c for c in clips if c["kind"] == "iris"), None)
+    if v.get("insert") and ic:                            # body time of the diagram, from its source time
+        src = v["insert"]["src"]
+        pc = next(p for p in ic["pieces"] if src <= p["b"])
+        out["insert"] = (ic["start"] + pc["start"] + max(0.0, src - pc["a"]), v["insert"]["dur"])
     if TIGHT and ic:
         # the 4K file carries its own "Ben" tag (in at 0.25 s, out 2.35-2.6 s of its timeline). Ours goes up as soon
         # as Ben is on screen and covers it exactly, then leaves on the first jump cut past its fade-out.
@@ -121,7 +140,7 @@ def plan(key):
     return out
 
 
-def tighten(a, b, keep=0.10, min_sil=0.16, merge=0.2):
+def tighten(a, b, keep=0.10, min_sil=0.16, merge=0.2, min_cut=0.0):
     """Split [a, b] around pauses in Ben's track: every silence longer than min_sil is cut down to `keep` s."""
     from studio.transcribe import load_audio
     if not hasattr(tighten, "A"):
@@ -148,7 +167,7 @@ def tighten(a, b, keep=0.10, min_sil=0.16, merge=0.2):
             merged.append(r)
     spans, cur = [], a
     for s0, s1 in merged:
-        if s1 - s0 < min_sil:
+        if s1 - s0 < min_sil or (s1 - s0 - keep) < min_cut:
             continue
         if s0 <= a + 0.01:                      # leading silence
             cur = max(cur, s1 - keep / 2)
@@ -188,7 +207,7 @@ class IrisReader:
 
 def render_body(pl):
     sh = B.Shot({"clips": [c for c in pl["clips"] if c["kind"] == "src"]})
-    iris = IrisReader() if pl["v"].get("iris") else None
+    iris = IrisReader(pl["v"].get("iris_src", IRIS)) if pl["v"].get("iris") else None
     tz = IrisReader(TOPAZ_SRC) if any(c["kind"] == "topaz" for c in pl["clips"]) else None
     path = body_name(pl)
     q = ["-qp", "0"] if TOPAZ else ["-crf", "10"]                     # lossless intermediate for the enhanced footage
@@ -204,6 +223,10 @@ def render_body(pl):
             i = max(j for j, c in enumerate(pl["clips"]) if t >= c["start"])
             c = pl["clips"][i]
             tl = min(t - c["start"], c["dur"])
+            if c["kind"] == "card":                          # takeaway beat (editorial style, same as the hook)
+                cv = IH.editorial_frame(min(tl, IH.T_IN - 0.01), c["hook"], None)
+                wr.stdin.write(cv.convert("RGB").tobytes())
+                continue
             if c["kind"] == "topaz":
                 cv.paste(tz.at(int(round((c["topaz_t0"] + tl) * FPS))))
                 ts = pl["tag_sync"]
@@ -224,7 +247,8 @@ def render_body(pl):
                 cv.paste(f)
                 if pl.get("tag_off") is not None and t < pl["tag_off"] + 0.25:      # keep our tag over the baked one
                     nm = F.name_only("Ben")
-                    place(cv, nm, 70 + nm.width / 2, 1110, alpha=1 - prog(t, pl["tag_off"], 0.22))
+                    place(cv, nm, 70 + nm.width / 2, 1110,
+                          alpha=(1 - prog(t, pl["tag_off"], 0.22)) * ease_out_cubic(prog(t - c["start"], 0.12, 0.2)))
             else:
                 si = [j for j, x in enumerate(pl["clips"]) if x["kind"] == "src"].index(i)
                 f = sh.frame(si, c)
@@ -244,6 +268,8 @@ def render_body(pl):
                     nm = F.name_only("Ben")
                     a = ease_out_cubic(prog(t, 0.45, 0.2)) * (1 - prog(t, 2.6, 0.25))
                     place(cv, nm, 70 + nm.width / 2, 1110, alpha=a)
+            if pl.get("insert") and pl["insert"][0] <= t < sum(pl["insert"]):
+                cv = DA.frame(t - pl["insert"][0], pl["insert"][1], cv)
             last = cv.convert("RGB")
         else:
             if bg is None:
@@ -287,6 +313,10 @@ def body_audio(pl):
     dia, fx = np.zeros((n, 2)), np.zeros((n, 2))
     rng = np.random.default_rng(7)
     for i, c in enumerate(pl["clips"]):
+        if c["kind"] == "card":
+            O.put(fx, M.sfx_sound("swish", rng), c["start"] - 0.05, -20)
+            O.put(fx, M.sfx_sound("tick", rng), c["start"] + 1.17, -17)
+            continue
         if c["kind"] in ("src", "topaz"):
             x = O.clip_audio("ben", c["a"], c["dur"], fade=0.012)
             O.put(dia, x, c["start"], -19.0 - O.active_rms_db(x))
@@ -297,6 +327,10 @@ def body_audio(pl):
             O.put(fx, M.sfx_sound("whoosh", rng), c["start"] - 0.12, -16)
         if c.get("pt") is not None:
             O.put(fx, M.sfx_sound("tick", rng), c["start"] + c["pt"], -18)
+    if pl.get("insert"):                                     # disc diagram in and out
+        O.put(fx, M.sfx_sound("whoosh", rng), pl["insert"][0] - 0.1, -17)
+        O.put(fx, M.sfx_sound("tick", rng), pl["insert"][0] + 1.6, -19)
+        O.put(fx, M.sfx_sound("swish", rng), sum(pl["insert"]) - 0.25, -21)
     if BELL:
         O.put(fx, aha_bell(), pl["endcard"] + 0.04, -14)
     else:
@@ -318,6 +352,9 @@ def body_audio(pl):
         env[e0:] *= np.clip(1 - np.arange(n - e0) / (n - e0), 0, 1) ** 1.6
     else:
         env[int(pl["endcard"] * SR):] = 1.0
+    for c in pl["clips"]:
+        if c["kind"] == "card":
+            env[int(c["start"] * SR):int((c["start"] + c["dur"]) * SR)] = 10 ** (-3.0 / 20)
     w = int(0.08 * SR)
     env = np.convolve(env, np.ones(w) / w, mode="same")
     env[: int(0.12 * SR)] *= np.linspace(0, 1, int(0.12 * SR))

@@ -313,7 +313,7 @@ def editorial_frame(t, hook, footage):
     d = ImageDraw.Draw(cv)
     lab = C.font(30, 700)
     d.rounded_rectangle((80, 330, 128, 338), 4, fill=CORAL + (255,))
-    d.text((80, 352), "REAL STORIES", font=lab, fill=NAVY + (200,))
+    d.text((80, 352), hook.get("label", "REAL STORIES"), font=lab, fill=NAVY + (200,))
     size = 116
     fnt = C.font(size, 800)
     words = hook["question"].split(" ")
