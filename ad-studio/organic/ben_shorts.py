@@ -21,7 +21,8 @@ from fifteen import O, SR, M, ease_out_cubic, lerp, prog, place, text_img, wordm
 from studio import common as C  # noqa: E402
 from studio.overlay import with_shadow  # noqa: E402
 
-OUT = "output/Ben/Ben Shorts"
+NOCAPS = "--nocaps" in sys.argv
+OUT = "output/Ben/Ben Shorts - No Captions" if NOCAPS else "output/Ben/Ben Shorts"
 WORK = "media/ben/work"
 os.makedirs(OUT, exist_ok=True)
 O.PEOPLE["ben"] = {"label": ("Ben", "Rear-ended by a garbage truck"), "cx": 960, "fy": 468,
@@ -164,8 +165,9 @@ def frame_at(sh, t, _bgcache={}):
         cv.paste(O.vertical(f, "ben", zoom=z, fy_frac=0.36))
         if i == 0 and tl < 0.08:
             cv.alpha_composite(Image.new("RGBA", (O.W, O.H), (255, 255, 255, int(120 * (1 - tl / 0.08)))))
-        F.mid_shade(cv, 1050, 150)
-        c["caps"].render(cv, tl)
+        if not NOCAPS:
+            F.mid_shade(cv, 1050, 150)
+            c["caps"].render(cv, tl)
         if t < 2.6:
             nm = F.name_only("Ben")
             a = ease_out_cubic(prog(t, 0.25, 0.2)) * (1 - prog(t, 2.35, 0.25))
