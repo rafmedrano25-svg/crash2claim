@@ -37,10 +37,11 @@ GAP = B.GAP
 os.makedirs(WORK, exist_ok=True)
 INTRO = next((float(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--intro=")), None)
 BELL = "--endbell" in sys.argv       # end card: music out, a single bell "aha" instead of music + whoosh
+SOFTEND = "--softend" in sys.argv    # same music, no jump at the end card: it eases down to silence over the last seconds
 HORN = "--horn" in sys.argv          # oncoming semi-truck air horn under "garbage truck" (in-the-right)
 if INTRO:
     IH.set_length(INTRO)
-TAG = (f"_{INTRO:g}s_Intro" if INTRO else "") + ("_Horn" if HORN else "") + ("_Bell" if BELL else "")
+TAG = (f"_{INTRO:g}s_Intro" if INTRO else "") + ("_Horn" if HORN else "") + ("_Bell" if BELL else "") + ("_Soft_End" if SOFTEND else "")
 # with a longer intro the text-message bubbles are spaced out for reading time
 LONG_TEXT = {"dont-delay": [(0.8, "just got rear-ended. i feel totally fine tho"), (2.1, "do i still need to get checked out??")],
              "in-the-right": [(0.8, "the other driver was 100% at fault"), (2.1, "so i'm good, right?")]}
@@ -193,6 +194,9 @@ def body_audio(pl):
     if BELL:                                             # music fades away under the last words, gone by the card
         e0 = int((pl["endcard"] - 0.6) * SR)
         env[e0:] *= np.clip(1 - np.arange(n - e0) / (0.6 * SR), 0, 1)
+    elif SOFTEND:
+        e0 = int((pl["dur"] - 3.2) * SR)
+        env[e0:] *= np.clip(1 - np.arange(n - e0) / (n - e0), 0, 1) ** 1.6
     else:
         env[int(pl["endcard"] * SR):] = 1.0
     w = int(0.08 * SR)
