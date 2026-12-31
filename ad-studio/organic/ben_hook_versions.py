@@ -35,6 +35,15 @@ IRIS = "media/ben/raw/ben_iris_4k.mp4"
 END = 2.2
 GAP = B.GAP
 os.makedirs(WORK, exist_ok=True)
+INTRO = next((float(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--intro=")), None)
+BELL = "--endbell" in sys.argv       # end card: music out, a single bell "aha" instead of music + whoosh
+HORN = "--horn" in sys.argv          # oncoming semi-truck air horn under "garbage truck" (in-the-right)
+if INTRO:
+    IH.set_length(INTRO)
+TAG = (f"_{INTRO:g}s_Intro" if INTRO else "") + ("_Horn" if HORN else "") + ("_Bell" if BELL else "")
+# with a longer intro the text-message bubbles are spaced out for reading time
+LONG_TEXT = {"dont-delay": [(0.8, "just got rear-ended. i feel totally fine tho"), (2.1, "do i still need to get checked out??")],
+             "in-the-right": [(0.8, "the other driver was 100% at fault"), (2.1, "so i'm good, right?")]}
 
 VIDEOS = {
     "dont-delay": dict(
@@ -168,14 +177,24 @@ def body_audio(pl):
             O.put(fx, M.sfx_sound("whoosh", rng), c["start"] - 0.12, -16)
         if c.get("pt") is not None:
             O.put(fx, M.sfx_sound("tick", rng), c["start"] + c["pt"], -18)
-    O.put(fx, M.sfx_sound("whoosh", rng), pl["endcard"] - 0.1, -13)
+    if BELL:
+        O.put(fx, aha_bell(), pl["endcard"] + 0.04, -14)
+    else:
+        O.put(fx, M.sfx_sound("whoosh", rng), pl["endcard"] - 0.1, -13)
+    if HORN and pl["key"] == "in-the-right":
+        c = pl["clips"][0]                                  # "...It was a garbage truck."
+        O.put(fx, truck_horn(), c["start"] + c["pt"] - 1.25, -15)
     style, seed = pl["v"]["track"]
     bed, _ = V.track(style, pl["dur"] + 1, seed)
     bed = O.rms_norm(bed, -26.0)[:n]
     if len(bed) < n:
         bed = np.pad(bed, ((0, n - len(bed)), (0, 0)))
     env = np.full(n, 10 ** (-7.0 / 20))
-    env[int(pl["endcard"] * SR):] = 1.0
+    if BELL:                                             # music fades away under the last words, gone by the card
+        e0 = int((pl["endcard"] - 0.6) * SR)
+        env[e0:] *= np.clip(1 - np.arange(n - e0) / (0.6 * SR), 0, 1)
+    else:
+        env[int(pl["endcard"] * SR):] = 1.0
     w = int(0.08 * SR)
     env = np.convolve(env, np.ones(w) / w, mode="same")
     env[: int(0.12 * SR)] *= np.linspace(0, 1, int(0.12 * SR))
@@ -183,6 +202,45 @@ def body_audio(pl):
     fo = int(0.6 * SR)
     bed[-fo:] *= (np.linspace(1, 0, fo) ** 1.5)[:, None]
     return dia + bed + fx
+
+
+def aha_bell():
+    """A clean two-note bell 'aha' (rising fifth), long natural ring: the end-card moment."""
+    n = int(2.6 * SR)
+    t = np.arange(n) / SR
+    y = np.zeros(n)
+    for t0, f0, g in ((0.0, 659.3, 0.8), (0.13, 987.8, 1.0)):     # E5 then B5
+        tt = np.clip(t - t0, 0, None)
+        on = (t >= t0).astype(float)
+        for ratio, amp, dec in ((1.0, 1.0, 1.6), (2.0, 0.35, 0.9), (2.76, 0.22, 0.6), (5.4, 0.08, 0.25)):
+            y += on * g * amp * np.sin(2 * np.pi * f0 * ratio * tt) * np.exp(-tt / dec) * np.clip(tt / 0.004, 0, 1)
+    y /= np.abs(y).max()
+    return np.stack([y * 0.95, y], 1) * 0.5
+
+
+def truck_horn(dur=1.85, seed=4):
+    """Oncoming semi-truck air horn (synthesised): a detuned three-note chord that swells and brightens as it
+    approaches, peaking about 1.25 s in (on "garbage truck"), then cuts off quickly."""
+    from scipy.signal import butter, sosfilt
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    peak = 1.25
+    near = np.clip(t / peak, 0, 1)
+    vib = 1 + 0.004 * np.sin(2 * np.pi * 5.3 * t)
+    dop = 1 + 0.018 * near ** 2                              # slight rise in pitch as it closes in
+    y = np.zeros(n)
+    rng = np.random.default_rng(seed)
+    for f, g in ((174.6, 1.0), (220.0, 0.85), (261.6, 0.7)):
+        ph = 2 * np.pi * np.cumsum(f * vib * dop * (1 + rng.uniform(-0.003, 0.003))) / SR
+        y += g * (2 * ((ph / (2 * np.pi)) % 1) - 1)            # sawtooth: brassy reed tone
+    far = sosfilt(butter(2, 900, "low", fs=SR, output="sos"), y)
+    close = sosfilt(butter(2, 3800, "low", fs=SR, output="sos"), y)
+    y = far * (1 - near) + close * near                      # distance -> presence
+    y = sosfilt(butter(2, [140, 5000], "band", fs=SR, output="sos"), y)
+    env = (0.08 + 0.92 * near ** 2.2) * np.clip((dur - t) / 0.22, 0, 1) * np.clip(t / 0.05, 0, 1)
+    y = np.tanh(1.6 * y * env) / np.tanh(1.6)
+    pan = 0.35 + 0.65 * near                                 # comes in from one side to centre
+    return np.stack([y * (1.2 - 0.4 * pan), y * (0.4 + 0.6 * pan)], 1) * 0.6
 
 
 # ------------------------------------------------------------------ versions
@@ -199,10 +257,12 @@ def frames(path):
 
 def render_version(pl, body_path, style):
     fr, sfx = IH.STYLES[style]
-    hook = pl["v"]["hooks"][style]
-    out_dir = f"{ROOT}/{pl['v']['folder']}"
+    hook = dict(pl["v"]["hooks"][style])
+    if style == "text" and INTRO and INTRO >= 3:
+        hook["messages"] = LONG_TEXT[pl["key"]]
+    out_dir = f"{ROOT}/{pl['v']['folder']}" + (" - Updated" if TAG else "")
     os.makedirs(out_dir, exist_ok=True)
-    name = f"{pl['v']['name']}_{STYLE_NAMES[style]}"
+    name = f"{pl['v']['name']}_{STYLE_NAMES[style]}{TAG}"
     vid = f"{WORK}/{name}_v.mp4"
     wr = O.Writer(vid)
     sheet = []
@@ -240,7 +300,9 @@ if __name__ == "__main__":
     styles = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--style=")), list(IH.STYLES))
     for key in keys:
         pl = plan(key)
-        body_path = render_body(pl)
+        body_path = f"{WORK}/{pl['v']['name']}_body.mp4"
+        if "--rebody" in sys.argv or not os.path.exists(body_path):
+            body_path = render_body(pl)
         body_wav_cache[key] = body_audio(pl)
         sheets = []
         for s in styles:
@@ -248,4 +310,4 @@ if __name__ == "__main__":
         im = Image.new("RGB", (216 * 8, 384 * (-(-len(sheets) // 8))))
         for k, s in enumerate(sheets):
             im.paste(s, ((k % 8) * 216, (k // 8) * 384))
-        im.save(f"{WORK}/{pl['v']['name']}_intros_sheet.jpg", quality=85)
+        im.save(f"{WORK}/{pl['v']['name']}{TAG}_intros_sheet.jpg", quality=85)

@@ -20,8 +20,14 @@ from PIL import Image, ImageDraw, ImageFilter
 from studio import common as C
 
 W, H = 1080, 1920
-DUR = 2.2        # total intro length (s)
+DUR = 2.2        # total intro length (s); set_length() changes it (e.g. 4.0 for a longer read)
 T_IN = 1.9       # footage starts here; DUR - T_IN is the hand-over transition
+
+
+def set_length(dur):
+    """Hold the finished intro on screen longer: the animation keeps its timing, the hand-over moves."""
+    global DUR, T_IN
+    DUR, T_IN = dur, dur - 0.3
 NAVY, CORAL, WHITE, INK = C.NAVY, C.ORANGE, C.WHITE, C.INK
 HOOK_KEYS = {"search": ["query"], "kinetic": ["beats"], "text": ["contact", "messages"],
              "editorial": ["question", "underline"]}
@@ -139,7 +145,7 @@ def search_sfx(hook):
     ts = _typing_times(hook["query"])
     rng = np.random.default_rng(11)
     ev = [(float(x), "type", float(rng.uniform(-24, -20))) for x in ts]
-    return ev + [(1.42, "click", -14), (1.86, "whoosh", -17)]
+    return ev + [(1.42, "click", -14), (T_IN - 0.04, "whoosh", -17)]
 
 
 # ------------------------------------------------------------------ 2. kinetic typography
@@ -214,7 +220,7 @@ def kinetic_sfx(hook):
         ev.append((st, "thump", -13))
         for j, _w in enumerate(text.split(" ")):
             ev.append((st + 0.045 * j + 0.02, "tick", -21))
-    return ev + [(1.84, "whoosh", -14)]
+    return ev + [(T_IN - 0.06, "whoosh", -14)]
 
 
 # ------------------------------------------------------------------ 3. incoming text message
@@ -295,7 +301,7 @@ def text_sfx(hook):
     for i, (at, _txt) in enumerate(hook["messages"]):
         ev.append((at, "chime", -15 if i == 0 else -19))
         ev.append((at, "tick", -20))
-    return ev + [(1.86, "swish", -16)]
+    return ev + [(T_IN - 0.04, "swish", -16)]
 
 
 # ------------------------------------------------------------------ 4. minimalist editorial
@@ -355,7 +361,7 @@ def editorial_frame(t, hook, footage):
 
 
 def editorial_sfx(hook):
-    return [(0.08, "swish", -22), (1.17, "tick", -17), (1.86, "whoosh", -16)]
+    return [(0.08, "swish", -22), (1.17, "tick", -17), (T_IN - 0.04, "whoosh", -16)]
 
 
 STYLES = {
