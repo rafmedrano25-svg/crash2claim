@@ -39,10 +39,13 @@ INTRO = next((float(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--int
 BELL = "--endbell" in sys.argv       # end card: music out, a single bell "aha" instead of music + whoosh
 SOFTEND = "--softend" in sys.argv    # same music, no jump at the end card: it eases down to silence over the last seconds
 TIGHT = "--tighten" in sys.argv      # cut dead air / lags inside the 4K bites (jump cuts) + name tag on first sight
+TOPAZ = "--topaz" in sys.argv        # dont-delay: the medical-care bites come from the Topaz-enhanced 4K render
+CARD2 = "--card2" in sys.argv        # end card: logo / Navigate Life Post Injury / Real People. Real Stories. / CTA / URL
+TOPAZ_SRC = "media/ben/raw/ben_dont_delay_topaz_4k.mp4"
 HORN = "--horn" in sys.argv          # oncoming semi-truck air horn under "garbage truck" (in-the-right)
 if INTRO:
     IH.set_length(INTRO)
-TAG = (f"_{INTRO:g}s_Intro" if INTRO else "") + ("_Horn" if HORN else "") + ("_Bell" if BELL else "") + ("_Soft_End" if SOFTEND else "") + ("_Tight" if TIGHT else "")
+TAG = (f"_{INTRO:g}s_Intro" if INTRO else "") + ("_Horn" if HORN else "") + ("_Bell" if BELL else "") + ("_Soft_End" if SOFTEND else "") + ("_Tight" if TIGHT else "") + ("_Topaz" if TOPAZ else "") + ("_Card2" if CARD2 else "")
 # with a longer intro the text-message bubbles are spaced out for reading time
 LONG_TEXT = {"dont-delay": [(0.8, "just got rear-ended. i feel totally fine tho"), (2.1, "do i still need to get checked out??")],
              "in-the-right": [(0.8, "the other driver was 100% at fault"), (2.1, "so i'm good, right?")]}
@@ -99,6 +102,13 @@ def plan(key):
         t += tt + GAP
     talk = t - GAP
     out = dict(key=key, clips=clips, talk=talk, endcard=talk + 0.25, dur=round(talk + 0.25 + END, 2), v=v)
+    if TOPAZ and key == "dont-delay":
+        # the enhanced file is the 19.2 s "Don't Delay" short: these three bites sit on its own timeline
+        for sc in B.build("dont-delay")["clips"]:
+            for c in clips:
+                if c["kind"] == "src" and abs(c["a"] - sc["a"]) < 1e-6:
+                    c["kind"], c["topaz_t0"] = "topaz", sc["start"]
+        out["tag_sync"] = next(c["start"] for c in clips if c["kind"] == "topaz")
     ic = next((c for c in clips if c["kind"] == "iris"), None)
     if TIGHT and ic:
         # the 4K file carries its own "Ben" tag (in at 0.25 s, out 2.35-2.6 s of its timeline). Ours goes up as soon
@@ -153,8 +163,8 @@ def tighten(a, b, keep=0.10, min_sil=0.16, merge=0.2):
 
 
 class IrisReader:
-    def __init__(self):
-        self.p = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-i", IRIS, "-vf",
+    def __init__(self, path=IRIS):
+        self.p = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-i", path, "-vf",
                                    "scale=1080:1920:flags=lanczos", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                                   stdout=subprocess.PIPE)
         self.k, self.f = -1, None
@@ -177,9 +187,11 @@ class IrisReader:
 def render_body(pl):
     sh = B.Shot({"clips": [c for c in pl["clips"] if c["kind"] == "src"]})
     iris = IrisReader() if pl["v"].get("iris") else None
-    path = f"{WORK}/{pl['v']['name']}{'_tight' if TIGHT else ''}_body.mp4"
+    tz = IrisReader(TOPAZ_SRC) if any(c["kind"] == "topaz" for c in pl["clips"]) else None
+    path = body_name(pl)
+    q = ["-qp", "0"] if TOPAZ else ["-crf", "10"]                     # lossless intermediate for the enhanced footage
     wr = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1080x1920",
-                           "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "10", "-pix_fmt",
+                           "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow"] + q + ["-pix_fmt",
                            "yuv420p", path], stdin=subprocess.PIPE)
     last, bg = None, None
     nf = int(round(pl["dur"] * FPS))
@@ -190,7 +202,13 @@ def render_body(pl):
             i = max(j for j, c in enumerate(pl["clips"]) if t >= c["start"])
             c = pl["clips"][i]
             tl = min(t - c["start"], c["dur"])
-            if c["kind"] == "iris":
+            if c["kind"] == "topaz":
+                cv.paste(tz.at(int(round((c["topaz_t0"] + tl) * FPS))))
+                ts = pl["tag_sync"]
+                if t < ts + 2.6:                     # ours sits exactly over the tag baked into the file, fading with it
+                    nm = F.name_only("Ben")
+                    place(cv, nm, 70 + nm.width / 2, 1110, alpha=1 - prog(t, ts + 2.35, 0.25))
+            elif c["kind"] == "iris":
                 pi = max(j for j, x in enumerate(c["pieces"]) if tl >= x["start"])
                 pc = c["pieces"][pi]
                 f = iris.at(int(round((pc["iris_t0"] + min(tl - pc["start"], pc["dur"])) * FPS)))
@@ -214,7 +232,10 @@ def render_body(pl):
                 if i > 0:
                     z *= 1 + 0.07 * (1 - ease_out_cubic(prog(tl, 0, 0.18)))
                 cv.paste(O.vertical(f, "ben", zoom=z, fy_frac=0.36))
-                if pl.get("tag_off") is not None:                                 # name tag the moment he's on screen
+                if pl.get("tag_sync") is not None:                                # stays up into the enhanced footage
+                    nm = F.name_only("Ben")
+                    place(cv, nm, 70 + nm.width / 2, 1110, alpha=ease_out_cubic(prog(t, 0.45, 0.2)))
+                elif pl.get("tag_off") is not None:                               # name tag the moment he's on screen
                     nm = F.name_only("Ben")
                     place(cv, nm, 70 + nm.width / 2, 1110, alpha=ease_out_cubic(prog(t, 0.12, 0.2)))
                 elif pl["v"]["nametag"] and t < 2.9:
@@ -227,17 +248,30 @@ def render_body(pl):
                 bg = O.blurred_bg(np.asarray(last), darken=0.72)
             q = t - pl["endcard"]
             cv.paste(bg)
-            O.pop(cv, F.headline(["EVERY STORY", "MATTERS."], ["MATTERS."], 96), 540, 640, q, 0.0, dur=0.15)
-            O.pop(cv, V.fit_button("SHARE YOUR STORY"), 540, 900, q, 0.08)
-            O.pop(cv, wordmark_c(80), 540, 1070, q, 0.22)
-            O.pop(cv, V.fit_text("crash2claim.com/apply", 46), 540, 1165, q, 0.3)
+            if CARD2:
+                O.pop(cv, wordmark_c(92), 540, 540, q, 0.0, dur=0.15)
+                O.pop(cv, F.headline(["NAVIGATE LIFE", "POST INJURY"], ["POST INJURY"], 92), 540, 770, q, 0.07)
+                O.pop(cv, V.fit_text("Real People. Real Stories.", 50), 540, 930, q, 0.14)
+                O.pop(cv, V.fit_button("SHARE YOUR STORY"), 540, 1050, q, 0.21)
+                O.pop(cv, V.fit_text("Crash2Claim.com", 46), 540, 1160, q, 0.28)
+            else:
+                O.pop(cv, F.headline(["EVERY STORY", "MATTERS."], ["MATTERS."], 96), 540, 640, q, 0.0, dur=0.15)
+                O.pop(cv, V.fit_button("SHARE YOUR STORY"), 540, 900, q, 0.08)
+                O.pop(cv, wordmark_c(80), 540, 1070, q, 0.22)
+                O.pop(cv, V.fit_text("crash2claim.com/apply", 46), 540, 1165, q, 0.3)
         wr.stdin.write(cv.convert("RGB").tobytes())
     wr.stdin.close()
     wr.wait()
     sh.close()
     if iris:
         iris.close()
+    if tz:
+        tz.close()
     return path
+
+
+def body_name(pl):
+    return f"{WORK}/{pl['v']['name']}{'_tight' if TIGHT else ''}{'_topaz' if TOPAZ else ''}{'_card2' if CARD2 else ''}_body.mp4"
 
 
 def body_audio(pl):
@@ -245,7 +279,7 @@ def body_audio(pl):
     dia, fx = np.zeros((n, 2)), np.zeros((n, 2))
     rng = np.random.default_rng(7)
     for i, c in enumerate(pl["clips"]):
-        if c["kind"] == "src":
+        if c["kind"] in ("src", "topaz"):
             x = O.clip_audio("ben", c["a"], c["dur"], fade=0.012)
             O.put(dia, x, c["start"], -19.0 - O.active_rms_db(x))
         else:
@@ -336,6 +370,21 @@ def frames(path):
     p.wait()
 
 
+class HQWriter:
+    """Final encode at near-transparent quality (x264 CRF 10, slow) to keep the enhanced detail."""
+    def __init__(self, path):
+        self.p = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s",
+                                   "1080x1920", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "10",
+                                   "-pix_fmt", "yuv420p", "-profile:v", "high", path], stdin=subprocess.PIPE)
+
+    def write(self, im):
+        self.p.stdin.write(im.convert("RGB").tobytes())
+
+    def close(self):
+        self.p.stdin.close()
+        self.p.wait()
+
+
 def render_version(pl, body_path, style):
     fr, sfx = IH.STYLES[style]
     hook = dict(pl["v"]["hooks"][style])
@@ -345,7 +394,7 @@ def render_version(pl, body_path, style):
     os.makedirs(out_dir, exist_ok=True)
     name = f"{pl['v']['name']}_{STYLE_NAMES[style]}{TAG}"
     vid = f"{WORK}/{name}_v.mp4"
-    wr = O.Writer(vid)
+    wr = HQWriter(vid) if TOPAZ else O.Writer(vid)
     sheet = []
     for k in range(int(round(IH.T_IN * FPS))):
         cv = fr(k / FPS, hook, None)
@@ -381,7 +430,7 @@ if __name__ == "__main__":
     styles = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--style=")), list(IH.STYLES))
     for key in keys:
         pl = plan(key)
-        body_path = f"{WORK}/{pl['v']['name']}{'_tight' if TIGHT else ''}_body.mp4"
+        body_path = body_name(pl)
         if "--rebody" in sys.argv or not os.path.exists(body_path):
             body_path = render_body(pl)
         body_wav_cache[key] = body_audio(pl)
