@@ -40,12 +40,14 @@ BELL = "--endbell" in sys.argv       # end card: music out, a single bell "aha" 
 SOFTEND = "--softend" in sys.argv    # same music, no jump at the end card: it eases down to silence over the last seconds
 TIGHT = "--tighten" in sys.argv      # cut dead air / lags inside the 4K bites (jump cuts) + name tag on first sight
 TOPAZ = "--topaz" in sys.argv        # dont-delay: the medical-care bites come from the Topaz-enhanced 4K render
-CARD2 = "--card2" in sys.argv        # end card: logo / Navigate Life Post Injury / Real People. Real Stories. / CTA / URL
+CARD2 = "--card2" in sys.argv
+CARD3 = "--card3" in sys.argv        # end card: logo / HELPING YOU NAVIGATE LIFE POST CRASH / Real People. Real Stories. ... CTA at the bottom
+MUSIC = next((float(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--music=")), 1.0)   # music level factor        # end card: logo / Navigate Life Post Injury / Real People. Real Stories. / CTA / URL
 TOPAZ_SRC = "media/ben/raw/ben_dont_delay_topaz_4k.mp4"
 HORN = "--horn" in sys.argv          # oncoming semi-truck air horn under "garbage truck" (in-the-right)
 if INTRO:
     IH.set_length(INTRO)
-TAG = (f"_{INTRO:g}s_Intro" if INTRO else "") + ("_Horn" if HORN else "") + ("_Bell" if BELL else "") + ("_Soft_End" if SOFTEND else "") + ("_Tight" if TIGHT else "") + ("_Topaz" if TOPAZ else "") + ("_Card2" if CARD2 else "")
+TAG = (f"_{INTRO:g}s_Intro" if INTRO else "") + ("_Horn" if HORN else "") + ("_Bell" if BELL else "") + ("_Soft_End" if SOFTEND else "") + ("_Tight" if TIGHT else "") + ("_Topaz" if TOPAZ else "") + ("_Card2" if CARD2 else "") + ("_Card3" if CARD3 else "") + (f"_Music{int(round(MUSIC * 100))}" if MUSIC != 1.0 else "")
 # with a longer intro the text-message bubbles are spaced out for reading time
 LONG_TEXT = {"dont-delay": [(0.8, "just got rear-ended. i feel totally fine tho"), (2.1, "do i still need to get checked out??")],
              "in-the-right": [(0.8, "the other driver was 100% at fault"), (2.1, "so i'm good, right?")]}
@@ -248,7 +250,13 @@ def render_body(pl):
                 bg = O.blurred_bg(np.asarray(last), darken=0.72)
             q = t - pl["endcard"]
             cv.paste(bg)
-            if CARD2:
+            if CARD3:
+                O.pop(cv, wordmark_c(92), 540, 430, q, 0.0, dur=0.15)
+                O.pop(cv, F.headline(["HELPING YOU", "NAVIGATE LIFE", "POST CRASH"], ["POST CRASH"], 96), 540, 760, q, 0.07)
+                O.pop(cv, V.fit_text("Real People. Real Stories.", 50), 540, 1010, q, 0.14)
+                O.pop(cv, V.fit_button("SHARE YOUR STORY"), 540, 1390, q, 0.21)
+                O.pop(cv, V.fit_text("Crash2Claim.com", 46), 540, 1500, q, 0.28)
+            elif CARD2:
                 O.pop(cv, wordmark_c(92), 540, 540, q, 0.0, dur=0.15)
                 O.pop(cv, F.headline(["NAVIGATE LIFE", "POST INJURY"], ["POST INJURY"], 92), 540, 770, q, 0.07)
                 O.pop(cv, V.fit_text("Real People. Real Stories.", 50), 540, 930, q, 0.14)
@@ -271,7 +279,7 @@ def render_body(pl):
 
 
 def body_name(pl):
-    return f"{WORK}/{pl['v']['name']}{'_tight' if TIGHT else ''}{'_topaz' if TOPAZ else ''}{'_card2' if CARD2 else ''}_body.mp4"
+    return f"{WORK}/{pl['v']['name']}{'_tight' if TIGHT else ''}{'_topaz' if TOPAZ else ''}{'_card2' if CARD2 else ''}{'_card3' if CARD3 else ''}_body.mp4"
 
 
 def body_audio(pl):
@@ -298,7 +306,7 @@ def body_audio(pl):
         O.put(fx, truck_horn(), c["start"] + c["pt"] - 1.25, -15)
     style, seed = pl["v"]["track"]
     bed, _ = V.track(style, pl["dur"] + 1, seed)
-    bed = O.rms_norm(bed, -26.0)[:n]
+    bed = O.rms_norm(bed, -26.0)[:n] * MUSIC
     if len(bed) < n:
         bed = np.pad(bed, ((0, n - len(bed)), (0, 0)))
     env = np.full(n, 10 ** (-7.0 / 20))
