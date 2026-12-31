@@ -527,7 +527,6 @@ function block(name, arg) {
     case "home-topics": return homeTopics();
     case "guides": return guides();
     case "cta": return ctaBlock();
-    case "evaluator-cta": return evaluatorCta("Have an open accident case? Use our Claim Check to explore your legal options.");
     case "newsletter": return newsletter(a1, a2);
     case "partner-cta": return partnerCta(a1);
     case "related": return relatedForGuide(a1);
