@@ -38,10 +38,11 @@ os.makedirs(WORK, exist_ok=True)
 INTRO = next((float(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--intro=")), None)
 BELL = "--endbell" in sys.argv       # end card: music out, a single bell "aha" instead of music + whoosh
 SOFTEND = "--softend" in sys.argv    # same music, no jump at the end card: it eases down to silence over the last seconds
+TIGHT = "--tighten" in sys.argv      # cut dead air / lags inside the 4K bites (jump cuts) + name tag on first sight
 HORN = "--horn" in sys.argv          # oncoming semi-truck air horn under "garbage truck" (in-the-right)
 if INTRO:
     IH.set_length(INTRO)
-TAG = (f"_{INTRO:g}s_Intro" if INTRO else "") + ("_Horn" if HORN else "") + ("_Bell" if BELL else "") + ("_Soft_End" if SOFTEND else "")
+TAG = (f"_{INTRO:g}s_Intro" if INTRO else "") + ("_Horn" if HORN else "") + ("_Bell" if BELL else "") + ("_Soft_End" if SOFTEND else "") + ("_Tight" if TIGHT else "")
 # with a longer intro the text-message bubbles are spaced out for reading time
 LONG_TEXT = {"dont-delay": [(0.8, "just got rear-ended. i feel totally fine tho"), (2.1, "do i still need to get checked out??")],
              "in-the-right": [(0.8, "the other driver was 100% at fault"), (2.1, "so i'm good, right?")]}
@@ -87,11 +88,68 @@ def plan(key):
         t += (b - a) + GAP
     if v.get("iris"):
         itr = B.build("in-the-right")                    # the timeline the 4K file was rendered from
-        dur = itr["talk"]
-        clips.append(dict(kind="iris", start=t, dur=dur, sub=itr["clips"]))
-        t += dur + GAP
+        pieces, tt = [], 0.0
+        for sc in itr["clips"]:
+            gain = -19.0 - O.active_rms_db(O.clip_audio("ben", sc["a"], sc["dur"], fade=0.012))
+            spans = tighten(sc["a"], sc["b"]) if TIGHT else [(sc["a"], sc["b"])]
+            for a, b in spans:
+                pieces.append(dict(start=tt, a=a, b=b, dur=b - a, iris_t0=sc["start"] + (a - sc["a"]), gain=gain))
+                tt += b - a
+        clips.append(dict(kind="iris", start=t, dur=tt, pieces=pieces))
+        t += tt + GAP
     talk = t - GAP
-    return dict(key=key, clips=clips, talk=talk, endcard=talk + 0.25, dur=round(talk + 0.25 + END, 2), v=v)
+    out = dict(key=key, clips=clips, talk=talk, endcard=talk + 0.25, dur=round(talk + 0.25 + END, 2), v=v)
+    ic = next((c for c in clips if c["kind"] == "iris"), None)
+    if TIGHT and ic:
+        # the 4K file carries its own "Ben" tag (in at 0.25 s, out 2.35-2.6 s of its timeline). Ours goes up as soon
+        # as Ben is on screen and covers it exactly, then leaves on the first jump cut past its fade-out.
+        k = next((j for j, pc in enumerate(ic["pieces"]) if pc["iris_t0"] >= 2.35), len(ic["pieces"]))
+        out["tag_piece"] = k
+        out["tag_off"] = ic["start"] + (ic["pieces"][k]["start"] if k < len(ic["pieces"]) else ic["dur"])
+    return out
+
+
+def tighten(a, b, keep=0.10, min_sil=0.16, merge=0.2):
+    """Split [a, b] around pauses in Ben's track: every silence longer than min_sil is cut down to `keep` s."""
+    from studio.transcribe import load_audio
+    if not hasattr(tighten, "A"):
+        tighten.A = load_audio("media/ben/raw/ben_sep1.m4a")
+    x = tighten.A[int(a * 16000):int(b * 16000)]
+    n = len(x) // 160
+    e = 20 * np.log10(np.sqrt((x[:n * 160].reshape(n, 160) ** 2).mean(1)) + 1e-9)
+    sil = e < np.percentile(e, 90) - 30
+    runs, k = [], 0
+    while k < n:
+        if sil[k]:
+            j = k
+            while j < n and sil[j]:
+                j += 1
+            runs.append([a + k / 100, a + j / 100])
+            k = j
+        else:
+            k += 1
+    merged = []
+    for r in runs:
+        if merged and r[0] - merged[-1][1] < merge and r[0] - merged[-1][1] < 0.15:
+            merged[-1][1] = r[1]
+        else:
+            merged.append(r)
+    spans, cur = [], a
+    for s0, s1 in merged:
+        if s1 - s0 < min_sil:
+            continue
+        if s0 <= a + 0.01:                      # leading silence
+            cur = max(cur, s1 - keep / 2)
+            continue
+        if s1 >= b - 0.01:                      # trailing silence
+            spans.append((cur, s0 + keep / 2))
+            cur = None
+            break
+        spans.append((cur, s0 + keep / 2))
+        cur = s1 - keep / 2
+    if cur is not None:
+        spans.append((cur, b))
+    return [(round(x0, 3), round(x1, 3)) for x0, x1 in spans if x1 - x0 > 0.05]
 
 
 class IrisReader:
@@ -103,6 +161,8 @@ class IrisReader:
 
     def at(self, k):
         k = max(k, 2)                                    # frames 0-1 carry the old hook flash
+        if self.k > k:
+            return self.f
         while self.k < k:
             raw = self.p.stdout.read(1080 * 1920 * 3)
             if len(raw) < 1080 * 1920 * 3:
@@ -117,7 +177,7 @@ class IrisReader:
 def render_body(pl):
     sh = B.Shot({"clips": [c for c in pl["clips"] if c["kind"] == "src"]})
     iris = IrisReader() if pl["v"].get("iris") else None
-    path = f"{WORK}/{pl['v']['name']}_body.mp4"
+    path = f"{WORK}/{pl['v']['name']}{'_tight' if TIGHT else ''}_body.mp4"
     wr = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1080x1920",
                            "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "10", "-pix_fmt",
                            "yuv420p", path], stdin=subprocess.PIPE)
@@ -131,7 +191,20 @@ def render_body(pl):
             c = pl["clips"][i]
             tl = min(t - c["start"], c["dur"])
             if c["kind"] == "iris":
-                cv.paste(iris.at(int(round(tl * FPS))))
+                pi = max(j for j, x in enumerate(c["pieces"]) if tl >= x["start"])
+                pc = c["pieces"][pi]
+                f = iris.at(int(round((pc["iris_t0"] + min(tl - pc["start"], pc["dur"])) * FPS)))
+                z = 1.0 if (pi < pl.get("tag_piece", 0) or pi % 2 == 0) else 1.07    # alternate framing on jump cuts
+                if pi > 0 and pi >= pl.get("tag_piece", 0):
+                    z *= 1 + 0.04 * (1 - ease_out_cubic(prog(tl - pc["start"], 0, 0.16)))
+                if z > 1.001:
+                    w, h = int(1080 * z), int(1920 * z)
+                    f = f.resize((w, h), Image.LANCZOS).crop(((w - 1080) // 2, int((h - 1920) * 0.4),
+                                                              (w - 1080) // 2 + 1080, int((h - 1920) * 0.4) + 1920))
+                cv.paste(f)
+                if pl.get("tag_off") is not None and t < pl["tag_off"] + 0.25:      # keep our tag over the baked one
+                    nm = F.name_only("Ben")
+                    place(cv, nm, 70 + nm.width / 2, 1110, alpha=1 - prog(t, pl["tag_off"], 0.22))
             else:
                 si = [j for j, x in enumerate(pl["clips"]) if x["kind"] == "src"].index(i)
                 f = sh.frame(si, c)
@@ -141,7 +214,10 @@ def render_body(pl):
                 if i > 0:
                     z *= 1 + 0.07 * (1 - ease_out_cubic(prog(tl, 0, 0.18)))
                 cv.paste(O.vertical(f, "ben", zoom=z, fy_frac=0.36))
-                if pl["v"]["nametag"] and t < 2.9:
+                if pl.get("tag_off") is not None:                                 # name tag the moment he's on screen
+                    nm = F.name_only("Ben")
+                    place(cv, nm, 70 + nm.width / 2, 1110, alpha=ease_out_cubic(prog(t, 0.12, 0.2)))
+                elif pl["v"]["nametag"] and t < 2.9:
                     nm = F.name_only("Ben")
                     a = ease_out_cubic(prog(t, 0.45, 0.2)) * (1 - prog(t, 2.6, 0.25))
                     place(cv, nm, 70 + nm.width / 2, 1110, alpha=a)
@@ -169,11 +245,12 @@ def body_audio(pl):
     dia, fx = np.zeros((n, 2)), np.zeros((n, 2))
     rng = np.random.default_rng(7)
     for i, c in enumerate(pl["clips"]):
-        subs = [(c["start"], c["a"], c["dur"])] if c["kind"] == "src" else \
-               [(c["start"] + s["start"], s["a"], s["dur"]) for s in c["sub"]]
-        for st, a, d in subs:
-            x = O.clip_audio("ben", a, d, fade=0.012)
-            O.put(dia, x, st, -19.0 - O.active_rms_db(x))
+        if c["kind"] == "src":
+            x = O.clip_audio("ben", c["a"], c["dur"], fade=0.012)
+            O.put(dia, x, c["start"], -19.0 - O.active_rms_db(x))
+        else:
+            for pc in c["pieces"]:
+                O.put(dia, O.clip_audio("ben", pc["a"], pc["dur"], fade=0.010), c["start"] + pc["start"], pc["gain"])
         if i > 0:
             O.put(fx, M.sfx_sound("whoosh", rng), c["start"] - 0.12, -16)
         if c.get("pt") is not None:
@@ -304,7 +381,7 @@ if __name__ == "__main__":
     styles = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--style=")), list(IH.STYLES))
     for key in keys:
         pl = plan(key)
-        body_path = f"{WORK}/{pl['v']['name']}_body.mp4"
+        body_path = f"{WORK}/{pl['v']['name']}{'_tight' if TIGHT else ''}_body.mp4"
         if "--rebody" in sys.argv or not os.path.exists(body_path):
             body_path = render_body(pl)
         body_wav_cache[key] = body_audio(pl)
